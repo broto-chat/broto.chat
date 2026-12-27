@@ -134,39 +134,39 @@ function useIdle() {
 }
 
 export function Broto({
-  cor = 'ouro',
-  estado: agentState = 'idle',
-  tamanho = 28,
-  seguir = false,
-  expressao,
-  olhar,
-  interativo = false,
-  agenteId,
-  reacao,
-  chapeu,
-  aoMontar,
+  color = 'ouro',
+  state: agentState = 'idle',
+  size = 28,
+  follow = false,
+  expression,
+  look,
+  interactive = false,
+  agentId,
+  reaction,
+  hat,
+  onMount,
 }: {
-  cor?: string
-  estado?: AgentState
-  tamanho?: number
-  seguir?: boolean
-  expressao?: string | undefined
-  olhar?: string | undefined
-  interativo?: boolean
-  agenteId?: string | undefined
-  reacao?: string | undefined
-  chapeu?: string | undefined
-  aoMontar?: (el: BrotoPetElement | null) => void
+  color?: string
+  state?: AgentState
+  size?: number
+  follow?: boolean
+  expression?: string | undefined
+  look?: string | undefined
+  interactive?: boolean
+  agentId?: string | undefined
+  reaction?: string | undefined
+  hat?: string | undefined
+  onMount?: (el: BrotoPetElement | null) => void
 }) {
   const ref = useRef<BrotoPetElement>(null)
-  const agentHat = useContext(AgentHat)(agenteId)
-  const finalExpression = expressao
-  const idHat = chapeu ?? agentHat ?? 'nenhum'
+  const agentHat = useContext(AgentHat)(agentId)
+  const finalExpression = expression
+  const idHat = hat ?? agentHat ?? 'nenhum'
   const accessory = (BROTO_HATS as readonly string[]).includes(idHat) ? idHat : 'nenhum'
   const inbox = useRef<HTMLSpanElement>(null)
-  const acordado = useAwake(agenteId)
+  const acordado = useAwake(agentId)
   const state = acordado && agentState === 'sleeping' ? 'idle' : agentState
-  const idle = useIdle() && state === 'idle' && !interativo
+  const idle = useIdle() && state === 'idle' && !interactive
   const screenOutside = useRef(false)
   const visible = useVisible(inbox, true, (v) => {
     screenOutside.current = !v
@@ -176,7 +176,13 @@ export function Broto({
   const pending = useRef<string | null>(null)
   const freeze = idle || !hasTurn
   const busy = state === 'thinking' || state === 'working'
-  const request = { visivel: visible && !idle, interativo, reagindo: reacting > 0, ocupado: busy, tamanho }
+  const request = {
+    visivel: visible && !idle,
+    interativo: interactive,
+    reagindo: reacting > 0,
+    ocupado: busy,
+    tamanho: size,
+  }
   useMascotSlot(budget, request, setHasTurn)
   useAfter(() => setReacting(0), reacting ? 3000 : null, [reacting])
   useAfter(
@@ -188,10 +194,10 @@ export function Broto({
     freeze ? null : 120,
     [freeze],
   )
-  const data = useRef({ estado: state, tamanho, congela: freeze, expressao: finalExpression })
-  data.current = { estado: state, tamanho, congela: freeze, expressao: finalExpression }
-  useElementDelivery(ref, aoMontar)
-  useMascotReactions(reactor, agenteId, (id) => ({
+  const data = useRef({ estado: state, tamanho: size, congela: freeze, expressao: finalExpression })
+  data.current = { estado: state, tamanho: size, congela: freeze, expressao: finalExpression }
+  useElementDelivery(ref, onMount)
+  useMascotReactions(reactor, agentId, (id) => ({
     el: inbox.current,
     toca: (r: string) => {
       setReacting(Date.now())
@@ -203,7 +209,7 @@ export function Broto({
     },
     temperamento: () => temperament(id, data.current.expressao),
   }))
-  const withGestures = agenteId && tamanho >= 24 && !freeze ? agenteId : null
+  const withGestures = agentId && size >= 24 && !freeze ? agentId : null
   useMascotGestures(
     scheduler,
     alive,
@@ -228,34 +234,34 @@ export function Broto({
           },
         })
       : null,
-    [agenteId, tamanho, freeze],
+    [agentId, size, freeze],
   )
   const touches = useRef<number[]>([])
   useEvent(
     inbox,
     'broto-toque',
     () => {
-      if (!agenteId) return
+      if (!agentId) return
       const t = Date.now()
       touches.current = [...touches.current.filter((x) => t - x < BRAVO_WINDOW_MS), t]
       if (touches.current.length >= BRAVO_CLICKS) {
         touches.current = []
-        react(agenteId, 'bravo', { prioridade: 'evento', so: inbox.current })
+        react(agentId, 'bravo', { prioridade: 'evento', so: inbox.current })
       }
     },
-    { ligado: Boolean(agenteId && interativo) },
+    { ligado: Boolean(agentId && interactive) },
   )
   useAfter(
     () => {
-      if (reached || !agenteId) return
+      if (reached || !agentId) return
       reached = true
-      react(agenteId, 'varre-sala', { prioridade: 'ocioso', so: inbox.current })
+      react(agentId, 'varre-sala', { prioridade: 'ocioso', so: inbox.current })
     },
-    agenteId && interativo && tamanho >= 40 && !reached ? 900 : null,
-    [agenteId, interativo, tamanho],
+    agentId && interactive && size >= 40 && !reached ? 900 : null,
+    [agentId, interactive, size],
   )
   useRequestedReaction(
-    reacao,
+    reaction,
     (r) => {
       setReacting(Date.now())
       if (!data.current.congela) return true
@@ -267,23 +273,23 @@ export function Broto({
   return (
     <span
       ref={inbox}
-      className={`broto ${interativo ? 'broto-interativo' : ''}`}
-      style={{ width: tamanho, height: tamanho }}
+      className={`broto ${interactive ? 'broto-interativo' : ''}`}
+      style={{ width: size, height: size }}
       aria-hidden="true"
     >
       <broto-pet
         key={freeze ? 'congelado' : 'vivo'}
         ref={ref}
         frozen={freeze ? 0 : undefined}
-        color={cor}
+        color={color}
         state={BROTO_STATE[state] ?? 'idle'}
-        size={tamanho}
-        follow={seguir || undefined}
+        size={size}
+        follow={follow || undefined}
         {...(accessory !== 'nenhum' ? { acessorio: accessory } : {})}
-        interactive={interativo || undefined}
+        interactive={interactive || undefined}
         {...(finalExpression ? { expression: finalExpression } : {})}
-        {...(olhar ? { look: olhar } : {})}
-        {...(agenteId ? { semente: agenteId } : {})}
+        {...(look ? { look } : {})}
+        {...(agentId ? { semente: agentId } : {})}
       />
     </span>
   )

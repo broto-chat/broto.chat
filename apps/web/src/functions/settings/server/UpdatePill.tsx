@@ -34,8 +34,8 @@ function useAppUpdate() {
   }
 }
 
-export function Percentage({ valor }: { valor: number }) {
-  const text = `${valor}%`
+export function Percentage({ value }: { value: number }) {
+  const text = `${value}%`
   return (
     <span className="porcentagem">
       <span className="so-leitor">{text}</span>
@@ -106,11 +106,11 @@ export function UpdatePill() {
       {ocupada ? (
         <span className="pilula-atualizacao-botao" aria-hidden={percent === null}>
           <span className="girando pequeno" aria-hidden="true" />
-          {percent !== null && <Percentage valor={percent} />}
+          {percent !== null && <Percentage value={percent} />}
         </span>
       ) : buttonAs ? (
         <button type="button" className="pilula-atualizacao-botao" onClick={update}>
-          <Icon nome={error ? 'reiniciar' : 'download'} tamanho={14} />
+          <Icon name={error ? 'reiniciar' : 'download'} size={14} />
           {error ? t('settings.server.pill.retry') : t('settings.server.pill.update')}
         </button>
       ) : (
@@ -130,7 +130,7 @@ export function UpdatePill() {
           title={t('settings.server.pill.later')}
           onClick={postpone}
         >
-          <Icon nome="x" tamanho={12} />
+          <Icon name="x" size={12} />
         </button>
       )}
       {percent !== null && (

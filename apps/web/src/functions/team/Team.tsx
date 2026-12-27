@@ -26,13 +26,13 @@ const MORE: [string, Key, string][] = [
 ]
 
 export function Team({
-  vista,
-  pessoa,
-  novoAgente,
+  view,
+  person,
+  onNewAgent,
 }: {
-  vista: string
-  pessoa?: string | undefined
-  novoAgente: () => void
+  view: string
+  person?: string | undefined
+  onNewAgent: () => void
 }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
@@ -40,9 +40,9 @@ export function Team({
   const createAgent = useCan('agentes.criar')
   const [preferred, setPreferred] = usePreference<string>('equipe-vista', 'gallery')
   if (!panel) return null
-  const fromAgent = vista === 'list' || vista === 'gallery' ? vista : null
+  const fromAgent = view === 'list' || view === 'gallery' ? view : null
   const stored: AgentsView = preferred === 'list' || preferred === 'lista' ? 'list' : 'gallery'
-  const other = [...TABS.slice(1), ...MORE].some((v) => v[0] === vista) ? vista : null
+  const other = [...TABS.slice(1), ...MORE].some((v) => v[0] === view) ? view : null
   const current = other ?? 'agents'
   const empty = panel.agentes.length === 0
   const ir = (v: string) => go(`/w/${ws}/team${v === 'agents' ? '' : `/${v}`}`)
@@ -64,15 +64,15 @@ export function Team({
           ))}
           {!empty && (
             <Menu
-              rotulo={t('team.tabs.more')}
-              classeBase="tm-aba-mais"
+              label={t('team.tabs.more')}
+              baseClass="tm-aba-mais"
               className={MORE.some((v) => v[0] === current) ? 'sel' : ''}
-              gatilho={
+              trigger={
                 <>
-                  {t('team.tabs.more')} <Icon nome="baixo" tamanho={12} />
+                  {t('team.tabs.more')} <Icon name="baixo" size={12} />
                 </>
               }
-              itens={MORE.map(([k, label, icon]) => ({ rotulo: t(label), icone: icon, faz: () => ir(k) }))}
+              items={MORE.map(([k, label, icon]) => ({ rotulo: t(label), icone: icon, faz: () => ir(k) }))}
             />
           )}
         </nav>
@@ -87,26 +87,26 @@ export function Team({
             type="button"
             className={`tm-btn ${empty ? '' : 'claro tm-novo'}`}
             aria-label={t('team.new')}
-            onClick={novoAgente}
+            onClick={onNewAgent}
           >
-            {!empty && <Icon nome="mais" tamanho={15} />}
+            {!empty && <Icon name="mais" size={15} />}
             <span>{t('team.new')}</span>
           </button>
         )}
       </header>
       {current === 'agents' && (
         <Agents
-          vista={fromAgent ?? stored}
-          muda={(v) => {
+          view={fromAgent ?? stored}
+          onChange={(v) => {
             setPreferred(v)
             ir(v)
           }}
-          novoAgente={novoAgente}
-          podeCriar={createAgent}
+          onNewAgent={onNewAgent}
+          canCreate={createAgent}
         />
       )}
       {current === 'people' && <PeopleList />}
-      {current === 'org-chart' && <OrgChart key={pessoa} pessoa={pessoa} />}
+      {current === 'org-chart' && <OrgChart key={person} person={person} />}
       {MORE.some((v) => v[0] === current) && (
         <div className="tm-rolagem">
           <div className="tm-coluna tm-antiga">

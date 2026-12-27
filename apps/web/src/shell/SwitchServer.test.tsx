@@ -7,15 +7,15 @@ const nothing = () => {}
 const seen = (change: Partial<Parameters<typeof SwitchServerView>[0]> = {}) =>
   renderToStaticMarkup(
     <SwitchServerView
-      dados={data}
-      aberto={false}
-      indo={null}
-      erro=""
-      endereco=""
-      aoAbrir={nothing}
-      aoEscolher={nothing}
-      aoDigitar={nothing}
-      aoConectar={nothing}
+      data={data}
+      open={false}
+      navigating={null}
+      error=""
+      address=""
+      onOpen={nothing}
+      onChoose={nothing}
+      onType={nothing}
+      onConnect={nothing}
       {...change}
     />,
   )
@@ -33,13 +33,13 @@ describe('switch server on login', () => {
     expect(h).not.toContain('broto.masp.digital')
   })
   test('open lists the places and marks the current one', () => {
-    const h = seen({ aberto: true })
+    const h = seen({ open: true })
     expect(h).toContain('broto.masp.digital')
     expect(h).toContain('aria-current="true"')
     expect(h).toContain('Server address')
   })
   test('switching locks the options and the error is announced', () => {
-    const h = seen({ aberto: true, indo: 'https://broto.masp.digital', erro: 'Not found.' })
+    const h = seen({ open: true, navigating: 'https://broto.masp.digital', error: 'Not found.' })
     expect(h).toContain('Connecting…')
     expect(h).toContain('disabled')
     expect(h).toContain('role="alert"')

@@ -28,85 +28,85 @@ export function currentName(current: string | null) {
 }
 
 export function SwitchServerView({
-  dados,
-  aberto,
-  indo,
-  erro,
-  endereco,
-  aoAbrir,
-  aoEscolher,
-  aoDigitar,
-  aoConectar,
+  data,
+  open: aberto,
+  navigating,
+  error,
+  address,
+  onOpen,
+  onChoose,
+  onType,
+  onConnect,
 }: {
-  dados: AppServers
-  aberto: boolean
-  indo: string | null
-  erro: string
-  endereco: string
-  aoAbrir: () => void
-  aoEscolher: (value: string) => void
-  aoDigitar: (t: string) => void
-  aoConectar: (e: FormEvent) => void
+  data: AppServers
+  open: boolean
+  navigating: string | null
+  error: string
+  address: string
+  onOpen: () => void
+  onChoose: (value: string) => void
+  onType: (t: string) => void
+  onConnect: (e: FormEvent) => void
 }) {
   const { t } = useT()
   return (
     <div className={`troca-servidor${aberto ? ' aberto' : ''}`}>
-      <button type="button" className="troca-servidor-atual" aria-expanded={aberto} onClick={aoAbrir}>
-        <Icon nome={dados.atual === 'local' ? 'computador' : 'globo'} tamanho={14} />
-        <span className="troca-servidor-nome">{currentName(dados.atual)}</span>
+      <button type="button" className="troca-servidor-atual" aria-expanded={aberto} onClick={onOpen}>
+        <Icon name={data.atual === 'local' ? 'computador' : 'globo'} size={14} />
+        <span className="troca-servidor-nome">{currentName(data.atual)}</span>
         <span className="troca-servidor-trocar">{aberto ? t('shell.close') : t('shell.switch.change')}</span>
       </button>
       {aberto && (
         <div className="troca-servidor-painel">
           <ul className="troca-servidor-lista">
-            {serverOptions(dados).map((o) => {
-              const current = o.valor === dados.atual
+            {serverOptions(data).map((o) => {
+              const current = o.valor === data.atual
               return (
                 <li key={o.valor}>
                   <button
                     type="button"
                     className={`troca-servidor-opcao${current ? ' atual' : ''}`}
                     aria-current={current || undefined}
-                    disabled={indo !== null}
-                    onClick={() => aoEscolher(o.valor)}
+                    disabled={navigating !== null}
+                    onClick={() => onChoose(o.valor)}
                   >
-                    <Icon nome={o.valor === 'local' ? 'computador' : 'globo'} tamanho={16} />
+                    <Icon name={o.valor === 'local' ? 'computador' : 'globo'} size={16} />
                     <span className="troca-servidor-texto">
                       <strong>{o.nome}</strong>
                       <span>
-                        {indo === o.valor
+                        {navigating === o.valor
                           ? t('shell.switch.connecting')
                           : current
                             ? t('shell.switch.hereNow')
                             : o.detalhe}
                       </span>
                     </span>
-                    {current && <Icon nome="ok" tamanho={14} />}
+                    {current && <Icon name="ok" size={14} />}
                   </button>
                 </li>
               )
             })}
           </ul>
-          <form className="troca-servidor-novo" onSubmit={aoConectar}>
+          <form className="troca-servidor-novo" onSubmit={onConnect}>
             <input
-              value={endereco}
-              onChange={(e) => aoDigitar(e.target.value)}
+              value={address}
+              onChange={(e) => onType(e.target.value)}
               placeholder={t('shell.switch.placeholder')}
               aria-label={t('shell.switch.addressLabel')}
               inputMode="url"
               autoCapitalize="off"
               spellCheck={false}
-              disabled={indo !== null}
+              disabled={navigating !== null}
             />
-            <Button type="submit" pequeno disabled={indo !== null || !endereco.trim()}>
-              {indo !== null && !serverOptions(dados).some((o) => o.valor === indo)
+            <Button type="submit" pequeno disabled={navigating !== null || !address.trim()}>
+              {navigating !== null && !serverOptions(data).some((o) => o.valor === navigating)
                 ? t('shell.switch.connecting')
                 : t('shell.switch.go')}
             </Button>
           </form>
-          {erro && (
+          {error && (
             <p className="erro-texto" role="alert">
-              {erro}
+              {error}
             </p>
           )}
         </div>
@@ -149,15 +149,15 @@ export function SwitchServer() {
   }
   return (
     <SwitchServerView
-      dados={data}
-      aberto={open}
-      indo={going}
-      erro={error}
-      endereco={address}
-      aoAbrir={() => setOpen(!open)}
-      aoEscolher={go}
-      aoDigitar={setAddress}
-      aoConectar={(e) => {
+      data={data}
+      open={open}
+      navigating={going}
+      error={error}
+      address={address}
+      onOpen={() => setOpen(!open)}
+      onChoose={go}
+      onType={setAddress}
+      onConnect={(e) => {
         e.preventDefault()
         void go(address.trim())
       }}

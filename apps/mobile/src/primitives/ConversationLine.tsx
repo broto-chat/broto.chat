@@ -11,41 +11,41 @@ import { TextBlock } from './TextBlock'
 export const LINE_FACE = 60
 
 export function ConversationLine({
-  agente,
-  nome,
-  detalhe,
-  hora,
-  previa,
-  naoLidas = 0,
-  ordem = 0,
-  aoTocar,
-  rotulo,
+  agent,
+  name: nome,
+  detail: detalhe,
+  hour,
+  preview,
+  unread = 0,
+  order = 0,
+  onTouch,
+  label,
 }: {
-  agente?: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
-  nome: string
-  detalhe?: string
-  hora?: string
-  previa: ReactNode
-  naoLidas?: number
-  ordem?: number
-  aoTocar: () => void
-  rotulo?: string
+  agent?: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
+  name: string
+  detail?: string
+  hour?: string
+  preview: ReactNode
+  unread?: number
+  order?: number
+  onTouch: () => void
+  label?: string
 }) {
   return (
     <Animated.View
       entering={FadeInDown.duration(260)
-        .delay(Math.min(ordem, 10) * 24)
+        .delay(Math.min(order, 10) * 24)
         .easing(OUTPUT)
         .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] })}
     >
       <PressableView
         accessibilityRole="button"
-        accessibilityLabel={rotulo ?? nome}
-        onPress={aoTocar}
+        accessibilityLabel={label ?? nome}
+        onPress={onTouch}
         escala={0.985}
         style={styles.linha}
       >
-        <FaceWithBadge agente={agente} tamanho={LINE_FACE} naoLidas={naoLidas} />
+        <FaceWithBadge agent={agent} size={LINE_FACE} unread={unread} />
         <View style={styles.meio}>
           <View style={styles.topo}>
             <View style={styles.nomes}>
@@ -58,18 +58,18 @@ export function ConversationLine({
                 </TextBlock>
               ) : null}
             </View>
-            {hora ? (
-              <TextBlock estilo="horaConversa" tom={naoLidas ? 'texto' : 'textoFraco'} numerico>
-                {hora}
+            {hour ? (
+              <TextBlock estilo="horaConversa" tom={unread ? 'texto' : 'textoFraco'} numerico>
+                {hour}
               </TextBlock>
             ) : null}
           </View>
-          {typeof previa === 'string' ? (
-            <TextBlock estilo="detalheConversa" tom={naoLidas ? 'texto' : 'textoSuave'} numberOfLines={1}>
-              {previa}
+          {typeof preview === 'string' ? (
+            <TextBlock estilo="detalheConversa" tom={unread ? 'texto' : 'textoSuave'} numberOfLines={1}>
+              {preview}
             </TextBlock>
           ) : (
-            previa
+            preview
           )}
         </View>
       </PressableView>

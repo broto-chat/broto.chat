@@ -8,27 +8,27 @@ const DEMO = import.meta.env.VITE_ROTA === 'memoria'
 const DEMO_ADDRESS = 'app.linear.app/broto/issues'
 
 export function LiveScreen({
-  maquinaId,
-  agenteId,
-  assumir,
-  aoCair,
+  machineId,
+  agentId,
+  assume,
+  onDrop,
 }: {
-  maquinaId: string
-  agenteId: string
-  assumir: boolean
-  aoCair?: (reason: string) => void
+  machineId: string
+  agentId: string
+  assume: boolean
+  onDrop?: (reason: string) => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const inbox = useRef<HTMLDivElement>(null)
   const state = useVncScreen(inbox, {
-    url: api.urlTelaAoVivo(ws, maquinaId, agenteId, assumir),
-    assumir,
-    ...(aoCair ? { aoCair } : {}),
+    url: api.urlTelaAoVivo(ws, machineId, agentId, assume),
+    assumir: assume,
+    ...(onDrop ? { aoCair: onDrop } : {}),
   })
 
   return (
-    <div className={`tela-ao-vivo ${assumir ? 'assumida' : ''}`}>
+    <div className={`tela-ao-vivo ${assume ? 'assumida' : ''}`}>
       {DEMO ? <DemoScreen /> : <div ref={inbox} className="tela-vnc" />}
       {state !== 'ao-vivo' && (
         <div className="tela-aviso" role="status" aria-live="polite">

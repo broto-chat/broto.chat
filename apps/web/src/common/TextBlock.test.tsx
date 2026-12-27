@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { TextBlock } from './TextBlock'
 
-const html = (t: string) => renderToStaticMarkup(<TextBlock texto={t} />)
+const html = (t: string) => renderToStaticMarkup(<TextBlock text={t} />)
 
 describe('tables in messages', () => {
   test('header, rows, alignment and formatting inside cells', () => {
@@ -60,7 +60,7 @@ describe('links with text', () => {
 
 describe('mentions', () => {
   test('a compound name is marked whole', () => {
-    const h = renderToStaticMarkup(<TextBlock texto="@Teste Nina, look" agentes={['Teste', 'Teste Nina']} />)
+    const h = renderToStaticMarkup(<TextBlock text="@Teste Nina, look" agents={['Teste', 'Teste Nina']} />)
     expect(h).toContain('<span class="mencao">@Teste Nina</span>')
   })
 })

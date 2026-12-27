@@ -112,8 +112,8 @@ export function VoiceSection() {
     }
   }
 
-  if (failed) return <Failure nivel="h3" titulo={t('settings.voice.loadFailed')} aoTentar={load} />
-  if (!situation) return <Skeleton rotulo={t('settings.voice.loading')} linhas={3} alturaMinima={160} />
+  if (failed) return <Failure level="h3" title={t('settings.voice.loadFailed')} onTry={load} />
+  if (!situation) return <Skeleton label={t('settings.voice.loading')} lines={3} minHeight={160} />
   const engine = situation.motor
 
   return (
@@ -123,11 +123,11 @@ export function VoiceSection() {
       <div className="pilha">
         <p>
           {situation.transcreve ? (
-            <Label papel="pronto" icone="ok">
+            <Label kind="pronto" icon="ok">
               {t('settings.voice.transcribingWith', { usando: situation.usando ?? '' })}
             </Label>
           ) : (
-            <Label papel="atencao" icone="aviso">
+            <Label kind="atencao" icon="aviso">
               {t('settings.voice.notTranscribing')}
             </Label>
           )}
@@ -138,16 +138,16 @@ export function VoiceSection() {
           </p>
         )}
         <Segmented
-          rotulo={t('settings.voice.engine')}
-          valor={mode}
-          opcoes={[
+          label={t('settings.voice.engine')}
+          value={mode}
+          options={[
             { valor: 'local', texto: t('settings.voice.mode.local') },
             { valor: 'conta', texto: t('settings.voice.mode.account') },
             { valor: 'chave', texto: t('settings.voice.mode.key') },
             { valor: 'auto', texto: t('settings.voice.mode.auto') },
           ]}
-          desligado={!can}
-          muda={(v) => setMode(v)}
+          disabled={!can}
+          onChange={(v) => setMode(v)}
         />
 
         {mode === 'local' &&
@@ -161,13 +161,13 @@ export function VoiceSection() {
                   return (
                     <li key={m.id} className="linha-conta">
                       <span className="icone-app" aria-hidden="true">
-                        <Icon nome="mic" tamanho={16} />
+                        <Icon name="mic" size={16} />
                       </span>
                       <span className="item-textos">
                         <span className="item-nome">
                           {m.nome}{' '}
                           {inUsage && (
-                            <Label papel="pronto" icone="ok">
+                            <Label kind="pronto" icon="ok">
                               {t('settings.voice.inUse')}
                             </Label>
                           )}
@@ -218,11 +218,11 @@ export function VoiceSection() {
 
         {mode === 'conta' && (
           <Loaded work={accounts}>
-            {(contas) => <ByAccount contas={contas} motor={engine} pode={can} ocupado={busy} salva={save} />}
+            {(contas) => <ByAccount accounts={contas} engine={engine} can={can} busy={busy} save={save} />}
           </Loaded>
         )}
         {mode === 'chave' && (
-          <ByKey motor={engine} guardada={situation.chaveGuardada} pode={can} ocupado={busy} salva={save} />
+          <ByKey engine={engine} saved={situation.chaveGuardada} can={can} busy={busy} save={save} />
         )}
         {mode === 'auto' && (
           <div className="pilha">
@@ -242,21 +242,21 @@ export function VoiceSection() {
 type Save = (engine: VoiceEngine | null, key?: string | null) => Promise<boolean>
 
 function ByAccount({
-  contas,
-  motor,
-  pode,
-  ocupado,
-  salva,
+  accounts,
+  engine,
+  can,
+  busy,
+  save,
 }: {
-  contas: AiAccount[]
-  motor: VoiceEngine | null
-  pode: boolean
-  ocupado: boolean
-  salva: Save
+  accounts: AiAccount[]
+  engine: VoiceEngine | null
+  can: boolean
+  busy: boolean
+  save: Save
 }) {
   const { t } = useT()
-  const good = thatAccountsTranscribe(contas)
-  const current = motor?.tipo === 'conta' ? motor : null
+  const good = thatAccountsTranscribe(accounts)
+  const current = engine?.tipo === 'conta' ? engine : null
   const [accountId, setAccountId] = useState(current?.contaId ?? good[0]?.id ?? '')
   const account = good.find((c) => c.id === accountId)
   const models = voiceModelsOf(addressVoiceProvider(account?.enderecoBase))
@@ -264,26 +264,26 @@ function ByAccount({
   if (!good.length) return <p className="discreto pequeno">{t('settings.voice.noAccounts')}</p>
   const send = (e: FormEvent) => {
     e.preventDefault()
-    if (account && model.trim()) salva({ tipo: 'conta', contaId: account.id, modelo: model.trim() })
+    if (account && model.trim()) save({ tipo: 'conta', contaId: account.id, modelo: model.trim() })
   }
   return (
     <form className="pilha" onSubmit={send}>
       <p className="discreto pequeno">{t('settings.voice.accountHint')}</p>
       <Choice
-        rotulo={t('settings.voice.account')}
-        cheia
-        desativado={!pode}
-        valor={accountId}
-        opcoes={good.map((c) => ({ valor: c.id, rotulo: c.apelido, sub: accountDetail(c) }))}
-        muda={(v) => {
+        label={t('settings.voice.account')}
+        full
+        disabled={!can}
+        value={accountId}
+        options={good.map((c) => ({ valor: c.id, rotulo: c.apelido, sub: accountDetail(c) }))}
+        onChange={(v) => {
           setAccountId(v)
           const c = good.find((x) => x.id === v)
           setModel(voiceModelsOf(addressVoiceProvider(c?.enderecoBase))[0] ?? '')
         }}
       />
-      <ModelField modelos={models} valor={model} muda={setModel} desativado={!pode} />
-      {pode && (
-        <Button tipo="principal" type="submit" disabled={ocupado || !model.trim()}>
+      <ModelField models={models} value={model} onChange={setModel} disabled={!can} />
+      {can && (
+        <Button tipo="principal" type="submit" disabled={busy || !model.trim()}>
           {t('settings.voice.useAccount')}
         </Button>
       )}
@@ -292,29 +292,29 @@ function ByAccount({
 }
 
 function ByKey({
-  motor,
-  guardada,
-  pode,
-  ocupado,
-  salva,
+  engine,
+  saved,
+  can,
+  busy,
+  save,
 }: {
-  motor: VoiceEngine | null
-  guardada: boolean
-  pode: boolean
-  ocupado: boolean
-  salva: Save
+  engine: VoiceEngine | null
+  saved: boolean
+  can: boolean
+  busy: boolean
+  save: Save
 }) {
   const { t } = useT()
-  const current = motor?.tipo === 'chave' ? motor : null
+  const current = engine?.tipo === 'chave' ? engine : null
   const [provider, setProvider] = useState<VoiceProvider>(current?.provedor ?? 'groq')
   const [url, setUrl] = useState(current?.url ?? '')
   const [model, setModel] = useState(current?.modelo ?? voiceModelsOf(current?.provedor ?? 'groq')[0] ?? '')
   const [key, setKey] = useState('')
   const other = provider === 'outro'
-  const missKey = !other && !key.trim() && !guardada
+  const missKey = !other && !key.trim() && !saved
   const send = async (e: FormEvent) => {
     e.preventDefault()
-    const ok = await salva(
+    const ok = await save(
       {
         tipo: 'chave',
         provedor: provider,
@@ -329,31 +329,31 @@ function ByKey({
     <form className="pilha" onSubmit={send}>
       <p className="discreto pequeno">{t('settings.voice.keyHint')}</p>
       <Choice
-        rotulo={t('settings.voice.service')}
-        cheia
-        desativado={!pode}
-        valor={provider}
-        opcoes={VOICE_PROVIDERS.map((p) => ({ valor: p.id, rotulo: p.nome }))}
-        muda={(v) => {
+        label={t('settings.voice.service')}
+        full
+        disabled={!can}
+        value={provider}
+        options={VOICE_PROVIDERS.map((p) => ({ valor: p.id, rotulo: p.nome }))}
+        onChange={(v) => {
           setProvider(v)
           setModel(voiceModelsOf(v)[0] ?? '')
         }}
       />
       {other && (
-        <Field rotulo={t('settings.voice.address')} dica={t('settings.voice.addressHint')}>
+        <Field label={t('settings.voice.address')} hint={t('settings.voice.addressHint')}>
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={'http://voz.empresa.local:8000/v1'}
             className="mono"
-            disabled={!pode}
+            disabled={!can}
           />
         </Field>
       )}
-      <ModelField modelos={voiceModelsOf(provider)} valor={model} muda={setModel} desativado={!pode} />
+      <ModelField models={voiceModelsOf(provider)} value={model} onChange={setModel} disabled={!can} />
       <Field
-        rotulo={other ? t('settings.voice.keyOptional') : t('settings.voice.key')}
-        dica={guardada ? t('settings.voice.keyStored') : t('settings.voice.keyEncrypted')}
+        label={other ? t('settings.voice.keyOptional') : t('settings.voice.key')}
+        hint={saved ? t('settings.voice.keyStored') : t('settings.voice.keyEncrypted')}
       >
         <input
           value={key}
@@ -361,24 +361,24 @@ function ByKey({
           type="password"
           autoComplete="off"
           className="mono"
-          disabled={!pode}
-          placeholder={guardada ? '••••••••' : ''}
+          disabled={!can}
+          placeholder={saved ? '••••••••' : ''}
         />
       </Field>
-      {pode && (
+      {can && (
         <span className="linha">
           <Button
             tipo="principal"
             type="submit"
-            disabled={ocupado || !model.trim() || missKey || (other && !url.trim())}
+            disabled={busy || !model.trim() || missKey || (other && !url.trim())}
           >
             {t('settings.voice.useKey')}
           </Button>
-          {guardada && (
+          {saved && (
             <Button
               tipo="fantasma"
-              disabled={ocupado}
-              onClick={() => salva(motor?.tipo === 'chave' ? null : motor, null)}
+              disabled={busy}
+              onClick={() => save(engine?.tipo === 'chave' ? null : engine, null)}
             >
               {t('settings.voice.deleteKey')}
             </Button>
@@ -390,31 +390,31 @@ function ByKey({
 }
 
 function ModelField({
-  modelos,
-  valor,
-  muda,
-  desativado,
+  models,
+  value,
+  onChange,
+  disabled,
 }: {
-  modelos: string[]
-  valor: string
-  muda: (v: string) => void
-  desativado: boolean
+  models: string[]
+  value: string
+  onChange: (v: string) => void
+  disabled: boolean
 }) {
   const { t } = useT()
-  if (modelos.length)
+  if (models.length)
     return (
       <Choice
-        rotulo={t('settings.voice.model')}
-        cheia
-        desativado={desativado}
-        valor={valor}
-        opcoes={modelos.map((m) => ({ valor: m, rotulo: m }))}
-        muda={muda}
+        label={t('settings.voice.model')}
+        full
+        disabled={disabled}
+        value={value}
+        options={models.map((m) => ({ valor: m, rotulo: m }))}
+        onChange={onChange}
       />
     )
   return (
-    <Field rotulo={t('settings.voice.model')} dica={t('settings.voice.modelHint')}>
-      <input value={valor} onChange={(e) => muda(e.target.value)} className="mono" disabled={desativado} />
+    <Field label={t('settings.voice.model')} hint={t('settings.voice.modelHint')}>
+      <input value={value} onChange={(e) => onChange(e.target.value)} className="mono" disabled={disabled} />
     </Field>
   )
 }
@@ -466,7 +466,7 @@ export function VoiceDictionary() {
                   aria-label={t('settings.voice.dictionary.remove', { termo: term })}
                   onClick={() => api.tiraDoDicionario(ws, term).then(setTerms, () => {})}
                 >
-                  <Icon nome="x" tamanho={12} />
+                  <Icon name="x" size={12} />
                 </button>
               )}
             </li>

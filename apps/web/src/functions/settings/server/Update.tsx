@@ -98,7 +98,7 @@ export function ServerSection() {
       setBusy('')
     }
   }
-  const top = <SettingsTop titulo={t('settings.server.title')} texto={t('settings.server.intro')} />
+  const top = <SettingsTop title={t('settings.server.title')} text={t('settings.server.intro')} />
   if (!carregou) return top
   if (!e)
     return (
@@ -117,18 +117,18 @@ export function ServerSection() {
         <h3>{t('settings.server.version.title')}</h3>
         <div className="lista-ajustes">
           <Line
-            titulo={
+            title={
               <span className="versao-nome">
-                <Icon nome="servidor" tamanho={18} />
+                <Icon name="servidor" size={18} />
                 {`broto.chat ${e.atual}`}
                 {ready && e.nova && (
-                  <Label papel="ao-vivo">
+                  <Label kind="ao-vivo">
                     {t('settings.server.version.readyBadge', { versao: e.nova.versao })}
                   </Label>
                 )}
               </span>
             }
-            texto={
+            text={
               ready && e.procurouEm
                 ? t('settings.server.version.checkedOnly', { quando: when(e.procurouEm) })
                 : e.procurouEm
@@ -162,8 +162,10 @@ export function ServerSection() {
           {e.modo === 'nenhum' && <p className="discreto">{t('settings.server.version.unknownInstall')}</p>}
           {e.nova && notes.length > 0 && (
             <Recolhivel
-              titulo={t('settings.server.version.whatChanges', { versao: e.nova.versao })}
-              resumo={changes.length > 0 ? plural('settings.server.version.news', changes.length) : undefined}
+              title={t('settings.server.version.whatChanges', { versao: e.nova.versao })}
+              summary={
+                changes.length > 0 ? plural('settings.server.version.news', changes.length) : undefined
+              }
             >
               <ul>
                 {notes.map((n) => (
@@ -177,8 +179,8 @@ export function ServerSection() {
           )}
           {e.comando && (
             <Line
-              titulo={t('settings.server.howTo.title')}
-              texto={e.modo === 'docker' ? t('settings.server.howTo.docker') : t('settings.server.howTo.vps')}
+              title={t('settings.server.howTo.title')}
+              text={e.modo === 'docker' ? t('settings.server.howTo.docker') : t('settings.server.howTo.vps')}
             >
               <div className="comando-maquina">
                 <code>{e.comando}</code>
@@ -198,11 +200,11 @@ export function ServerSection() {
             </Line>
           )}
           {e.podeAplicar && (
-            <Line titulo={t('settings.server.auto.title')} texto={t('settings.server.auto.hint')}>
+            <Line title={t('settings.server.auto.title')} text={t('settings.server.auto.hint')}>
               <Interruptor
-                rotulo={t('settings.server.auto.label')}
-                ligado={e.automatica}
-                muda={(v) => void mudaAutomatica(v)}
+                label={t('settings.server.auto.label')}
+                enabled={e.automatica}
+                onChange={(v) => void mudaAutomatica(v)}
               />
             </Line>
           )}
@@ -211,10 +213,10 @@ export function ServerSection() {
       <ServerHealth />
       <div className="recolhivel-grupo">
         <Recolhivel
-          titulo={t('settings.server.install.another')}
-          resumo={t('settings.server.install.anotherHint')}
+          title={t('settings.server.install.another')}
+          summary={t('settings.server.install.anotherHint')}
         >
-          <GuidedInstallation semTitulo />
+          <GuidedInstallation withoutTitle />
         </Recolhivel>
       </div>
     </>

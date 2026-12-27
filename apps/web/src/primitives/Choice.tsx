@@ -37,36 +37,36 @@ export function useBubble(open: boolean, close: () => void, ancora: React.RefObj
 }
 
 export function Bubble({
-  aberto,
+  open: aberto,
   pos,
-  balao,
+  bubble,
   children,
   className = '',
-  rotulo,
+  label,
   id,
-  papel = 'dialog',
+  kind = 'dialog',
 }: {
-  aberto: boolean
+  open: boolean
   pos: ReturnType<typeof useBubble>['pos']
-  balao: React.RefObject<HTMLDivElement | null>
+  bubble: React.RefObject<HTMLDivElement | null>
   children: ReactNode
   className?: string
-  rotulo: string
+  label: string
   id?: string
-  papel?: 'dialog' | 'listbox'
+  kind?: 'dialog' | 'listbox'
 }) {
   if (!aberto || typeof document === 'undefined') return null
   const props = {
-    ref: balao,
+    ref: bubble,
     id,
-    'aria-label': rotulo,
+    'aria-label': label,
     className: `balao ${pos?.acima ? 'acima' : ''} ${className}`,
     style: pos
       ? { top: pos.top, left: pos.left, minWidth: pos.minWidth }
       : { top: -9999, left: -9999, visibility: 'hidden' as const },
   }
   return createPortal(
-    papel === 'listbox' ? (
+    kind === 'listbox' ? (
       <div role="listbox" {...props}>
         {children}
       </div>
@@ -89,26 +89,26 @@ export interface Option<T extends string = string> {
 }
 
 export function Choice<T extends string>({
-  valor,
-  opcoes,
-  muda,
-  rotulo,
-  vazio = 'Escolha',
-  tamanho = 'm',
-  variante = 'campo',
-  cheia = false,
-  desativado = false,
+  value,
+  options,
+  onChange,
+  label,
+  empty = 'Escolha',
+  size = 'm',
+  variant = 'campo',
+  full = false,
+  disabled = false,
   className = '',
 }: {
-  valor: T
-  opcoes: Option<T>[]
-  muda: (v: T) => void
-  rotulo: string
-  vazio?: string
-  tamanho?: 'p' | 'm'
-  variante?: 'campo' | 'fantasma'
-  cheia?: boolean
-  desativado?: boolean
+  value: T
+  options: Option<T>[]
+  onChange: (v: T) => void
+  label: string
+  empty?: string
+  size?: 'p' | 'm'
+  variant?: 'campo' | 'fantasma'
+  full?: boolean
+  disabled?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -117,29 +117,29 @@ export function Choice<T extends string>({
   const id = useId()
   const close = useCallback(() => setOpen(false), [])
   const { balao, pos } = useBubble(open, close, button)
-  const current = opcoes.find((o) => o.valor === valor)
+  const current = options.find((o) => o.valor === value)
   const search = useRef({ texto: '', ate: 0 })
 
   const doOpen = () => {
-    if (desativado) return
+    if (disabled) return
     setActive(
       Math.max(
         0,
-        opcoes.findIndex((o) => o.valor === valor),
+        options.findIndex((o) => o.valor === value),
       ),
     )
     setOpen(true)
   }
   const choose = (o: Option<T>) => {
     if (o.desativada) return
-    muda(o.valor)
+    onChange(o.valor)
     setOpen(false)
     button.current?.focus()
   }
   const anda = (from: number, step: number) => {
-    for (let i = 1; i <= opcoes.length; i++) {
-      const j = (from + step * i + opcoes.length) % opcoes.length
-      if (!opcoes[j]?.desativada) return j
+    for (let i = 1; i <= options.length; i++) {
+      const j = (from + step * i + options.length) % options.length
+      if (!options[j]?.desativada) return j
     }
     return from
   }
@@ -149,7 +149,7 @@ export function Choice<T extends string>({
   })
 
   const keys = (e: KeyboardEvent) => {
-    if (desativado) return
+    if (disabled) return
     const k = e.key
     if (!open) {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(k)) {
@@ -169,10 +169,10 @@ export function Choice<T extends string>({
       setActive((i) => anda(i, -1))
     } else if (k === 'Home' || k === 'End') {
       e.preventDefault()
-      setActive(k === 'Home' ? anda(-1, 1) : anda(opcoes.length, -1))
+      setActive(k === 'Home' ? anda(-1, 1) : anda(options.length, -1))
     } else if (k === 'Enter' || k === ' ') {
       e.preventDefault()
-      const o = opcoes[active]
+      const o = options[active]
       if (o) choose(o)
     } else if (k.length === 1) {
       const now = Date.now()
@@ -180,7 +180,7 @@ export function Choice<T extends string>({
         texto: (now < search.current.ate ? search.current.texto : '') + k.toLowerCase(),
         ate: now + 700,
       }
-      const i = opcoes.findIndex(
+      const i = options.findIndex(
         (o) => !o.desativada && o.rotulo.toLowerCase().startsWith(search.current.texto),
       )
       if (i >= 0) setActive(i)
@@ -193,31 +193,31 @@ export function Choice<T extends string>({
         ref={button}
         type="button"
         role="combobox"
-        className={`escolha escolha-${variante} escolha-${tamanho} ${cheia ? 'cheia' : ''} ${open ? 'aberta' : ''} ${className}`}
+        className={`escolha escolha-${variant} escolha-${size} ${full ? 'cheia' : ''} ${open ? 'aberta' : ''} ${className}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={`${rotulo}: ${current?.rotulo ?? vazio}`}
+        aria-label={`${label}: ${current?.rotulo ?? empty}`}
         aria-activedescendant={open ? `${id}-${active}` : undefined}
-        disabled={desativado}
+        disabled={disabled}
         onClick={() => (open ? setOpen(false) : doOpen())}
         onKeyDown={keys}
       >
         {current?.marca && <span className="escolha-marca">{current.marca}</span>}
-        <span className={`escolha-texto ${current ? '' : 'sem-valor'}`}>{current?.rotulo ?? vazio}</span>
-        <Icon nome="baixo" tamanho={14} className="escolha-seta" />
+        <span className={`escolha-texto ${current ? '' : 'sem-valor'}`}>{current?.rotulo ?? empty}</span>
+        <Icon name="baixo" size={14} className="escolha-seta" />
       </button>
       <Bubble
-        aberto={open}
+        open={open}
         pos={pos}
-        balao={balao}
-        rotulo={rotulo}
+        bubble={balao}
+        label={label}
         id={id}
-        papel="listbox"
+        kind="listbox"
         className="balao-lista"
       >
-        {opcoes.map((o, i) => {
-          const group = o.grupo && o.grupo !== opcoes[i - 1]?.grupo ? o.grupo : null
+        {options.map((o, i) => {
+          const group = o.grupo && o.grupo !== options[i - 1]?.grupo ? o.grupo : null
           return (
             <div key={`${o.grupo ?? ''}${o.valor}`} role="presentation">
               {group && (
@@ -230,9 +230,9 @@ export function Choice<T extends string>({
                 id={`${id}-${i}`}
                 data-i={i}
                 role="option"
-                aria-selected={o.valor === valor}
+                aria-selected={o.valor === value}
                 aria-disabled={o.desativada || undefined}
-                className={`balao-opcao ${i === active ? 'ativa' : ''} ${o.valor === valor ? 'sel' : ''} ${o.desativada ? 'desativada' : ''}`}
+                className={`balao-opcao ${i === active ? 'ativa' : ''} ${o.valor === value ? 'sel' : ''} ${o.desativada ? 'desativada' : ''}`}
                 onPointerEnter={() => !o.desativada && setActive(i)}
                 onClick={() => choose(o)}
                 onKeyDown={() => {}}
@@ -242,7 +242,7 @@ export function Choice<T extends string>({
                   <span>{o.rotulo}</span>
                   {o.sub && <span className="balao-opcao-sub">{o.sub}</span>}
                 </span>
-                {o.valor === valor && <Icon nome="ok" tamanho={14} className="balao-opcao-ok" />}
+                {o.valor === value && <Icon name="ok" size={14} className="balao-opcao-ok" />}
               </div>
             </div>
           )
@@ -264,32 +264,32 @@ const week = () =>
   )
 
 export function DateChoice({
-  valor,
-  muda,
-  rotulo,
-  vazio = 'Sem data',
-  limpar = true,
-  tamanho = 'm',
-  desativado = false,
+  value,
+  onChange,
+  label,
+  empty = 'Sem data',
+  clear = true,
+  size = 'm',
+  disabled = false,
 }: {
-  valor: string
-  muda: (v: string) => void
-  rotulo: string
-  vazio?: string
-  limpar?: boolean
-  tamanho?: 'p' | 'm'
-  desativado?: boolean
+  value: string
+  onChange: (v: string) => void
+  label: string
+  empty?: string
+  clear?: boolean
+  size?: 'p' | 'm'
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => setOpen(false), [])
   const { balao, pos } = useBubble(open, close, button)
-  const chosen = ofIso(valor)
+  const chosen = ofIso(value)
   const [month, setMonth] = useState(() => {
     const d = chosen ?? new Date()
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
-  const [foco, setFocus] = useState<string>(valor || isoDay(new Date()))
+  const [foco, setFocus] = useState<string>(value || isoDay(new Date()))
   const today = isoDay(new Date())
 
   const days = useMemo(() => {
@@ -303,7 +303,7 @@ export function DateChoice({
   }, [month])
 
   const doOpen = () => {
-    if (desativado) return
+    if (disabled) return
     const d = chosen ?? new Date()
     setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
     setFocus(isoDay(d))
@@ -320,7 +320,7 @@ export function DateChoice({
   )
 
   const choose = (s: string) => {
-    muda(s)
+    onChange(s)
     setOpen(false)
     button.current?.focus()
   }
@@ -354,18 +354,18 @@ export function DateChoice({
         })
         .replace(/\./g, '')
         .replace(/ de /g, ' ')
-    : vazio
+    : empty
 
   return (
     <>
       <button
         ref={button}
         type="button"
-        className={`escolha escolha-campo escolha-${tamanho} ${open ? 'aberta' : ''}`}
+        className={`escolha escolha-campo escolha-${size} ${open ? 'aberta' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${rotulo}: ${text}`}
-        disabled={desativado}
+        aria-label={`${label}: ${text}`}
+        disabled={disabled}
         onClick={() => (open ? setOpen(false) : doOpen())}
         onKeyDown={(e) => {
           if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
@@ -374,11 +374,11 @@ export function DateChoice({
           }
         }}
       >
-        <Icon nome="calendario" tamanho={14} className="escolha-icone" />
+        <Icon name="calendario" size={14} className="escolha-icone" />
         <span className={`escolha-texto ${chosen ? '' : 'sem-valor'}`}>{text}</span>
-        <Icon nome="baixo" tamanho={14} className="escolha-seta" />
+        <Icon name="baixo" size={14} className="escolha-seta" />
       </button>
-      <Bubble aberto={open} pos={pos} balao={balao} rotulo={rotulo} className="balao-calendario">
+      <Bubble open={open} pos={pos} bubble={balao} label={label} className="balao-calendario">
         <div className="calendario-topo">
           <button
             type="button"
@@ -386,7 +386,7 @@ export function DateChoice({
             aria-label={translate('ui.calendar.previous')}
             onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
           >
-            <Icon nome="esquerda" tamanho={15} />
+            <Icon name="esquerda" size={15} />
           </button>
           <strong>
             {(() => {
@@ -400,7 +400,7 @@ export function DateChoice({
             aria-label={translate('ui.calendar.next')}
             onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
           >
-            <Icon nome="direita" tamanho={15} />
+            <Icon name="direita" size={15} />
           </button>
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: day grid with arrow navigation */}
@@ -419,13 +419,13 @@ export function DateChoice({
                 type="button"
                 data-dia={s}
                 tabIndex={s === foco ? 0 : -1}
-                aria-pressed={s === valor}
+                aria-pressed={s === value}
                 aria-label={d.toLocaleDateString(screenLocale(), {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
                 })}
-                className={`calendario-dia ${outside ? 'fora' : ''} ${s === today ? 'hoje' : ''} ${s === valor ? 'sel' : ''}`}
+                className={`calendario-dia ${outside ? 'fora' : ''} ${s === today ? 'hoje' : ''} ${s === value ? 'sel' : ''}`}
                 onClick={() => choose(s)}
               >
                 {d.getDate()}
@@ -437,7 +437,7 @@ export function DateChoice({
           <button type="button" className="link-botao pequeno" onClick={() => choose(today)}>
             {translate('ui.calendar.today')}
           </button>
-          {limpar && valor && (
+          {clear && value && (
             <button type="button" className="link-botao pequeno" onClick={() => choose('')}>
               {translate('ui.calendar.clear')}
             </button>
@@ -449,28 +449,28 @@ export function DateChoice({
 }
 
 export function HourChoice({
-  valor,
-  muda,
-  rotulo,
-  tamanho = 'm',
+  value,
+  onChange,
+  label,
+  size = 'm',
 }: {
-  valor: string
-  muda: (v: string) => void
-  rotulo: string
-  tamanho?: 'p' | 'm'
+  value: string
+  onChange: (v: string) => void
+  label: string
+  size?: 'p' | 'm'
 }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => setOpen(false), [])
   const { balao, pos } = useBubble(open, close, button)
-  const [h = 9, m = 0] = valor.split(':').map(Number)
+  const [h = 9, m = 0] = value.split(':').map(Number)
   const minutes = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), m])].sort((a, b) => a - b)
   useScrollUntil(
     () => (open && pos ? balao.current?.querySelectorAll('.hora-coluna .sel') : null),
     [open, pos === null],
     { block: 'center' },
   )
-  const put = (hh: number, mm: number) => muda(`${twoDig(hh)}:${twoDig(mm)}`)
+  const put = (hh: number, mm: number) => onChange(`${twoDig(hh)}:${twoDig(mm)}`)
   const column = (title: string, items: number[], current: number, f: (n: number) => void) => (
     <div className="hora-coluna" role="listbox" aria-label={title}>
       {items.map((n) => (
@@ -492,10 +492,10 @@ export function HourChoice({
       <button
         ref={button}
         type="button"
-        className={`escolha escolha-campo escolha-${tamanho} escolha-hora ${open ? 'aberta' : ''}`}
+        className={`escolha escolha-campo escolha-${size} escolha-hora ${open ? 'aberta' : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${rotulo}: ${valor}`}
+        aria-label={`${label}: ${value}`}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -505,10 +505,10 @@ export function HourChoice({
           } else if (e.key === 'Escape') setOpen(false)
         }}
       >
-        <Icon nome="relogio" tamanho={14} className="escolha-icone" />
-        <span className="escolha-texto">{valor}</span>
+        <Icon name="relogio" size={14} className="escolha-icone" />
+        <span className="escolha-texto">{value}</span>
       </button>
-      <Bubble aberto={open} pos={pos} balao={balao} rotulo={rotulo} className="balao-hora">
+      <Bubble open={open} pos={pos} bubble={balao} label={label} className="balao-hora">
         {column(
           'Horas',
           Array.from({ length: 24 }, (_, i) => i),
@@ -526,54 +526,54 @@ export function HourChoice({
 }
 
 export function NumberChoice({
-  valor,
-  muda,
-  rotulo,
+  value,
+  onChange,
+  label,
   min = 0,
   max = 999,
-  passo = 1,
+  step = 1,
 }: {
-  valor: number
-  muda: (v: number) => void
-  rotulo: string
+  value: number
+  onChange: (v: number) => void
+  label: string
   min?: number
   max?: number
-  passo?: number
+  step?: number
 }) {
-  const [text, setText] = useState(String(valor))
-  useWhenChange([valor], () => setText(String(valor)))
-  const put = (n: number) => muda(Math.max(min, Math.min(max, n)))
+  const [text, setText] = useState(String(value))
+  useWhenChange([value], () => setText(String(value)))
+  const put = (n: number) => onChange(Math.max(min, Math.min(max, n)))
   return (
     // biome-ignore lint/a11y/useSemanticElements: composite control (− field +)
-    <span className="numero" role="group" aria-label={rotulo}>
+    <span className="numero" role="group" aria-label={label}>
       <button
         type="button"
         aria-label={translate('ui.number.less')}
-        disabled={valor <= min}
-        onClick={() => put(valor - passo)}
+        disabled={value <= min}
+        onClick={() => put(value - step)}
       >
-        <Icon nome="menos" tamanho={14} />
+        <Icon name="menos" size={14} />
       </button>
       <input
         inputMode="numeric"
         value={text}
-        aria-label={rotulo}
+        aria-label={label}
         onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
         onBlur={() => put(Number(text) || min)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault()
-            put(valor + (e.key === 'ArrowUp' ? passo : -passo))
+            put(value + (e.key === 'ArrowUp' ? step : -step))
           } else if (e.key === 'Enter') put(Number(text) || min)
         }}
       />
       <button
         type="button"
         aria-label={translate('ui.number.more')}
-        disabled={valor >= max}
-        onClick={() => put(valor + passo)}
+        disabled={value >= max}
+        onClick={() => put(value + step)}
       >
-        <Icon nome="mais" tamanho={14} />
+        <Icon name="mais" size={14} />
       </button>
     </span>
   )

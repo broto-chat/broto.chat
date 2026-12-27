@@ -121,7 +121,7 @@ export function Tasks() {
         {tf.estado === 'review' && <span className="tarefa-espera">{t('work.task.waitsYou')}</span>}
         <div className="tarefa-quem">
           {a ? (
-            <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={20} />
+            <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={20} />
           ) : (
             <span className="tarefa-sem-agente" aria-hidden="true" />
           )}
@@ -135,30 +135,30 @@ export function Tasks() {
                 <span className="tarefa-barra" aria-hidden="true">
                   <span style={{ width: `${(done / tf.plano.length) * 100}%` }} />
                 </span>
-                {t('work.task.planShort', { done: done, total: tf.plano.length })}
+                {t('work.task.planShort', { done, total: tf.plano.length })}
               </span>
             )}
             {deadline && (
               <span className={`tarefa-prazo ${deadline.papel === 'erro' ? 'atrasada' : ''}`}>
-                <Icon nome="calendario" tamanho={13} />
+                <Icon name="calendario" size={13} />
                 {deadline.texto}
               </span>
             )}
             {tf.prioridade === 'high' && (
               <span className="tarefa-alta" title={t('work.task.highPriority')}>
-                <Icon nome="bandeira" tamanho={13} />
+                <Icon name="bandeira" size={13} />
                 {t('work.task.highShort')}
               </span>
             )}
             {tf.comentarios.length > 0 && (
               <span title={t('work.task.comments', { n: tf.comentarios.length })}>
-                <Icon nome="conversa" tamanho={13} />
+                <Icon name="conversa" size={13} />
                 {tf.comentarios.length}
               </span>
             )}
             {tf.provas.length > 0 && (
               <span>
-                <Icon nome="arquivo" tamanho={13} />
+                <Icon name="arquivo" size={13} />
                 {tf.provas.length === 1
                   ? t('work.task.proofsCount.one')
                   : t('work.task.proofsCount.other', { n: tf.provas.length })}
@@ -171,14 +171,14 @@ export function Tasks() {
     )
   }
 
-  if (!board.data) return board.failed ? <Failure nivel="h3" aoTentar={board.retry} /> : <Skeleton />
+  if (!board.data) return board.failed ? <Failure level="h3" onTry={board.retry} /> : <Skeleton />
 
   return (
     <div className={`tarefas ${escolhida ? 'com-detalhe' : ''}`}>
       {mayCreate && (
         <PageActions>
           <button type="button" className="secoes-botao principal" onClick={() => setCompondo(true)}>
-            <Icon nome="mais" tamanho={15} />
+            <Icon name="mais" size={15} />
             {t('work.task.newButton')}
           </button>
         </PageActions>
@@ -186,14 +186,14 @@ export function Tasks() {
       <div className="tarefas-quadro-lado">
         <div className="tarefas-filtro">
           <Choice
-            rotulo={t('work.task.showTasksOf')}
-            tamanho="p"
-            valor={filter}
-            opcoes={agentOptions(agents, [
+            label={t('work.task.showTasksOf')}
+            size="p"
+            value={filter}
+            options={agentOptions(agents, [
               { valor: '', rotulo: t('work.task.allAgents') },
               { valor: 'sem', rotulo: t('work.task.noAgent') },
             ])}
-            muda={setFilter}
+            onChange={setFilter}
           />
           {archived > 0 && (
             <span className="tarefas-arquivadas">
@@ -226,7 +226,7 @@ export function Tasks() {
                   onClick={() => setDoneOpen(true)}
                   {...drop(state)}
                 >
-                  <Icon nome="esquerda" tamanho={15} />
+                  <Icon name="esquerda" size={15} />
                   <span className="tarefas-feito-nome">{name}</span>
                   <span className="tarefas-conta">{ofState.length}</span>
                 </button>
@@ -256,7 +256,7 @@ export function Tasks() {
                         aria-expanded
                         onClick={() => setDoneOpen(false)}
                       >
-                        <Icon nome="direita" tamanho={14} />
+                        <Icon name="direita" size={14} />
                       </button>
                     </span>
                   )}
@@ -268,10 +268,10 @@ export function Tasks() {
                 {state === 'todo' &&
                   mayCreate &&
                   (compondo ? (
-                    <NewTask fecha={() => setCompondo(false)} />
+                    <NewTask onClose={() => setCompondo(false)} />
                   ) : (
                     <button type="button" className="tarefas-adiciona" onClick={() => setCompondo(true)}>
-                      <Icon nome="mais" tamanho={14} />
+                      <Icon name="mais" size={14} />
                       {t('work.task.add')}
                     </button>
                   ))}
@@ -283,17 +283,17 @@ export function Tasks() {
       {escolhida && (
         <TaskDetail
           key={escolhida.id}
-          tarefa={escolhida}
-          muda={(d) => change(escolhida, d)}
-          apaga={() => remove(escolhida)}
-          fecha={() => setOpenItem(null)}
+          task={escolhida}
+          onChange={(d) => change(escolhida, d)}
+          onDelete={() => remove(escolhida)}
+          onClose={() => setOpenItem(null)}
         />
       )}
     </div>
   )
 }
 
-function NewTask({ fecha }: { fecha: () => void }) {
+function NewTask({ onClose }: { onClose: () => void }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
@@ -314,10 +314,10 @@ function NewTask({ fecha }: { fecha: () => void }) {
       return
     }
     setTitle('')
-    fecha()
+    onClose()
   }
   return (
-    <form className="tarefas-nova" onSubmit={create} onKeyDown={(e) => e.key === 'Escape' && fecha()}>
+    <form className="tarefas-nova" onSubmit={create} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <input
         autoFocus
         value={title}
@@ -326,19 +326,19 @@ function NewTask({ fecha }: { fecha: () => void }) {
         aria-label={t('work.task.titleLabel')}
       />
       <Choice
-        rotulo={t('work.task.forWhom')}
-        tamanho="p"
-        cheia
-        valor={agentId}
-        opcoes={agentOptions(usable, [{ valor: '', rotulo: t('work.task.noAgent') }])}
-        muda={setAgentId}
+        label={t('work.task.forWhom')}
+        size="p"
+        full
+        value={agentId}
+        options={agentOptions(usable, [{ valor: '', rotulo: t('work.task.noAgent') }])}
+        onChange={setAgentId}
       />
       {refusal && <p className="erro-texto">{refusal}</p>}
       <div>
         <button type="submit" className="secoes-botao principal mini" disabled={!title.trim()}>
           {t('work.task.create')}
         </button>
-        <button type="button" className="secoes-botao liso mini" onClick={fecha}>
+        <button type="button" className="secoes-botao liso mini" onClick={onClose}>
           {t('work.task.cancel')}
         </button>
       </div>

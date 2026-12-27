@@ -106,24 +106,24 @@ export function MachineState({ m }: { m: Machine }) {
   )
 }
 
-export function Command({ comando }: { comando: string }) {
+export function Command({ command }: { command: string }) {
   const { t } = useT()
   const [copied, setCopied] = useState(false)
   return (
     <div className="comando-maquina">
-      <code>{comando}</code>
+      <code>{command}</code>
       <button
         type="button"
         className="botao-icone"
         aria-label={t('common.machines.copyCommand')}
         onClick={() =>
-          navigator.clipboard?.writeText(comando).then(() => {
+          navigator.clipboard?.writeText(command).then(() => {
             setCopied(true)
             setTimeout(() => setCopied(false), 1400)
           })
         }
       >
-        <Icon nome={copied ? 'ok' : 'copiar'} tamanho={15} />
+        <Icon name={copied ? 'ok' : 'copiar'} size={15} />
       </button>
     </div>
   )

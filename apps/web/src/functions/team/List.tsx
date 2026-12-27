@@ -41,7 +41,7 @@ export function useAgentChannels() {
   return map
 }
 
-export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) {
+export function List({ agents, group }: { agents: Agent[]; group: Agrupa }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
@@ -59,19 +59,19 @@ export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) 
       else n.add(id)
       return n
     })
-  const list = [...agentes].sort(
+  const list = [...agents].sort(
     (a, b) =>
       (order === 'agora' ? situations.peso(a) - situations.peso(b) : 0) || a.nome.localeCompare(b.nome),
   )
   const need = list.filter(situations.espera)
   const rest = list.filter((a) => !situations.espera(a))
   const groups: Grupo[] =
-    agrupa === 'setor'
+    group === 'setor'
       ? [
           ...panel.setores.map((s) => ({
             chave: s.id,
             titulo: s.nome,
-            marca: <DepartmentMark setor={s} />,
+            marca: <DepartmentMark department={s} />,
             agentes: rest.filter((a) => a.setorId === s.id),
           })),
           {
@@ -80,12 +80,12 @@ export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) 
             agentes: rest.filter((a) => !panel.setores.some((s) => s.id === a.setorId)),
           },
         ]
-      : agrupa === 'responsavel'
+      : group === 'responsavel'
         ? [
             ...panel.membros.map((m) => ({
               chave: m.id,
               titulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
-              marca: <AvatarPerson nome={m.nome} tamanho={16} />,
+              marca: <AvatarPerson name={m.nome} size={16} />,
               agentes: rest.filter((a) => a.responsavelId === m.id),
             })),
             {
@@ -116,16 +116,16 @@ export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) 
     g.map((a) => (
       <Line
         key={a.id}
-        agente={a}
-        marcado={sel.has(a.id)}
-        escolhendo={sel.size > 0}
-        alterna={() => toggleIn(setSel)(a.id)}
+        agent={a}
+        marked={sel.has(a.id)}
+        choosing={sel.size > 0}
+        onToggle={() => toggleIn(setSel)(a.id)}
       />
     ))
 
   return (
     <div className="tm-tabela-rolagem">
-      {agentes.length === 0 && <p className="tm-nada">{t('team.list.emptyFiltered')}</p>}
+      {agents.length === 0 && <p className="tm-nada">{t('team.list.emptyFiltered')}</p>}
       {need.length > 0 && (
         <section className="tm-grupo" aria-label={t('team.table.needsYou')}>
           <button
@@ -134,7 +134,7 @@ export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) 
             aria-expanded={!fechados.has('precisa')}
             onClick={() => toggleIn(setClosed)('precisa')}
           >
-            <Icon nome={fechados.has('precisa') ? 'direita' : 'baixo'} tamanho={13} />
+            <Icon name={fechados.has('precisa') ? 'direita' : 'baixo'} size={13} />
             <i className="tm-ponto atencao" />
             <strong>{t('team.table.needsYou')}</strong>
             <span>{need.length}</span>
@@ -153,7 +153,7 @@ export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) 
               aria-expanded={!fechado}
               onClick={() => toggleIn(setClosed)(g.chave)}
             >
-              <Icon nome={fechado ? 'direita' : 'baixo'} tamanho={13} />
+              <Icon name={fechado ? 'direita' : 'baixo'} size={13} />
               {g.marca}
               <strong>{g.titulo}</strong>
               <span>{g.agentes.length}</span>
@@ -181,21 +181,21 @@ export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) 
           </section>
         )
       })}
-      {chosen.length > 0 && <BatchBar agentes={chosen} limpa={() => setSel(new Set())} />}
+      {chosen.length > 0 && <BatchBar agents={chosen} onClear={() => setSel(new Set())} />}
     </div>
   )
 }
 
 function Line({
-  agente: a,
-  marcado,
-  escolhendo,
-  alterna,
+  agent: a,
+  marked,
+  choosing,
+  onToggle,
 }: {
-  agente: Agent
-  marcado: boolean
-  escolhendo: boolean
-  alterna: () => void
+  agent: Agent
+  marked: boolean
+  choosing: boolean
+  onToggle: () => void
 }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
@@ -219,32 +219,32 @@ function Line({
         ),
     },
     {
-      rotulo: marcado ? t('team.list.action.unselect') : t('team.list.action.select'),
+      rotulo: marked ? t('team.list.action.unselect') : t('team.list.action.select'),
       icone: 'feito',
       separa: true,
-      faz: alterna,
+      faz: onToggle,
     },
   ]
   return (
     <CardWithPointer
-      agente={a}
-      rapido={false}
-      className={`te-linha tm-linha ${marcado ? 'marcada' : ''} ${escolhendo ? 'escolhendo' : ''}`}
+      agent={a}
+      quick={false}
+      className={`te-linha tm-linha ${marked ? 'marcada' : ''} ${choosing ? 'escolhendo' : ''}`}
     >
       <span className="tm-quem">
         <span className="tm-avatar">
           <Broto
-            cor={a.cor}
-            agenteId={a.id}
-            estado={a.pausado ? 'sleeping' : a.estado}
-            expressao={a.expressao}
-            tamanho={20}
+            color={a.cor}
+            agentId={a.id}
+            state={a.pausado ? 'sleeping' : a.estado}
+            expression={a.expressao}
+            size={20}
           />
           <input
             type="checkbox"
             className="caixinha"
-            checked={marcado}
-            onChange={alterna}
+            checked={marked}
+            onChange={onToggle}
             aria-label={t('team.list.selectOne', { name: a.nome })}
           />
         </span>
@@ -264,33 +264,33 @@ function Line({
         <span className="tm-corta">{t(s.chave, { title: s.titulo ?? '' })}</span>
       </span>
       <span className="tm-resp">
-        {response ? <AvatarPerson nome={response.nome} tamanho={18} /> : null}
+        {response ? <AvatarPerson name={response.nome} size={18} /> : null}
         <span className="tm-corta">
           {response ? (response.id === eu ? t('team.map.you') : response.nome) : t('team.org.admins')}
         </span>
       </span>
       <span className="tm-modelo">
         <span className="tm-corta">{modelName(a.provedor, a.modelo)}</span>
-        <Menu itens={actions} rotulo={t('team.list.options', { name: a.nome })} />
+        <Menu items={actions} label={t('team.list.options', { name: a.nome })} />
       </span>
     </CardWithPointer>
   )
 }
 
-function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
+function BatchBar({ agents, onClear }: { agents: Agent[]; onClear: () => void }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [newDepartment, setNewDepartment] = useState(false)
   if (!panel) return null
-  const n = agentes.length
-  const allPaused = agentes.every((a) => a.pausado)
+  const n = agents.length
+  const allPaused = agents.every((a) => a.pausado)
   const departments: MenuItem[] = [
     ...panel.setores.map((s) => ({
       rotulo: s.nome,
       icone: 'pilha',
       faz: () =>
-        changeInBatch(agentes, { setorId: s.id }, (names) =>
+        changeInBatch(agents, { setorId: s.id }, (names) =>
           plural('team.list.batch.movedDepartment', n, { names, department: s.nome }),
         ),
     })),
@@ -299,7 +299,7 @@ function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
       icone: 'x',
       separa: panel.setores.length > 0,
       faz: () =>
-        changeInBatch(agentes, { setorId: null }, (names) =>
+        changeInBatch(agents, { setorId: null }, (names) =>
           plural('team.list.batch.noDepartment', n, { names }),
         ),
     },
@@ -312,7 +312,7 @@ function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
       rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
       icone: 'usuario',
       faz: () =>
-        changeInBatch(agentes, { responsavelId: m.id }, (x) =>
+        changeInBatch(agents, { responsavelId: m.id }, (x) =>
           t('team.org.nowLooksAfter', { who: m.id === eu ? t('team.map.you') : m.nome, n: x }),
         ),
     })),
@@ -320,7 +320,7 @@ function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
       rotulo: t('team.list.batch.administrators'),
       icone: 'escudo',
       separa: true,
-      faz: () => changeInBatch(agentes, { responsavelId: null }, (x) => t('team.org.adminsNow', { n: x })),
+      faz: () => changeInBatch(agents, { responsavelId: null }, (x) => t('team.org.adminsNow', { n: x })),
     },
   ]
   const brains: MenuItem[] = PROVIDERS.filter((p) => p.id !== 'demo').flatMap((p) =>
@@ -328,7 +328,7 @@ function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
       rotulo: `${modelName(p.id, m)} · ${p.nome}`,
       icone: p.local ? 'computador' : 'ia',
       faz: () =>
-        changeInBatch(agentes, { provedor: p.id, modelo: m }, (names) =>
+        changeInBatch(agents, { provedor: p.id, modelo: m }, (names) =>
           plural('team.list.batch.thinks', n, { names, model: modelName(p.id, m) }),
         ),
     })),
@@ -337,29 +337,29 @@ function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
     <div className="barra-lote" role="toolbar" aria-label={t('team.list.batch.toolbar')}>
       <strong>{plural('team.count.agents', n)}</strong>
       <Menu
-        rotulo={t('team.list.batch.changeAi')}
-        itens={brains}
-        gatilho={
+        label={t('team.list.batch.changeAi')}
+        items={brains}
+        trigger={
           <>
-            <Icon nome="ia" tamanho={14} /> {t('team.list.batch.changeAi')}
+            <Icon name="ia" size={14} /> {t('team.list.batch.changeAi')}
           </>
         }
       />
       <Menu
-        rotulo={t('team.list.batch.changeDepartment')}
-        itens={departments}
-        gatilho={
+        label={t('team.list.batch.changeDepartment')}
+        items={departments}
+        trigger={
           <>
-            <Icon nome="pilha" tamanho={14} /> {t('team.list.batch.changeDepartment')}
+            <Icon name="pilha" size={14} /> {t('team.list.batch.changeDepartment')}
           </>
         }
       />
       <Menu
-        rotulo={t('team.list.batch.changeOwner')}
-        itens={people}
-        gatilho={
+        label={t('team.list.batch.changeOwner')}
+        items={people}
+        trigger={
           <>
-            <Icon nome="usuario" tamanho={14} /> {t('team.list.batch.changeOwner')}
+            <Icon name="usuario" size={14} /> {t('team.list.batch.changeOwner')}
           </>
         }
       />
@@ -367,18 +367,18 @@ function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
         type="button"
         className="botao botao-fantasma botao-p"
         onClick={() =>
-          changeInBatch(agentes, { pausado: !allPaused }, (names) =>
+          changeInBatch(agents, { pausado: !allPaused }, (names) =>
             plural(allPaused ? 'team.list.batch.resumed' : 'team.list.batch.paused', n, { names }),
           )
         }
       >
-        <Icon nome={allPaused ? 'play' : 'pausa'} tamanho={14} />{' '}
+        <Icon name={allPaused ? 'play' : 'pausa'} size={14} />{' '}
         {allPaused ? t('team.list.action.resume') : t('team.list.action.pause')}
       </button>
-      <button type="button" className="botao botao-fantasma botao-p" onClick={limpa}>
-        <Icon nome="x" tamanho={14} /> {t('team.list.batch.clear')}
+      <button type="button" className="botao botao-fantasma botao-p" onClick={onClear}>
+        <Icon name="x" size={14} /> {t('team.list.batch.clear')}
       </button>
-      {newDepartment && <NewDepartment agentes={agentes} fecha={() => setNewDepartment(false)} />}
+      {newDepartment && <NewDepartment agents={agents} onClose={() => setNewDepartment(false)} />}
     </div>
   )
 }

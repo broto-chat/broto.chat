@@ -17,7 +17,7 @@ describe('no-HTTPS banner (#460)', () => {
     expect(showRangeWithoutHttps(null, 'w')).toBe(false)
   })
   test('the text and the command', () => {
-    const h = renderToStaticMarkup(<RangeBodyWithoutHttps copiado={false} copia={() => {}} />)
+    const h = renderToStaticMarkup(<RangeBodyWithoutHttps copied={false} onCopy={() => {}} />)
     expect(h).toContain('This server has no HTTPS.')
     expect(h).toContain('Passwords and conversations travel in the open on the network.')
     expect(h).toContain('--dominio')

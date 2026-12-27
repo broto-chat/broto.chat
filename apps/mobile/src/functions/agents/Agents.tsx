@@ -31,11 +31,9 @@ export default function Agents() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.fundo }}>
       <TitleBar
-        titulo={t('agents.title')}
+        title={t('agents.title')}
         y={y}
-        esquerda={
-          <RoundButton icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
-        }
+        left={<RoundButton icon="chevron-back" label={t('common.back')} onTouch={() => router.back()} />}
       />
       <SectionList
         sections={sections}
@@ -44,8 +42,8 @@ export default function Agents() {
         scrollEventThrottle={16}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACE.xl }}
-        ListHeaderComponent={<LargeTitle titulo={t('agents.title')} legenda={time} y={y} />}
-        ListEmptyComponent={<Empty titulo={t('agents.empty')} texto={t('agents.emptyHint')} />}
+        ListHeaderComponent={<LargeTitle title={t('agents.title')} legenda={time} y={y} />}
+        ListEmptyComponent={<Empty title={t('agents.empty')} text={t('agents.emptyHint')} />}
         renderSectionHeader={({ section }) => (
           <TextBlock estilo="destaque" style={styles.secao}>
             {section.titulo}
@@ -55,14 +53,14 @@ export default function Agents() {
           const e = agentState(a.estado)
           return (
             <ConversationLine
-              ordem={index}
-              agente={a}
-              nome={a.nome}
-              detalhe={a.funcao}
-              naoLidas={conversations.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0}
-              rotulo={`${a.nome}, ${e.texto}`}
-              aoTocar={() => router.push({ pathname: '/agent/[id]', params: { id: a.id } })}
-              previa={
+              order={index}
+              agent={a}
+              name={a.nome}
+              detail={a.funcao}
+              unread={conversations.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0}
+              label={`${a.nome}, ${e.texto}`}
+              onTouch={() => router.push({ pathname: '/agent/[id]', params: { id: a.id } })}
+              preview={
                 <TextBlock estilo="detalheConversa" tom={e.papel} numberOfLines={1}>
                   {a.atividade && a.estado !== 'idle' ? a.atividade : e.texto}
                 </TextBlock>

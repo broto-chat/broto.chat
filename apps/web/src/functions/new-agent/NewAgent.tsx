@@ -48,7 +48,7 @@ const CLUES: [RegExp, Key, Key][] = [
 
 const NOT_AN_AGENT = 'nao-e-agente'
 
-export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined }) {
+export function NewAgent({ initialModel }: { initialModel?: string | undefined }) {
   const { t } = useT()
   const textOf = (key: Key | null) => (key ? t(key) : '')
   const ws = useAppState((e) => e.ws) as string
@@ -63,7 +63,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
       expressao: a.expressao,
     }))
   const [sorteio] = useState(() => drawBroto(ofTeam()))
-  const initial = modeloInicial ? MODELS.find((m) => m.id === modeloInicial) : undefined
+  const initial = initialModel ? MODELS.find((m) => m.id === initialModel) : undefined
   const [model, setModel] = useState(initial?.id ?? 'zero')
   const [clue, setClue] = useState('')
   const nameField = useRef<HTMLInputElement>(null)
@@ -197,7 +197,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
         ? t('newAgent.provider.notInstalled')
         : undefined
   const modelOptions = [
-    { valor: '', rotulo: t('newAgent.best'), marca: <Icon nome="chip" tamanho={14} className="na-ia" /> },
+    { valor: '', rotulo: t('newAgent.best'), marca: <Icon name="chip" size={14} className="na-ia" /> },
     ...(panel?.provedores ?? []).flatMap((p) =>
       modelsOf(p.id).map((m) => {
         const sub = about(p.id)
@@ -218,7 +218,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
     >
       <header className="tm-topo">
         <button type="button" className="na-volta" onClick={() => go(`/w/${ws}/team`)}>
-          <Icon nome="esquerda" tamanho={14} />
+          <Icon name="esquerda" size={14} />
           {t('newAgent.back')}
         </button>
         <h1>{t('newAgent.title')}</h1>
@@ -233,7 +233,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
                 {t('newAgent.bringTeam')}
               </button>
               <label className="tm-btn mini na-importar">
-                <Icon nome="download" tamanho={14} />
+                <Icon name="download" size={14} />
                 {t('newAgent.importJson')}
                 <input
                   type="file"
@@ -260,7 +260,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
                   title={textOf(m.instrucoes)}
                   onClick={() => choose(m.id)}
                 >
-                  <Broto cor={m.cor} tamanho={28} />
+                  <Broto color={m.cor} size={28} />
                   {textOf(m.funcao)}
                 </button>
               ))}
@@ -270,14 +270,14 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
             <div className="na-esquerda">
               <div className="na-previa">
                 <Broto
-                  cor={color}
-                  chapeu={hat}
-                  expressao={expression}
-                  agenteId="previa-novo"
-                  tamanho={150}
-                  seguir
-                  interativo
-                  estado={busy ? 'thinking' : 'idle'}
+                  color={color}
+                  hat={hat}
+                  expression={expression}
+                  agentId="previa-novo"
+                  size={150}
+                  follow
+                  interactive
+                  state={busy ? 'thinking' : 'idle'}
                 />
                 <button type="button" className="tm-link" onClick={sorteia}>
                   {t('newAgent.shuffle')}
@@ -303,10 +303,10 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
                 </fieldset>
                 <div>
                   <Segmented
-                    rotulo={t('newAgent.hat')}
-                    valor={hat}
-                    opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
-                    muda={(c) => {
+                    label={t('newAgent.hat')}
+                    value={hat}
+                    options={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
+                    onChange={(c) => {
                       setHat(c)
                       react('previa-novo', 'pulinho')
                     }}
@@ -388,11 +388,11 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
               <div className="na-campo">
                 <span>{t('newAgent.model')}</span>
                 <Choice
-                  rotulo={t('newAgent.model')}
-                  cheia
-                  valor={escolhida ? `${escolhida.provedor}|${escolhida.modelo}` : ''}
-                  opcoes={modelOptions}
-                  muda={(v) => {
+                  label={t('newAgent.model')}
+                  full
+                  value={escolhida ? `${escolhida.provedor}|${escolhida.modelo}` : ''}
+                  options={modelOptions}
+                  onChange={(v) => {
                     const [p, m] = v.split('|')
                     setEscolhida(p && m ? { provedor: p as Provider, modelo: m } : null)
                   }}
@@ -410,11 +410,11 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
                 <div className="na-campo">
                   <span>{t('newAgent.sector')}</span>
                   <Choice
-                    rotulo={t('newAgent.sector')}
-                    cheia
-                    valor={departmentId}
-                    muda={setDepartmentId}
-                    opcoes={departmentOptions(panel?.setores ?? [], [
+                    label={t('newAgent.sector')}
+                    full
+                    value={departmentId}
+                    onChange={setDepartmentId}
+                    options={departmentOptions(panel?.setores ?? [], [
                       { valor: '', rotulo: t('newAgent.noSector') },
                     ])}
                   />

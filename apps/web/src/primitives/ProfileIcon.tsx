@@ -140,26 +140,26 @@ export function ProfileIcon({
 }
 
 export function ChooseIcon({
-  titulo,
-  atual,
-  formas = ICON_SHAPES,
-  fecha,
-  salva,
+  title,
+  current,
+  shapes = ICON_SHAPES,
+  onClose,
+  onSave: salva,
 }: {
-  titulo: string
-  atual: Profile
-  formas?: readonly IconShape[]
-  fecha: () => void
-  salva: (p: Profile) => void
+  title: string
+  current: Profile
+  shapes?: readonly IconShape[]
+  onClose: () => void
+  onSave: (p: Profile) => void
 }) {
-  const [profile, setProfile] = useState(atual)
+  const [profile, setProfile] = useState(current)
   return (
     <Modal
-      titulo={titulo}
-      fecha={fecha}
-      rodape={
+      title={title}
+      onClose={onClose}
+      footer={
         <>
-          <Button tipo="fantasma" onClick={fecha}>
+          <Button tipo="fantasma" onClick={onClose}>
             {translate('ui.modal.cancel')}
           </Button>
           <Button tipo="principal" onClick={() => salva(profile)}>
@@ -177,7 +177,7 @@ export function ChooseIcon({
         </div>
         <fieldset className="escolha-formas">
           <legend className="so-leitor">{translate('ui.profile.shape')}</legend>
-          {formas.map((shape) => (
+          {shapes.map((shape) => (
             <button
               key={shape}
               type="button"

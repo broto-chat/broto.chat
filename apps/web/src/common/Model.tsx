@@ -28,7 +28,7 @@ export function modelName(provider: Provider | string, model: string) {
   return model
 }
 
-export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }) {
+export function ModelAgent({ agent, full }: { agent: Agent; full?: boolean }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const providers = useAppState((e) => e.painel?.provedores) ?? []
@@ -43,10 +43,10 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
     { ligado: open },
   )
   useEvent('documento', 'keydown', (e) => e.key === 'Escape' && setOpen(false), { ligado: open })
-  const change = (d: Partial<Agent>) => api.mudaAgente(ws, agente.id, d).catch(() => {})
-  const effort = t(EFFORT.find(([k]) => k === agente.esforco)?.[1] ?? 'common.model.medium')
+  const change = (d: Partial<Agent>) => api.mudaAgente(ws, agent.id, d).catch(() => {})
+  const effort = t(EFFORT.find(([k]) => k === agent.esforco)?.[1] ?? 'common.model.medium')
   return (
-    <div className={`menu-ancora modelo-agente ${cheio ? 'cheio' : ''}`} ref={inbox}>
+    <div className={`menu-ancora modelo-agente ${full ? 'cheio' : ''}`} ref={inbox}>
       <button
         type="button"
         className="pilula-modelo"
@@ -55,10 +55,10 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
         title={t('common.model.brain')}
         onClick={() => setOpen((v) => !v)}
       >
-        <Icon nome="ia" tamanho={14} />
-        <strong>{modelName(agente.provedor, agente.modelo)}</strong>
-        {agente.provedor !== 'demo' && <span className="discreto">· {effort}</span>}
-        <Icon nome="baixo" tamanho={13} />
+        <Icon name="ia" size={14} />
+        <strong>{modelName(agent.provedor, agent.modelo)}</strong>
+        {agent.provedor !== 'demo' && <span className="discreto">· {effort}</span>}
+        <Icon name="baixo" size={13} />
       </button>
       {open && (
         <div className="menu menu-modelo" role="menu">
@@ -66,7 +66,7 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
             <div key={p.id} className="menu-grupo">
               <p className="menu-grupo-titulo">{p.nome}</p>
               {p.modelos.map((m) => {
-                const sel = agente.provedor === p.id && agente.modelo === m
+                const sel = agent.provedor === p.id && agent.modelo === m
                 return (
                   <button
                     key={m}
@@ -81,13 +81,13 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
                   >
                     <span>{modelName(p.id, m)}</span>
                     <span className="discreto mono pequeno">{p.id === 'demo' ? '' : m}</span>
-                    {sel && <Icon nome="ok" tamanho={14} />}
+                    {sel && <Icon name="ok" size={14} />}
                   </button>
                 )
               })}
             </div>
           ))}
-          {agente.provedor !== 'demo' && (
+          {agent.provedor !== 'demo' && (
             <div className="menu-grupo">
               <p className="menu-grupo-titulo">{t('common.model.effort')}</p>
               <div className="segmentos">
@@ -95,8 +95,8 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
                   <button
                     key={k}
                     type="button"
-                    aria-pressed={agente.esforco === k}
-                    className={agente.esforco === k ? 'sel' : ''}
+                    aria-pressed={agent.esforco === k}
+                    className={agent.esforco === k ? 'sel' : ''}
                     onClick={() => change({ esforco: k })}
                   >
                     {t(key)}

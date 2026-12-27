@@ -12,20 +12,20 @@ import { usagesDuration } from './usages'
 
 type Filter = 'todas' | 'write' | 'falharam'
 
-export function ConnectionActivity({ conexao }: { conexao: Connection }) {
+export function ConnectionActivity({ connection }: { connection: Connection }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [usages, setUsages] = useState<ConnectionUsage[] | null | undefined>(undefined)
   const [filter, setFilter] = useState<Filter>('todas')
-  const version = conexao.atualizadoEm
+  const version = connection.atualizadoEm
   useLoad(
     (alive) =>
       api
-        .usosDaConexao(ws, conexao.id)
+        .usosDaConexao(ws, connection.id)
         .then((u) => alive() && setUsages(u))
         .catch(() => alive() && setUsages(null)),
-    [ws, conexao.id, version],
+    [ws, connection.id, version],
   )
 
   const list = (usages ?? []).filter((u) =>
@@ -39,14 +39,14 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
         <h3>{t('settings.apps.activity.title')}</h3>
         {!!usages?.length && (
           <Segmented<Filter>
-            rotulo={t('settings.apps.activity.filter')}
-            valor={filter}
-            opcoes={[
+            label={t('settings.apps.activity.filter')}
+            value={filter}
+            options={[
               { valor: 'todas', texto: t('settings.apps.activity.all') },
               { valor: 'write', texto: t('settings.apps.activity.writes') },
               { valor: 'falharam', texto: t('settings.apps.activity.failed') },
             ]}
-            muda={setFilter}
+            onChange={setFilter}
           />
         )}
       </div>
@@ -55,7 +55,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
       ) : usages === null ? (
         <p className="discreto pequeno">{t('settings.apps.activity.unreadable')}</p>
       ) : usages.length === 0 ? (
-        <p className="discreto pequeno">{t('settings.apps.activity.empty', { nome: conexao.nome })}</p>
+        <p className="discreto pequeno">{t('settings.apps.activity.empty', { nome: connection.nome })}</p>
       ) : list.length === 0 ? (
         <p className="discreto pequeno">{t('settings.apps.activity.noMatch')}</p>
       ) : (
@@ -65,11 +65,11 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
             return (
               <li key={u.id} className={u.ok ? '' : 'falhou'}>
                 <span className={`uso-estado ${u.ok ? 'papel-texto-pronto' : 'papel-texto-erro'}`}>
-                  <Icon nome={u.ok ? 'ok' : 'x'} tamanho={14} />
+                  <Icon name={u.ok ? 'ok' : 'x'} size={14} />
                 </span>
                 <span className="item-textos">
                   <span className="item-nome">
-                    {u.titulo.replace(`${conexao.nome}: `, '')}
+                    {u.titulo.replace(`${connection.nome}: `, '')}
                     {u.nivel === 'write' && (
                       <span className="uso-muda">{t('settings.apps.activity.changesSomething')}</span>
                     )}
@@ -80,7 +80,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
                   </span>
                   {u.erro && <span className="item-sub papel-texto-erro">{u.erro}</span>}
                 </span>
-                {a && <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />}
+                {a && <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={22} />}
                 {u.conversaId && (
                   <button
                     type="button"
@@ -89,7 +89,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
                     title={t('settings.apps.activity.openChat')}
                     onClick={() => go(`/w/${ws}/c/${u.conversaId}`)}
                   >
-                    <Icon nome="direita" tamanho={16} />
+                    <Icon name="direita" size={16} />
                   </button>
                 )}
               </li>

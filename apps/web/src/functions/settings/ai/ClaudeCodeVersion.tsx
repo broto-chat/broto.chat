@@ -17,18 +17,18 @@ export function versionText(v: Versao, bin = 'claude'): string {
 
 export function ClaudeCodeVersion({
   ws,
-  pode,
+  can,
   logo,
-  programa = 'claude',
+  program = 'claude',
 }: {
   ws: string
-  pode: boolean
+  can: boolean
   logo: ReactNode
-  programa?: 'claude' | 'codex'
+  program?: 'claude' | 'codex'
 }) {
   const { t } = useT()
-  const client = programa === 'codex' ? codex : claudeCode
-  const name = programa === 'codex' ? 'Codex' : 'Claude Code'
+  const client = program === 'codex' ? codex : claudeCode
+  const name = program === 'codex' ? 'Codex' : 'Claude Code'
   const [v, setV] = useState<Versao | null>(null)
   const [updating, setUpdating] = useState(false)
   useLoad(
@@ -37,7 +37,7 @@ export function ClaudeCodeVersion({
         .versao(ws)
         .then((r) => alive() && setV(r))
         .catch(() => {}),
-    [ws, programa],
+    [ws, program],
   )
   if (!v) return null
   const update = async () => {
@@ -69,9 +69,9 @@ export function ClaudeCodeVersion({
                 <span className="etiqueta papel-atencao">{t('settings.ai.version.available')}</span>
               )}
             </span>
-            <span className="item-sub">{versionText(v, programa)}</span>
+            <span className="item-sub">{versionText(v, program)}</span>
           </span>
-          {v.atrasada && pode && (
+          {v.atrasada && can && (
             <Button pequeno disabled={updating} onClick={update}>
               {updating ? t('settings.ai.version.updating') : t('settings.ai.version.update')}
             </Button>

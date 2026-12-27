@@ -51,23 +51,23 @@ const FOOTER = FUNCTIONS.flatMap((f) => f.rodapeDaLista ?? []).map((Footer, i) =
 }))
 
 export function LateralList({
-  compacta,
-  conversaAberta,
-  paginas,
-  ir,
-  buscar,
-  novoAgente,
-  alternaCompacta,
-  atalhos,
+  compact,
+  openConversation,
+  pages,
+  onGo,
+  onSearch,
+  onNewAgent,
+  onToggleCompact,
+  onShortcuts,
 }: {
-  compacta: boolean
-  conversaAberta: string | null
-  paginas: MainMenuItem[]
-  ir: (c: string) => void
-  buscar: () => void
-  novoAgente: () => void
-  alternaCompacta: () => void
-  atalhos: () => void
+  compact: boolean
+  openConversation: string | null
+  pages: MainMenuItem[]
+  onGo: (c: string) => void
+  onSearch: () => void
+  onNewAgent: () => void
+  onToggleCompact: () => void
+  onShortcuts: () => void
 }) {
   const { t, plural } = useT()
   const phone = useMedia('(max-width: 63.99rem)')
@@ -127,16 +127,16 @@ export function LateralList({
     setCollapsed((r) => (r.includes(key) ? r.filter((x) => x !== key) : [...r, key]))
 
   const doOpen = async (i: Item) => {
-    if (i.conversa) return ir(`/c/${i.conversa.id}`)
+    if (i.conversa) return onGo(`/c/${i.conversa.id}`)
     if (!i.agente) return
     const c = await api.conversaCom(ws, i.agente.id)
-    ir(`/c/${c.id}`)
+    onGo(`/c/${c.id}`)
   }
 
   const line = (i: Item, g: Group<Item>) => {
     const a = i.agente
     const c = i.conversa
-    const sel = Boolean(c && c.id === conversaAberta)
+    const sel = Boolean(c && c.id === openConversation)
     const mudo = silenciadas.has(i.chave)
     const not = mudo ? 0 : (c?.naoLidas ?? 0)
     const request = a ? requests.get(a.id) : undefined
@@ -161,16 +161,16 @@ export function LateralList({
     return (
       <ItemWithPointer
         key={i.chave}
-        agenteId={a?.id}
-        expressao={a?.expressao}
-        ocupado={busyAgent(a?.estado)}
+        agentId={a?.id}
+        expression={a?.expressao}
+        busy={busyAgent(a?.estado)}
         className={`lat-li ${open ? 'com-menu' : ''}`}
       >
         <button
           type="button"
           className={`lat-item ${a ? 'agente' : 'canal'} ${sel ? 'sel' : ''} ${request ? 'pede' : ''} ${not ? 'nao-lida' : ''} ${sleep ? 'dorme' : ''}`}
-          aria-label={a ? (compacta ? nome : undefined) : `#${nome}`}
-          title={compacta ? nome : summary || undefined}
+          aria-label={a ? (compact ? nome : undefined) : `#${nome}`}
+          title={compact ? nome : summary || undefined}
           onClick={() => doOpen(i)}
           onContextMenu={(e) => {
             e.preventDefault()
@@ -180,11 +180,11 @@ export function LateralList({
           {a ? (
             <span className="lat-avatar">
               <Broto
-                cor={a.cor}
-                estado={a.estado}
-                expressao={a.expressao}
-                agenteId={a.id}
-                tamanho={phone ? 38 : 26}
+                color={a.cor}
+                state={a.estado}
+                expression={a.expressao}
+                agentId={a.id}
+                size={phone ? 38 : 26}
               />
             </span>
           ) : (
@@ -195,7 +195,7 @@ export function LateralList({
           <span className="lat-textos">
             <span className="lat-nome">
               <span>{nome}</span>
-              {mudo && <Icon nome="mudo" tamanho={11} />}
+              {mudo && <Icon name="mudo" size={11} />}
             </span>
             {a && (
               <span className="lat-legenda">{draft ? `${t('shell.list.draft')} ${draft}` : legenda}</span>
@@ -210,11 +210,11 @@ export function LateralList({
           ) : null}
         </button>
         <Menu
-          rotulo={t('shell.list.options', { name: nome })}
-          classeBase="lat-mais"
-          aberto={open}
-          aoMudar={(v) => setMenuItem(v ? i.chave : null)}
-          itens={[
+          label={t('shell.list.options', { name: nome })}
+          baseClass="lat-mais"
+          open={open}
+          onChange={(v) => setMenuItem(v ? i.chave : null)}
+          items={[
             {
               rotulo: pinned.has(i.chave) ? t('shell.list.unpin') : t('shell.list.pin'),
               icone: 'fixar',
@@ -242,7 +242,7 @@ export function LateralList({
               icone: 'arquivo',
               faz: () => toggleConversation('arquivadas', i.chave),
             },
-            ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
+            ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => onGo(`/a/${a.id}`) }] : []),
             ...(c?.tipo === 'channel' && panel.cargo !== 'member'
               ? [
                   {
@@ -302,7 +302,7 @@ export function LateralList({
                 onClick={async () => {
                   await api.apagaConversa(ws, c.id)
                   setDelete(null)
-                  if (conversaAberta === c.id) ir('')
+                  if (openConversation === c.id) onGo('')
                   reload()
                 }}
               >
@@ -318,47 +318,52 @@ export function LateralList({
   const total = inbox ? inbox.itens.filter((x) => x.pendente).length : panel.aprovacoes.length
   const photo = account.pessoa.foto ?? null
   return (
-    <aside className={`barra-lateral ${compacta ? 'compacta' : ''}`} aria-label={t('shell.list.chats')}>
+    <aside className={`barra-lateral ${compact ? 'compacta' : ''}`} aria-label={t('shell.list.chats')}>
       <div className="lat-topo">
-        <WorkspaceSelector compacto={compacta} />
+        <WorkspaceSelector compact={compact} />
         <button
           type="button"
           className="lat-botao-mini so-largo"
-          aria-label={compacta ? t('shell.top.showList') : t('shell.top.hideList')}
-          title={compacta ? t('shell.top.showListKey') : t('shell.top.hideListKey')}
-          onClick={alternaCompacta}
+          aria-label={compact ? t('shell.top.showList') : t('shell.top.hideList')}
+          title={compact ? t('shell.top.showListKey') : t('shell.top.hideListKey')}
+          onClick={onToggleCompact}
         >
-          <Icon nome="lateral" tamanho={17} />
+          <Icon name="lateral" size={17} />
         </button>
       </div>
       <div className="lat-acoes">
-        <button type="button" className="lat-busca" aria-label={t('shell.top.searchOrAsk')} onClick={buscar}>
-          <Icon nome="busca" tamanho={15} />
+        <button
+          type="button"
+          className="lat-busca"
+          aria-label={t('shell.top.searchOrAsk')}
+          onClick={onSearch}
+        >
+          <Icon name="busca" size={15} />
           <span>{t('shell.top.searchOrAsk')}</span>
           <kbd>⌘K</kbd>
         </button>
         <Menu
-          rotulo={t('shell.list.new')}
-          icone="mais"
-          classeBase="lat-novo"
-          itens={[
-            { rotulo: t('shell.list.newAgent'), icone: 'bot', atalho: '⇧⌘N', faz: novoAgente },
+          label={t('shell.list.new')}
+          icon="mais"
+          baseClass="lat-novo"
+          items={[
+            { rotulo: t('shell.list.newAgent'), icone: 'bot', atalho: '⇧⌘N', faz: onNewAgent },
             { rotulo: t('shell.list.newChannel'), icone: 'hash', faz: () => setCreateChannel(true) },
           ]}
         />
       </div>
       <nav className="lat-paginas so-largo" aria-label={t('shell.rail.pages')}>
-        {paginas.map((p) => (
+        {pages.map((p) => (
           <button
             key={p.chave}
             type="button"
             className={`lat-pagina ${p.ativo ? 'sel' : ''}`}
             aria-current={p.ativo ? 'page' : undefined}
             aria-label={p.rotulo}
-            title={compacta ? p.rotulo : undefined}
-            onClick={() => ir(p.rota)}
+            title={compact ? p.rotulo : undefined}
+            onClick={() => onGo(p.rota)}
           >
-            <Icon nome={p.icone} tamanho={17} />
+            <Icon name={p.icone} size={17} />
             <span>{p.rotulo}</span>
             {p.pede ? (
               <span className="lat-contador" title={plural('shell.rail.waitingCount', p.pede)}>
@@ -380,7 +385,7 @@ export function LateralList({
               const c = await api.criaCanal(ws, { nome: channelName })
               setChannelName('')
               setCreateChannel(false)
-              ir(`/c/${c.id}`)
+              onGo(`/c/${c.id}`)
             }}
           >
             <input
@@ -405,7 +410,7 @@ export function LateralList({
                   aria-expanded={!closed}
                   onClick={() => toggleGroup(g.chave)}
                 >
-                  <Icon nome={closed ? 'direita' : 'baixo'} tamanho={12} />
+                  <Icon name={closed ? 'direita' : 'baixo'} size={12} />
                   <span>{g.nome}</span>
                   <span className="lat-grupo-qtd">{g.itens.length}</span>
                 </button>
@@ -450,11 +455,13 @@ export function LateralList({
           className="lat-botao-mini"
           aria-label={t('shell.rail.settings')}
           title={t('shell.rail.settingsTitle')}
-          onClick={() => ir('/settings')}
+          onClick={() => onGo('/settings')}
         >
-          <Icon nome="ajustes" tamanho={17} />
+          <Icon name="ajustes" size={17} />
         </button>
-        {menuAccount && <MenuAccount fecha={() => setMenuAccount(false)} ir={ir} atalhos={atalhos} />}
+        {menuAccount && (
+          <MenuAccount onClose={() => setMenuAccount(false)} onGo={onGo} onShortcuts={onShortcuts} />
+        )}
       </div>
     </aside>
   )

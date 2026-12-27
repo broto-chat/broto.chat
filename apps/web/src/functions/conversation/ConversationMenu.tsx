@@ -10,24 +10,24 @@ import { ConversationVoice } from './voice/ConversationVoice'
 
 export function ConversationMenu({
   ws,
-  conversaId,
-  chave,
-  agente,
-  vazia,
-  busca,
+  conversationId,
+  key,
+  agent,
+  empty,
+  onSearch,
 }: {
   ws: string
-  conversaId: string
-  chave: string
-  agente: Agent | undefined
-  vazia: boolean
-  busca: () => void
+  conversationId: string
+  key: string
+  agent: Agent | undefined
+  empty: boolean
+  onSearch: () => void
 }) {
   const { t } = useT()
   const preferences = useAppState((e) => e.prefs)
   const [open, setOpen] = useState(false)
-  const muted = preferences?.conversas.silenciadas.includes(chave)
-  const arquivada = preferences?.conversas.arquivadas.includes(chave)
+  const muted = preferences?.conversas.silenciadas.includes(key)
+  const arquivada = preferences?.conversas.arquivadas.includes(key)
   useEvent('documento', 'keydown', (e) => e.key === 'Escape' && setOpen(false), { ligado: open })
   const does = (f: () => void) => () => {
     f()
@@ -43,7 +43,7 @@ export function ConversationMenu({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <Icon nome="pontos" tamanho={17} />
+        <Icon name="pontos" size={17} />
       </button>
       {open && (
         <button
@@ -55,33 +55,33 @@ export function ConversationMenu({
         />
       )}
       <div className={`conversa-menu ${open ? 'menu' : 'fechado'}`}>
-        <button type="button" className="conversa-menu-linha" onClick={does(busca)}>
+        <button type="button" className="conversa-menu-linha" onClick={does(onSearch)}>
           <span>{t('chat.search.label')}</span>
           <kbd>⌘F</kbd>
         </button>
         <DownloadConversation
           ws={ws}
-          conversaId={conversaId}
+          conversationId={conversationId}
           threadId={null}
-          vazia={vazia}
+          empty={empty}
           className="conversa-menu-linha"
-          rotulo={t('chat.download.markdown')}
-          comTexto
+          label={t('chat.download.markdown')}
+          withText
         />
-        <BackgroundSelector ws={ws} conversaId={conversaId} />
-        {agente && <ConversationVoice ws={ws} conversaId={conversaId} agente={agente} />}
+        <BackgroundSelector ws={ws} conversationId={conversationId} />
+        {agent && <ConversationVoice ws={ws} conversationId={conversationId} agent={agent} />}
         <hr />
         <button
           type="button"
           className="conversa-menu-linha"
-          onClick={does(() => toggleConversation('silenciadas', chave))}
+          onClick={does(() => toggleConversation('silenciadas', key))}
         >
           <span>{muted ? t('shell.list.unmute') : t('shell.list.mute')}</span>
         </button>
         <button
           type="button"
           className="conversa-menu-linha"
-          onClick={does(() => toggleConversation('arquivadas', chave))}
+          onClick={does(() => toggleConversation('arquivadas', key))}
         >
           <span>{arquivada ? t('shell.list.unarchive') : t('shell.list.archive')}</span>
         </button>

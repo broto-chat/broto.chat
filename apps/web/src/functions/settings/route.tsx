@@ -4,7 +4,7 @@ import { News } from './server/News'
 import { UpdatePill } from './server/UpdatePill'
 
 const screen: FunctionRoute['tela'] = (p) => (
-  <Settings secao={p.secao ?? 'overview'} raiz={!p.secao} sub={p.sub} id={p.id} />
+  <Settings section={p.secao ?? 'overview'} root={!p.secao} sub={p.sub} id={p.id} />
 )
 
 export const appFunction: AppFunction = {
@@ -39,7 +39,7 @@ export const appFunction: AppFunction = {
   ],
   paginas: [{ nome: 'ajustes', prefixos: ['/settings'], exatas: ['/usage'] }],
   rotas: [
-    { padrao: '/usage', tela: () => <Settings secao="usage" /> },
+    { padrao: '/usage', tela: () => <Settings section="usage" /> },
     { padrao: '/settings', tela: screen },
     { padrao: '/settings/:secao', tela: screen },
     { padrao: '/settings/:secao/:sub', tela: screen },

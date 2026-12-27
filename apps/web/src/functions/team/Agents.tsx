@@ -48,15 +48,15 @@ export function useSituations() {
 }
 
 export function Agents({
-  vista,
-  muda,
-  novoAgente,
-  podeCriar,
+  view,
+  onChange,
+  onNewAgent,
+  canCreate,
 }: {
-  vista: AgentsView
-  muda: (v: AgentsView) => void
-  novoAgente: () => void
-  podeCriar: boolean
+  view: AgentsView
+  onChange: (v: AgentsView) => void
+  onNewAgent: () => void
+  canCreate: boolean
 }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
@@ -68,7 +68,7 @@ export function Agents({
   const [withoutOwner, setWithoutOwner] = useState(false)
   const [group, setGroup] = useState<Agrupa>('setor')
   if (!panel) return null
-  if (panel.agentes.length === 0) return <WithoutAgents novoAgente={novoAgente} podeCriar={podeCriar} />
+  if (panel.agentes.length === 0) return <WithoutAgents onNewAgent={onNewAgent} canCreate={canCreate} />
 
   const term = search.trim().toLowerCase()
   const tests: Record<Filter, (a: Agent) => boolean> = {
@@ -102,14 +102,14 @@ export function Agents({
           return (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
               {label}
-              <span className={f === 'esperando' && n > 0 && vista === 'list' ? 'tm-pede' : ''}>{n}</span>
+              <span className={f === 'esperando' && n > 0 && view === 'list' ? 'tm-pede' : ''}>{n}</span>
             </button>
           )
         })}
       </fieldset>
       <fieldset className="tm-seg" aria-label={t('team.view.label')}>
         {(['gallery', 'list'] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={vista === v} onClick={() => muda(v)}>
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => onChange(v)}>
             {v === 'gallery' ? t('team.view.gallery') : t('team.view.list')}
           </button>
         ))}
@@ -130,17 +130,17 @@ export function Agents({
               onClick={() => set(false)}
             >
               {label}
-              <Icon nome="x" tamanho={12} />
+              <Icon name="x" size={12} />
             </button>
           ),
       )}
       <span className="tm-folga" />
-      {vista === 'list' && (
+      {view === 'list' && (
         <Menu
-          rotulo={t('team.table.options')}
-          icone="filtro"
+          label={t('team.table.options')}
+          icon="filtro"
           className="tm-filtrar"
-          itens={[
+          items={[
             { rotulo: t('team.list.pill.mine'), icone: marked(my), faz: () => setMy((v) => !v) },
             {
               rotulo: t('team.list.withAdmins'),
@@ -167,7 +167,7 @@ export function Agents({
         />
       )}
       <label className="tm-busca">
-        <Icon nome="busca" tamanho={15} />
+        <Icon name="busca" size={15} />
         <input
           type="search"
           placeholder={t('team.list.search')}
@@ -179,35 +179,35 @@ export function Agents({
     </div>
   )
 
-  if (vista === 'list')
+  if (view === 'list')
     return (
       <>
         {bar}
-        <List agentes={agents} agrupa={agents.length ? group : 'nada'} />
+        <List agents={agents} group={agents.length ? group : 'nada'} />
       </>
     )
   return (
     <div className="tm-rolagem">
       <div className="tm-coluna">
         {bar}
-        <Galeria agentes={agents} novoAgente={podeCriar ? novoAgente : null} />
+        <Galeria agents={agents} onNewAgent={canCreate ? onNewAgent : null} />
       </div>
     </div>
   )
 }
 
-function WithoutAgents({ novoAgente, podeCriar }: { novoAgente: () => void; podeCriar: boolean }) {
+function WithoutAgents({ onNewAgent, canCreate }: { onNewAgent: () => void; canCreate: boolean }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   return (
     <div className="tm-vazio">
       <div className="tm-vazio-conteudo">
-        <Broto cor="ouro" tamanho={150} seguir interativo />
+        <Broto color="ouro" size={150} follow interactive />
         <h2>{t('team.empty.title')}</h2>
         <p>{t('team.empty.text')}</p>
-        {podeCriar && (
+        {canCreate && (
           <>
-            <button type="button" className="tm-btn claro grande" onClick={novoAgente}>
+            <button type="button" className="tm-btn claro grande" onClick={onNewAgent}>
               {t('team.empty.create')}
             </button>
             <span className="tm-vazio-ou">{t('team.empty.ready')}</span>
@@ -219,7 +219,7 @@ function WithoutAgents({ novoAgente, podeCriar }: { novoAgente: () => void; pode
                   className="tm-ficha"
                   onClick={() => go(`/w/${ws}/new/${m.id}`)}
                 >
-                  <Broto cor={m.cor} tamanho={28} />
+                  <Broto color={m.cor} size={28} />
                   {m.funcao ? t(m.funcao) : ''}
                 </button>
               ))}

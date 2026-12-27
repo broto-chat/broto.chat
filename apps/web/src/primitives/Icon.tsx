@@ -93,19 +93,19 @@ const P: Record<string, string> = {
 }
 
 export function Icon({
-  nome,
-  tamanho = 18,
+  name: nome,
+  size = 18,
   className,
 }: {
-  nome: keyof typeof P | string
-  tamanho?: number
+  name: keyof typeof P | string
+  size?: number
   className?: string
 }) {
   return (
     <svg
       aria-hidden="true"
-      width={tamanho}
-      height={tamanho}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

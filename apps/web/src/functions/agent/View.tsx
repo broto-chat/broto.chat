@@ -34,19 +34,19 @@ const EFFORT: Record<Ag['esforco'], Key> = {
 }
 
 export function View({
-  agente,
-  execucoes,
-  rotinas,
-  uso,
-  falhou,
-  tentar,
+  agent,
+  runs,
+  routines,
+  usage,
+  failed,
+  onAttempt,
 }: {
-  agente: Ag
-  execucoes: Run[] | undefined
-  rotinas: number | undefined
-  uso: { execucoes: number; entrada: number; saida: number } | undefined
-  falhou: boolean
-  tentar: () => void
+  agent: Ag
+  runs: Run[] | undefined
+  routines: number | undefined
+  usage: { execucoes: number; entrada: number; saida: number } | undefined
+  failed: boolean
+  onAttempt: () => void
 }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -60,32 +60,32 @@ export function View({
   useLoad(
     () =>
       api
-        .memorias(ws, agente.id)
+        .memorias(ws, agent.id)
         .then(setMemories)
         .catch(() => {}),
-    [ws, agente.id],
-    { aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agente.id },
+    [ws, agent.id],
+    { aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agent.id },
   )
   if (!panel) return null
   const now =
-    Object.values(alive).find((e) => e.agenteId === agente.id && e.estado === 'running') ??
-    execucoes?.find((e) => e.estado === 'running')
-  const recent = execucoes?.filter((e) => e.id !== now?.id).slice(0, 8)
-  const canTakeOver = panel.permissoes.includes('maquinas.gerenciar') || approve(panel, eu, agente)
+    Object.values(alive).find((e) => e.agenteId === agent.id && e.estado === 'running') ??
+    runs?.find((e) => e.estado === 'running')
+  const recent = runs?.filter((e) => e.id !== now?.id).slice(0, 8)
+  const canTakeOver = panel.permissoes.includes('maquinas.gerenciar') || approve(panel, eu, agent)
   const steps = now?.passos.filter((p) => !p.kit) ?? []
-  const machine = panel.maquinas.find((m) => m.id === agentMachine(agente, panel.workspace))
+  const machine = panel.maquinas.find((m) => m.id === agentMachine(agent, panel.workspace))
   const hasScreen = machine?.estado === 'connected' && Boolean(machine.sistema?.tela)
-  const response = panel.membros.find((m) => m.id === agente.responsavelId)
-  const department = panel.setores.find((s) => s.id === agente.setorId)
-  const boss = panel.agentes.find((a) => a.id === agente.respondeA)
+  const response = panel.membros.find((m) => m.id === agent.responsavelId)
+  const department = panel.setores.find((s) => s.id === agent.setorId)
+  const boss = panel.agentes.find((a) => a.id === agent.respondeA)
   const tools = ['files', 'commands', 'web', ...(machine ? ['computer'] : [])]
     .map((id) => panel.grupos.find((g) => g.id === id))
     .filter((g) => g !== undefined)
   const withLevel = (level: string) =>
-    tools.filter((g) => (agente.acessos[g.id] ?? g.padrao) === level).map((g) => g.nome.toLowerCase())
+    tools.filter((g) => (agent.acessos[g.id] ?? g.padrao) === level).map((g) => g.nome.toLowerCase())
   const write = withLevel('write')
   const read = withLevel('read')
-  const apps = Object.entries(agente.acessos).filter(([k, v]) => k.startsWith('app:') && v !== 'none').length
+  const apps = Object.entries(agent.acessos).filter(([k, v]) => k.startsWith('app:') && v !== 'none').length
   const access =
     [
       write.join(', '),
@@ -94,16 +94,16 @@ export function View({
     ]
       .filter(Boolean)
       .join(', ') || t('agent.overview.chatOnly')
-  const tab = (a: string) => () => go(`/w/${ws}/a/${agente.id}/${a}`)
+  const tab = (a: string) => () => go(`/w/${ws}/a/${agent.id}/${a}`)
   const openWho = () => setOrganize(true)
-  const missing = falhou ? t('agent.overview.notLoaded') : ''
+  const missing = failed ? t('agent.overview.notLoaded') : ''
   const about: { rotulo: string; abre: () => void; valor: React.ReactNode }[] = [
     {
       rotulo: t('agent.overview.owner'),
       abre: openWho,
       valor: response ? (
         <>
-          <AvatarPerson nome={response.nome} tamanho={18} />
+          <AvatarPerson name={response.nome} size={18} />
           {response.id === eu ? t('team.map.you') : response.nome}
         </>
       ) : (
@@ -120,7 +120,7 @@ export function View({
       abre: openWho,
       valor: boss ? (
         <>
-          <Broto cor={boss.cor} agenteId={boss.id} expressao={boss.expressao} tamanho={18} />
+          <Broto color={boss.cor} agentId={boss.id} expression={boss.expressao} size={18} />
           {boss.nome}
         </>
       ) : (
@@ -132,17 +132,17 @@ export function View({
       abre: tab('brain'),
       valor: (
         <>
-          <Icon nome="chip" tamanho={14} className="pf-ia" />
-          {modelName(agente.provedor, agente.modelo)} ·{' '}
-          {t('agent.overview.effort', { level: t(EFFORT[agente.esforco]).toLowerCase() })}
+          <Icon name="chip" size={14} className="pf-ia" />
+          {modelName(agent.provedor, agent.modelo)} ·{' '}
+          {t('agent.overview.effort', { level: t(EFFORT[agent.esforco]).toLowerCase() })}
         </>
       ),
     },
     {
       rotulo: t('agent.overview.backup'),
       abre: tab('brain'),
-      valor: agente.reserva
-        ? modelName(agente.reserva.provedor, agente.reserva.modelo)
+      valor: agent.reserva
+        ? modelName(agent.reserva.provedor, agent.reserva.modelo)
         : t('agent.overview.none'),
     },
     {
@@ -159,29 +159,29 @@ export function View({
     {
       rotulo: t('agent.overview.routines'),
       abre: tab('routines'),
-      valor: rotinas === undefined ? missing : rotinas || t('agent.overview.none'),
+      valor: routines === undefined ? missing : routines || t('agent.overview.none'),
     },
     {
       rotulo: t('agent.overview.week'),
       abre: () => go(`/w/${ws}/team/governance`),
-      valor: uso
-        ? `${uso.execucoes} ${t('agent.overview.runs', {
-            tokens: (uso.entrada + uso.saida).toLocaleString(screenLocale()),
+      valor: usage
+        ? `${usage.execucoes} ${t('agent.overview.runs', {
+            tokens: (usage.entrada + usage.saida).toLocaleString(screenLocale()),
           })}`
         : missing,
     },
   ]
   return (
     <div className="pf-grade">
-      {detail && <RunDetail id={detail} fecha={() => setDetail(null)} />}
-      {takingOver && <AgentScreen agent={agente} assumido close={() => setTakingOver(false)} />}
+      {detail && <RunDetail id={detail} onClose={() => setDetail(null)} />}
+      {takingOver && <AgentScreen agent={agent} assumido close={() => setTakingOver(false)} />}
       {organize && (
         <Modal
-          titulo={t('agent.overview.organize', { name: agente.nome })}
-          texto={agente.funcao || undefined}
-          fecha={() => setOrganize(false)}
+          title={t('agent.overview.organize', { name: agent.nome })}
+          text={agent.funcao || undefined}
+          onClose={() => setOrganize(false)}
         >
-          <WithWho agente={agente} compacto />
+          <WithWho agent={agent} compact />
         </Modal>
       )}
       <div className="pf-principal">
@@ -204,7 +204,7 @@ export function View({
                   {hasScreen && (
                     <>
                       <button type="button" className="tm-btn" onClick={tab('computer')}>
-                        <Icon nome="olho" tamanho={15} />
+                        <Icon name="olho" size={15} />
                         {t('agent.overview.watch')}
                       </button>
                       {canTakeOver && (
@@ -226,7 +226,7 @@ export function View({
                 </div>
               </div>
               {hasScreen && machine && (
-                <Thumbnail agente={agente} maquinaId={machine.id} abre={tab('computer')} />
+                <Thumbnail agent={agent} machineId={machine.id} onOpen={tab('computer')} />
               )}
             </div>
           </section>
@@ -234,8 +234,8 @@ export function View({
         <section className="pf-cartao recente">
           <h2>{t('agent.overview.recent')}</h2>
           {!recent ? (
-            falhou ? (
-              <Failure nivel="h3" aoTentar={tentar} />
+            failed ? (
+              <Failure level="h3" onTry={onAttempt} />
             ) : (
               <Skeleton />
             )
@@ -255,7 +255,7 @@ export function View({
                       {when(e.criadoEm)}
                       {n ? ` · ${plural('agent.overview.steps', n)}` : ''}
                     </small>
-                    <Icon nome="direita" tamanho={14} />
+                    <Icon name="direita" size={14} />
                   </button>
                 )
               })}
@@ -266,14 +266,14 @@ export function View({
       <div className="pf-lado">
         <section className="pf-cartao">
           <div className="pf-titulo">
-            <h2>{t('agent.overview.does', { name: agente.nome })}</h2>
+            <h2>{t('agent.overview.does', { name: agent.nome })}</h2>
             <button type="button" className="tm-link pf-pequeno" onClick={tab('instructions')}>
               {t('agent.overview.seeInstructions')}
             </button>
           </div>
           <div className="pf-faz">
-            {agente.instrucoes ? (
-              <TextBlock texto={agente.instrucoes.slice(0, 600)} />
+            {agent.instrucoes ? (
+              <TextBlock text={agent.instrucoes.slice(0, 600)} />
             ) : (
               <p className="pf-fraco">{t('agent.overview.noInstructions')}</p>
             )}
@@ -286,7 +286,7 @@ export function View({
               <button key={s.rotulo} type="button" className="pf-sobre" onClick={s.abre}>
                 <span>{s.rotulo}</span>
                 <span>{s.valor}</span>
-                <Icon nome="direita" tamanho={13} />
+                <Icon name="direita" size={13} />
               </button>
             ))}
           </div>
@@ -296,11 +296,11 @@ export function View({
   )
 }
 
-function Thumbnail({ agente, maquinaId, abre }: { agente: Ag; maquinaId: string; abre: () => void }) {
+function Thumbnail({ agent, machineId, onOpen }: { agent: Ag; machineId: string; onOpen: () => void }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const photo = useScreenThumbnail({
-    url: api.urlMiniaturaTela(ws, maquinaId, agente.id),
+    url: api.urlMiniaturaTela(ws, machineId, agent.id),
     aCada: 3000,
     temConteudo: async () => true,
   })
@@ -308,8 +308,8 @@ function Thumbnail({ agente, maquinaId, abre }: { agente: Ag; maquinaId: string;
     <button
       type="button"
       className="pf-mini"
-      onClick={abre}
-      aria-label={t('agent.computer.screenOf', { name: agente.nome })}
+      onClick={onOpen}
+      aria-label={t('agent.computer.screenOf', { name: agent.nome })}
     >
       {photo ? <img src={photo} alt="" /> : <ViewSkeleton />}
       <span className="pf-vivo">{t('agent.overview.live')}</span>

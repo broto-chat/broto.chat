@@ -29,21 +29,21 @@ export const RISK: Record<Approval['risco'], string> = {
   },
 }
 
-export function Steps({ itens, aberto: initial }: { itens: Step[]; aberto: boolean }) {
+export function Steps({ items, open: initial }: { items: Step[]; open: boolean }) {
   const { plural } = useT()
   const [open, setOpen] = useState(initial)
   const icon = { feito: 'ok', rodando: 'relogio', falhou: 'x', esperando: 'cadeado' }
   return (
     <div className="passos">
       <button type="button" className="passos-botao" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        {plural('common.pieces.steps', itens.length)} <Icon nome={open ? 'baixo' : 'direita'} tamanho={13} />
+        {plural('common.pieces.steps', items.length)} <Icon name={open ? 'baixo' : 'direita'} size={13} />
       </button>
       {open && (
         <ol>
-          {itens.map((p, i) => (
+          {items.map((p, i) => (
             <li key={i} className={`passo passo-${p.estado}`}>
-              <Icon nome={icon[p.estado]} tamanho={14} />
-              <TextBlock texto={p.texto} />
+              <Icon name={icon[p.estado]} size={14} />
+              <TextBlock text={p.texto} />
             </li>
           ))}
         </ol>
@@ -53,43 +53,43 @@ export function Steps({ itens, aberto: initial }: { itens: Step[]; aberto: boole
 }
 
 export function Author({
-  tipo,
+  type,
   id,
-  tamanho = 34,
+  size = 34,
 }: {
-  tipo: Msg['autorTipo']
+  type: Msg['autorTipo']
   id: string | null
-  tamanho?: number
+  size?: number
 }) {
   const { t } = useT()
   const agent = useAppState((e) =>
-    tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
+    type === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
   )
   const person = useAppState((e) =>
-    tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
+    type === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agent)
     return (
       <Broto
-        cor={agent.cor}
-        estado={agent.estado}
-        expressao={agent.expressao}
-        agenteId={agent.id}
-        tamanho={tamanho}
+        color={agent.cor}
+        state={agent.estado}
+        expression={agent.expressao}
+        agentId={agent.id}
+        size={size}
       />
     )
-  if (tipo === 'integration')
+  if (type === 'integration')
     return (
       <span
         className="avatar-pessoa avatar-app"
-        style={{ width: tamanho, height: tamanho }}
+        style={{ width: size, height: size }}
         title={t('common.pieces.outsideApp')}
       >
-        <Icon nome="tomada" tamanho={tamanho * 0.5} />
+        <Icon name="tomada" size={size * 0.5} />
       </span>
     )
   return (
-    <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho }}>
+    <span className="avatar-pessoa" style={{ width: size, height: size }}>
       {initial(person?.nome ?? '?')}
     </span>
   )
@@ -111,16 +111,16 @@ export function authorName(
 
 export function Message({
   m,
-  aprovacoes,
-  abreThread,
+  approvals,
+  onOpenThread,
   comoFizAberto,
-  agrupada,
+  grouped,
 }: {
   m: Msg
-  aprovacoes: Approval[]
-  abreThread?: (id: string) => void
+  approvals: Approval[]
+  onOpenThread?: (id: string) => void
   comoFizAberto: boolean
-  agrupada?: boolean
+  grouped?: boolean
 }) {
   const { plural } = useT()
   const panel = useAppState((e) => e.painel)
@@ -129,47 +129,47 @@ export function Message({
   const nome = authorName(m, panel.agentes, panel.membros, panel.integracoes)
   const eu = account?.pessoa?.nome.split(' ')[0]?.toLowerCase()
   return (
-    <article className={`mensagem ${agrupada ? 'agrupada' : ''}`}>
-      <div className="mensagem-avatar">{!agrupada && <Author tipo={m.autorTipo} id={m.autorId} />}</div>
+    <article className={`mensagem ${grouped ? 'agrupada' : ''}`}>
+      <div className="mensagem-avatar">{!grouped && <Author type={m.autorTipo} id={m.autorId} />}</div>
       <div className="mensagem-corpo">
-        {!agrupada && (
+        {!grouped && (
           <header>
             <span className="autor">{nome}</span>
             <time dateTime={new Date(m.criadoEm).toISOString()}>{messageHour(m.criadoEm)}</time>
           </header>
         )}
-        {m.texto && !isWaiting(m) && <TextBlock texto={m.texto} nomes={eu ? [eu] : []} />}
+        {m.texto && !isWaiting(m) && <TextBlock text={m.texto} names={eu ? [eu] : []} />}
         {m.partes.map((p, i) => {
-          if (p.tipo === 'steps') return <Steps key={i} itens={p.itens} aberto={comoFizAberto} />
-          if (p.tipo === 'delivery') return <DeliveryCard key={i} parte={p} />
+          if (p.tipo === 'steps') return <Steps key={i} items={p.itens} open={comoFizAberto} />
+          if (p.tipo === 'delivery') return <DeliveryCard key={i} part={p} />
           if (p.tipo === 'approval') {
-            const approval = aprovacoes.find((a) => a.id === p.aprovacaoId)
-            return approval ? <ApprovalCard key={i} aprovacao={approval} /> : null
+            const approval = approvals.find((a) => a.id === p.aprovacaoId)
+            return approval ? <ApprovalCard key={i} approval={approval} /> : null
           }
-          if (p.tipo === 'change') return <ChangeCard key={i} parte={p} />
+          if (p.tipo === 'change') return <ChangeCard key={i} part={p} />
           if (p.tipo === 'proposal') return <ProposalCard key={i} id={p.propostaId} />
-          if (p.tipo === 'memory') return <MemoryCard key={i} parte={p} agenteId={m.autorId ?? ''} />
-          if (p.tipo === 'page') return <PageCard key={i} parte={p} />
-          if (p.tipo === 'delegation') return <DelegationCard key={i} delegacaoId={p.delegacaoId} />
-          if (p.tipo === 'speech') return <SpeechCard key={i} parte={p} />
+          if (p.tipo === 'memory') return <MemoryCard key={i} part={p} agentId={m.autorId ?? ''} />
+          if (p.tipo === 'page') return <PageCard key={i} part={p} />
+          if (p.tipo === 'delegation') return <DelegationCard key={i} delegationId={p.delegacaoId} />
+          if (p.tipo === 'speech') return <SpeechCard key={i} part={p} />
           if (p.tipo === 'error') return <AccountError key={i} part={p} />
           return null
         })}
-        {abreThread && m.respostas ? (
-          <button type="button" className="botao-thread" onClick={() => abreThread(m.id)}>
+        {onOpenThread && m.respostas ? (
+          <button type="button" className="botao-thread" onClick={() => onOpenThread(m.id)}>
             {plural('common.pieces.replies', m.respostas)}
           </button>
         ) : null}
       </div>
-      {abreThread && (
+      {onOpenThread && (
         <div className="mensagem-acoes">
           <button
             type="button"
             aria-label={t('common.pieces.replyThread')}
             title={t('common.pieces.replyThread')}
-            onClick={() => abreThread(m.id)}
+            onClick={() => onOpenThread(m.id)}
           >
-            <Icon nome="conversa" tamanho={15} />
+            <Icon name="conversa" size={15} />
           </button>
         </div>
       )}
@@ -178,17 +178,17 @@ export function Message({
 }
 
 export function Composer({
-  para,
-  envia,
-  agente,
+  to,
+  onSend,
+  agent,
   placeholder,
-  onDigitando,
+  onTyping,
 }: {
-  para: string
-  envia: (t: string) => Promise<void>
-  agente?: Agent | null
+  to: string
+  onSend: (t: string) => Promise<void>
+  agent?: Agent | null
   placeholder?: string
-  onDigitando?: (yes: boolean) => void
+  onTyping?: (yes: boolean) => void
 }) {
   const { t } = useT()
   const agents = useAppState((e) => e.painel?.agentes)
@@ -206,11 +206,11 @@ export function Composer({
   const skills =
     bar !== undefined
       ? (habilidades ?? [])
-          .filter((h) => (!h.agenteId || h.agenteId === agente?.id) && h.nome.startsWith(bar))
+          .filter((h) => (!h.agenteId || h.agenteId === agent?.id) && h.nome.startsWith(bar))
           .slice(0, 6)
       : []
 
-  useTypingNotice(text, onDigitando)
+  useTypingNotice(text, onTyping)
 
   useTextHeight(ref, text, 220)
 
@@ -220,7 +220,7 @@ export function Composer({
     setSending(true)
     setError('')
     try {
-      await envia(msg)
+      await onSend(msg)
       setText('')
     } catch (e) {
       setError((e as Error).message)
@@ -244,7 +244,7 @@ export function Composer({
           {suggestions.map((a) => (
             <li key={a.id}>
               <button type="button" onClick={() => setText(text.replace(/@[\p{L}\d_-]*$/u, `@${a.nome} `))}>
-                <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={20} />{' '}
+                <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={20} />{' '}
                 {a.nome} <span className="discreto">{a.funcao}</span>
               </button>
             </li>
@@ -257,7 +257,7 @@ export function Composer({
             <li key={h.id}>
               <button type="button" onClick={() => setText(`/${h.nome} `)}>
                 <span className="habilidade-icone pequeno">
-                  <Icon nome="raio" tamanho={13} />
+                  <Icon name="raio" size={13} />
                 </span>
                 <code>/{h.nome}</code> <span className="discreto">{h.titulo}</span>
               </button>
@@ -271,8 +271,8 @@ export function Composer({
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={key}
-        placeholder={placeholder ?? t('common.pieces.messageTo', { name: para })}
-        aria-label={t('common.pieces.messageTo', { name: para })}
+        placeholder={placeholder ?? t('common.pieces.messageTo', { name: to })}
+        aria-label={t('common.pieces.messageTo', { name: to })}
       />
       <div className="composer-barra">
         <button
@@ -285,7 +285,7 @@ export function Composer({
             ref.current?.focus()
           }}
         >
-          <Icon nome="agente" tamanho={17} />
+          <Icon name="agente" size={17} />
         </button>
         <button
           type="button"
@@ -297,12 +297,12 @@ export function Composer({
             ref.current?.focus()
           }}
         >
-          <Icon nome="raio" tamanho={17} />
+          <Icon name="raio" size={17} />
         </button>
-        {agente && (
+        {agent && (
           <span className="chip-modelo" title={t('common.pieces.agentModel')}>
-            <Icon nome="ia" tamanho={13} />
-            {modelName(agente.provedor, agente.modelo)}
+            <Icon name="ia" size={13} />
+            {modelName(agent.provedor, agent.modelo)}
           </span>
         )}
         <span className="espaco" />
@@ -314,7 +314,7 @@ export function Composer({
           disabled={!text.trim() || sending}
           onClick={send}
         >
-          <Icon nome="enviar" tamanho={17} />
+          <Icon name="enviar" size={17} />
         </button>
       </div>
     </div>

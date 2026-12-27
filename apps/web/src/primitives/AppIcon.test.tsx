@@ -20,7 +20,7 @@ const themes = [
 test('every catalog icon reads against its tile and card in both themes', () => {
   const faint: string[] = []
   for (const app of APPS_CATALOG) {
-    const html = renderToStaticMarkup(<AppIcon app={app.id} nome={app.nome} />)
+    const html = renderToStaticMarkup(<AppIcon app={app.id} name={app.nome} />)
     for (const theme of themes) {
       const mark = html.match(new RegExp(`${theme.variable}:(#[0-9a-f]{6})`, 'i'))?.[1]
       const worst = mark ? Math.min(contrast(mark, theme.card), contrast(mark, over(app.cor, theme.card))) : 0
@@ -32,6 +32,6 @@ test('every catalog icon reads against its tile and card in both themes', () => 
 })
 
 test('a brand color that already reads is kept', () => {
-  const html = renderToStaticMarkup(<AppIcon app="stripe" nome="Stripe" />)
+  const html = renderToStaticMarkup(<AppIcon app="stripe" name="Stripe" />)
   expect(html).toContain('--marca-clara:#635bff')
 })

@@ -38,7 +38,7 @@ export function Requests() {
     return m
   }, [list])
 
-  if (requests.failed) return <Failure nivel="h3" aoTentar={requests.retry} />
+  if (requests.failed) return <Failure level="h3" onTry={requests.retry} />
   if (!panel || !list) return <p className="discreto">{t('team.requests.loading')}</p>
   const visible = list
     .filter((d) =>
@@ -94,7 +94,7 @@ export function Requests() {
               if (!a) return null
               return (
                 <li key={id}>
-                  <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />
+                  <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} />
                   <span>{a.nome}</span>
                   <span className="pedidos-barra">
                     <i style={{ width: `${(c.recebe / (ranking[0]?.[1].recebe || 1)) * 100}%` }} />
@@ -111,10 +111,10 @@ export function Requests() {
       )}
       <div className="linha pedidos-filtros">
         <Segmented
-          rotulo={t('team.requests.filterLabel')}
-          valor={filter}
-          muda={setFilter}
-          opcoes={[
+          label={t('team.requests.filterLabel')}
+          value={filter}
+          onChange={setFilter}
+          options={[
             { valor: 'abertos', texto: t('team.requests.filterOpen', { n: abertos }) },
             { valor: 'problemas', texto: t('team.requests.filterProblems') },
             { valor: 'todos', texto: t('team.requests.filterAll') },
@@ -122,11 +122,11 @@ export function Requests() {
         />
         <span className="espaco" />
         <Choice
-          rotulo={t('team.requests.agentLabel')}
-          tamanho="p"
-          valor={agent}
-          muda={setAgent}
-          opcoes={[
+          label={t('team.requests.agentLabel')}
+          size="p"
+          value={agent}
+          onChange={setAgent}
+          options={[
             { valor: '', rotulo: t('team.requests.allAgents') },
             ...panel.agentes.map((a) => ({ valor: a.id, rotulo: a.nome })),
           ]}
@@ -134,15 +134,15 @@ export function Requests() {
       </div>
       {visible.length === 0 ? (
         <Empty
-          titulo={filter === 'abertos' ? t('team.requests.emptyOpen') : t('team.requests.emptyAll')}
-          texto={t('team.requests.emptyText')}
-          estado="idle"
+          title={filter === 'abertos' ? t('team.requests.emptyOpen') : t('team.requests.emptyAll')}
+          text={t('team.requests.emptyText')}
+          state="idle"
         />
       ) : (
         <ul className="pedidos-lista">
           {visible.map((d) => (
             <li key={d.id}>
-              <DelegationCard delegacaoId={d.id} />
+              <DelegationCard delegationId={d.id} />
               {d.estado === 'completed' && d.resultado && (
                 <details className="pedidos-resposta">
                   <summary>{t('team.requests.reply', { when: when(d.atualizadoEm) })}</summary>

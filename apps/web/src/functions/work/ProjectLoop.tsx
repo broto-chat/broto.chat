@@ -10,21 +10,21 @@ const percent = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 :
 const monthDay = (ts: number) =>
   new Date(ts).toLocaleDateString(currentLanguage(), { day: '2-digit', month: '2-digit' })
 
-export function LacoProjeto({ ws, repositorio, prs }: { ws: string; repositorio: string; prs: PanelPr[] }) {
+export function LacoProjeto({ ws, repository, prs }: { ws: string; repository: string; prs: PanelPr[] }) {
   const { t } = useT()
   const [loop, setLoop] = useState<ProjectLoop | null>(null)
   const [reason, setReason] = useState('')
   useLoad(
     (alive) =>
       api
-        .lacoDoProjeto(ws, repositorio)
+        .lacoDoProjeto(ws, repository)
         .then((r) => {
           if (!alive()) return
           if (r.ok) setLoop(r.laco)
           else setReason(r.motivo)
         })
         .catch(() => alive() && setReason(t('work.loop.cannotRead'))),
-    [ws, repositorio],
+    [ws, repository],
   )
 
   if (reason) return <p className="discreto pequeno laco-vazio">{reason}</p>
@@ -84,7 +84,7 @@ export function LacoProjeto({ ws, repositorio, prs }: { ws: string; repositorio:
 
       <div className="laco-juntar">
         <p>
-          <Label papel={loop.podeJuntar ? 'pronto' : 'neutro'}>
+          <Label kind={loop.podeJuntar ? 'pronto' : 'neutro'}>
             {loop.podeJuntar ? t('work.loop.agentsMerge') : t('work.loop.personMerges')}
           </Label>
           <span className="discreto pequeno">
@@ -105,7 +105,7 @@ export function LacoProjeto({ ws, repositorio, prs }: { ws: string; repositorio:
       {prs.length > 0 && (
         <div className="laco-prs">
           <p className="pequeno discreto">{t('work.loop.whoWroteVerified')}</p>
-          <VerifiedPrs prs={prs} comRepositorio={false} />
+          <VerifiedPrs prs={prs} withRepository={false} />
         </div>
       )}
     </div>

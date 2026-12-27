@@ -33,11 +33,11 @@ export function useTitleScroll() {
 export const BAR_HEIGHT = TOUCH + SPACE.s * 2
 
 export function LargeTitle({
-  titulo,
+  title,
   legenda,
   y,
 }: {
-  titulo: string
+  title: string
   legenda?: string
   y: SharedValue<number>
 }) {
@@ -60,22 +60,22 @@ export function LargeTitle({
         </TextBlock>
       ) : null}
       <TextBlock estilo="tituloGrande" numberOfLines={1}>
-        {titulo}
+        {title}
       </TextBlock>
     </Animated.View>
   )
 }
 
 export function TitleBar({
-  titulo,
+  title,
   y,
-  esquerda,
-  direita,
+  left,
+  right,
 }: {
-  titulo: string
+  title: string
   y: SharedValue<number>
-  esquerda?: ReactNode
-  direita?: ReactNode
+  left?: ReactNode
+  right?: ReactNode
 }) {
   const insets = useSafeAreaInsets()
   const colors = useColors()
@@ -100,13 +100,13 @@ export function TitleBar({
         )}
         <View style={[styles.linha, { backgroundColor: colors.linha }]} />
       </Animated.View>
-      <View style={styles.lado}>{esquerda}</View>
+      <View style={styles.lado}>{left}</View>
       <Animated.View pointerEvents="none" style={[styles.meio, small]}>
         <TextBlock estilo="destaque" numberOfLines={1}>
-          {titulo}
+          {title}
         </TextBlock>
       </Animated.View>
-      <View style={[styles.lado, { alignItems: 'flex-end' }]}>{direita}</View>
+      <View style={[styles.lado, { alignItems: 'flex-end' }]}>{right}</View>
     </View>
   )
 }

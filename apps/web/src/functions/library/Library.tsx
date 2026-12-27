@@ -12,17 +12,17 @@ const TABS: [string, Key][] = [
   ['wiki', 'library.tab.brain'],
 ]
 
-export function Library({ aba, id }: { aba: string; id?: string | undefined }) {
+export function Library({ tab, id }: { tab: string; id?: string | undefined }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   return (
     <SectionPage
-      titulo={t('library.title')}
-      atual={aba}
-      ir={(k) => go(`/w/${ws}/library/${k}`)}
-      abas={TABS.map(([k, r]) => ({ chave: k, rotulo: t(r) }))}
+      title={t('library.title')}
+      current={tab}
+      onGo={(k) => go(`/w/${ws}/library/${k}`)}
+      tabs={TABS.map(([k, r]) => ({ chave: k, rotulo: t(r) }))}
     >
-      {aba === 'skills' ? <Skills /> : aba === 'wiki' ? <Brain id={id} /> : <Files />}
+      {tab === 'skills' ? <Skills /> : tab === 'wiki' ? <Brain id={id} /> : <Files />}
     </SectionPage>
   )
 }

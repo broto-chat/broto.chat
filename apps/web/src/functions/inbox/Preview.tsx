@@ -23,15 +23,15 @@ import { has } from './teamPackage'
 interface PreviewProps {
   item: GroupedItem
   selecionando: boolean
-  abre: () => void
-  arquiva: () => void
+  onOpen: () => void
+  onArchive: () => void
 }
 
 export function Preview(props: PreviewProps) {
   return <ItemPreview key={props.item.chave} {...props} />
 }
 
-function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
+function ItemPreview({ item, selecionando, onOpen, onArchive }: PreviewProps) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
@@ -54,11 +54,11 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
       <header className="cxa-previa-topo">
         {agentEntry ? (
           <Broto
-            cor={agentEntry.cor}
-            estado={agentEntry.estado}
-            expressao={agentEntry.expressao}
-            agenteId={agentEntry.id}
-            tamanho={44}
+            color={agentEntry.cor}
+            state={agentEntry.estado}
+            expression={agentEntry.expressao}
+            agentId={agentEntry.id}
+            size={44}
           />
         ) : (
           <span className="avatar-pessoa">{initial(item.autor)}</span>
@@ -73,13 +73,13 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
           </span>
         </div>
         {!item.pendente && (
-          <button type="button" className="cxa-botao fantasma" onClick={arquiva}>
+          <button type="button" className="cxa-botao fantasma" onClick={onArchive}>
             {t('inbox.archive')}
           </button>
         )}
-        <button type="button" className="cxa-botao contorno" onClick={abre}>
+        <button type="button" className="cxa-botao contorno" onClick={onOpen}>
           {labelOpen}
-          <Icon nome="seta" tamanho={14} />
+          <Icon name="seta" size={14} />
         </button>
       </header>
       {item.tipo === 'proposta' ? (
@@ -100,9 +100,9 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
                 </div>
               )}
               {approval.ferramenta === 'ask' ? (
-                <FormQuestion aprovacao={approval} />
+                <FormQuestion approval={approval} />
               ) : approval.ferramenta === 'ask_help_on_screen' ? (
-                <FormScreenHelp aprovacao={approval} />
+                <FormScreenHelp approval={approval} />
               ) : (
                 <Decision request={approval} />
               )}
@@ -111,10 +111,10 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
             <>
               {item.texto && item.texto !== item.titulo && (
                 <div className="cxa-corpo-texto">
-                  <TextBlock texto={item.texto} />
+                  <TextBlock text={item.texto} />
                 </div>
               )}
-              {item.acao && <InboxAction acao={item.acao} />}
+              {item.acao && <InboxAction action={item.acao} />}
               <ProblemActions item={item} />
               {a.tela === 'entrega' && (
                 <a
@@ -123,17 +123,17 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Icon nome="arquivo" tamanho={15} /> {t('inbox.preview.viewFile')}
+                  <Icon name="arquivo" size={15} /> {t('inbox.preview.viewFile')}
                 </a>
               )}
             </>
           )}
         </div>
       )}
-      {conversationId && <WhereFrom conversaId={conversationId} threadId={threadId} item={item} />}
+      {conversationId && <WhereFrom conversationId={conversationId} threadId={threadId} item={item} />}
       <div className="cxa-previa-pe">
         {conversationId && (
-          <Reply conversaId={conversationId} threadId={threadId} nome={agentEntry?.nome ?? item.autor} />
+          <Reply conversationId={conversationId} threadId={threadId} name={agentEntry?.nome ?? item.autor} />
         )}
         <p className="cxa-teclas">
           {selecionando ? <span>{t('inbox.keys.select')}</span> : null}
@@ -153,15 +153,15 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
 }
 
 export function Decision({ request }: { request: Pick<Approval, 'id'> }) {
-  return <Approve key={request.id} id={request.id} teclado sempre />
+  return <Approve key={request.id} id={request.id} keyboard always />
 }
 
 function WhereFrom({
-  conversaId,
+  conversationId,
   threadId,
   item,
 }: {
-  conversaId: string
+  conversationId: string
   threadId: string | null
   item: InboxItem
 }) {
@@ -172,14 +172,14 @@ function WhereFrom({
   useLoad(
     (alive) =>
       api
-        .mensagens(ws, conversaId, threadId ?? undefined)
+        .mensagens(ws, conversationId, threadId ?? undefined)
         .then((all) => {
           if (!alive()) return
           const before = all.filter((m) => m.texto.trim() && m.criadoEm <= item.em)
           setFound({ chave: item.chave, mensagens: before.slice(-2) })
         })
         .catch(() => {}),
-    [ws, conversaId, threadId, item.chave],
+    [ws, conversationId, threadId, item.chave],
   )
   if (found?.chave !== item.chave || !found.mensagens.length) return null
   return (
@@ -191,11 +191,11 @@ function WhereFrom({
           <div key={m.id} className={`cxa-fala ${m.autorTipo === 'person' ? 'pessoa' : 'agente'}`}>
             {agentEntry && (
               <span role="img" aria-label={agentEntry.nome}>
-                <Broto cor={agentEntry.cor} estado="idle" agenteId={agentEntry.id} tamanho={24} />
+                <Broto color={agentEntry.cor} state="idle" agentId={agentEntry.id} size={24} />
               </span>
             )}
             <div>
-              <TextBlock texto={m.texto} />
+              <TextBlock text={m.texto} />
             </div>
           </div>
         )
@@ -205,13 +205,13 @@ function WhereFrom({
 }
 
 function Reply({
-  conversaId,
+  conversationId,
   threadId,
-  nome,
+  name: nome,
 }: {
-  conversaId: string
+  conversationId: string
   threadId: string | null
-  nome: string
+  name: string
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -227,7 +227,7 @@ function Reply({
   const reply = async () => {
     if (!response.trim() || sending.current) return
     setStatus('sending')
-    const result = await sendReply(sending, response, (text) => api.envia(ws, conversaId, text, threadId))
+    const result = await sendReply(sending, response, (text) => api.envia(ws, conversationId, text, threadId))
     if (result === 'ignored') return
     if (result === 'sent') setResponse('')
     setStatus(result)
@@ -250,14 +250,14 @@ function Reply({
           placeholder={hint}
           aria-label={hint}
         />
-        <DictateButton ws={ws} campo={field} texto={response} muda={write} />
+        <DictateButton ws={ws} field={field} text={response} onChange={write} />
         <button
           type="submit"
           className="cxa-enviar"
           aria-label={t('inbox.preview.reply')}
           disabled={!response.trim() || status === 'sending'}
         >
-          <Icon nome="enviar" tamanho={18} />
+          <Icon name="enviar" size={18} />
         </button>
       </form>
       {status === 'sent' && <output className="papel-texto-pronto pequeno">{t('inbox.preview.sent')}</output>}

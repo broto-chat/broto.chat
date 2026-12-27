@@ -131,7 +131,7 @@ export function StoppedByExit({
     return (
       <li key={item.id} className="rotina-linha saiu">
         <span className="rotina-broto">
-          {a && <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={28} />}
+          {a && <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={28} />}
         </span>
         <div className="rotina-nome">
           <h3>{item.name}</h3>
@@ -160,9 +160,9 @@ export function StoppedByExit({
         </span>
         {manages && may && (
           <Menu
-            rotulo={t('work.routines.more', { name: item.name })}
-            classeBase="secoes-icone"
-            itens={
+            label={t('work.routines.more', { name: item.name })}
+            baseClass="secoes-icone"
+            items={
               item.routine
                 ? [
                     ...(past
@@ -205,20 +205,20 @@ export function StoppedByExit({
       <p className="discreto pequeno">
         {t(manages ? 'work.routines.stopped.text' : 'work.routines.stopped.askAdmin')}
       </p>
-      {url && <OneTimeUrl url={url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />}
+      {url && <OneTimeUrl url={url} notice={t('work.routines.oldUrl')} onClose={() => setUrl(null)} />}
       <ul className="secoes-lista">{items.map(line)}</ul>
       {asking && (
         <Modal
-          titulo={t('work.routines.stopped.question', { name: asking.name })}
-          texto={[
+          title={t('work.routines.stopped.question', { name: asking.name })}
+          text={[
             t('work.routines.stopped.confirmText', { agent: agentName(asking.agentId) }),
             usesLink(asking) ? t('work.routines.stopped.confirmLink') : '',
             asking.routine?.trustedSource ? t('work.routines.stopped.confirmTrust') : '',
           ]
             .filter(Boolean)
             .join(' ')}
-          fecha={() => setAsking(null)}
-          rodape={
+          onClose={() => setAsking(null)}
+          footer={
             <>
               <Button tipo="fantasma" onClick={() => setAsking(null)}>
                 {t('work.routines.cancel')}

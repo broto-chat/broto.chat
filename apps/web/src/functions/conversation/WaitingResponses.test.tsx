@@ -9,7 +9,7 @@ const ex = (o: Partial<Run>) =>
 describe('AguardandoRespostas', () => {
   test('waiting for the limit to return shows as paused, with the time, and not working', () => {
     const h = renderToStaticMarkup(
-      <WaitingResponses ativas={[ex({ tentarEm: Date.now() + 3 * 3_600_000 })]} />,
+      <WaitingResponses active={[ex({ tentarEm: Date.now() + 3 * 3_600_000 })]} />,
     )
     expect(h).toContain('Paused')
     expect(h).toContain('back ')
@@ -19,7 +19,7 @@ describe('AguardandoRespostas', () => {
   })
 
   test('queued to start now keeps working', () => {
-    const h = renderToStaticMarkup(<WaitingResponses ativas={[ex({})]} />)
+    const h = renderToStaticMarkup(<WaitingResponses active={[ex({})]} />)
     expect(h).toContain('Working')
     expect(h).toContain('about to start')
     expect(h).not.toContain('Paused')
@@ -30,7 +30,7 @@ describe('AguardandoRespostas with several runs', () => {
   test('collapses into one summary that counts working, waiting and paused', () => {
     const h = renderToStaticMarkup(
       <WaitingResponses
-        ativas={[
+        active={[
           ex({ id: 'a', estado: 'running' }),
           ex({ id: 'b', estado: 'running' }),
           ex({ id: 'c', estado: 'waiting' }),

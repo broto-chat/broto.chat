@@ -6,12 +6,12 @@ import { TextBlock } from './TextBlock'
 import { useColors, useGrouped } from './theme'
 
 export function Section({
-  titulo,
-  rodape,
+  title,
+  footer,
   children,
 }: {
-  titulo?: string
-  rodape?: string
+  title?: string
+  footer?: string
   children: ReactNode
 }) {
   const colors = useColors()
@@ -19,9 +19,9 @@ export function Section({
   const items = Children.toArray(children).filter(Boolean)
   return (
     <View style={styles.secao}>
-      {titulo ? (
+      {title ? (
         <TextBlock estilo="subtitulo" peso="600" tom="textoSuave" style={styles.titulo}>
-          {titulo}
+          {title}
         </TextBlock>
       ) : null}
       <View style={[styles.cartao, { backgroundColor: cartao }]}>
@@ -32,9 +32,9 @@ export function Section({
           </View>
         ))}
       </View>
-      {rodape ? (
+      {footer ? (
         <TextBlock estilo="nota" tom="textoFraco" style={styles.titulo}>
-          {rodape}
+          {footer}
         </TextBlock>
       ) : null}
     </View>
@@ -42,38 +42,38 @@ export function Section({
 }
 
 export function GroupedLine({
-  rotulo,
-  valor,
-  inicio,
-  aoTocar,
-  destrutiva,
-  seta,
+  label,
+  value,
+  start,
+  onTouch,
+  destructive,
+  arrow,
 }: {
-  rotulo: string
-  valor?: string
-  inicio?: ReactNode
-  aoTocar?: () => void
-  destrutiva?: boolean
-  seta?: boolean
+  label: string
+  value?: string
+  start?: ReactNode
+  onTouch?: () => void
+  destructive?: boolean
+  arrow?: boolean
 }) {
   const colors = useColors()
   return (
     <Pressable
-      accessibilityRole={aoTocar ? 'button' : undefined}
-      disabled={!aoTocar}
-      onPress={aoTocar}
+      accessibilityRole={onTouch ? 'button' : undefined}
+      disabled={!onTouch}
+      onPress={onTouch}
       style={({ pressed }) => [styles.linha, pressed && { backgroundColor: colors.elevada }]}
     >
-      {inicio}
-      <TextBlock tom={destrutiva ? 'erro' : 'texto'} style={{ flex: 1 }} numberOfLines={2}>
-        {rotulo}
+      {start}
+      <TextBlock tom={destructive ? 'erro' : 'texto'} style={{ flex: 1 }} numberOfLines={2}>
+        {label}
       </TextBlock>
-      {valor ? (
+      {value ? (
         <TextBlock tom="textoSuave" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
-          {valor}
+          {value}
         </TextBlock>
       ) : null}
-      {seta ? <Ionicons name="chevron-forward" size={18} color={colors.textoFraco} /> : null}
+      {arrow ? <Ionicons name="chevron-forward" size={18} color={colors.textoFraco} /> : null}
     </Pressable>
   )
 }

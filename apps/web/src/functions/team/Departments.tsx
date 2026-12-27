@@ -56,7 +56,7 @@ export function Departments() {
       {panel.setores.length === 0 ? (
         <div className="setores-vazio">
           <span className="setores-vazio-icone">
-            <Icon nome="pilha" tamanho={22} />
+            <Icon name="pilha" size={22} />
           </span>
           <h2>{t('team.dept.emptyTitle')}</h2>
           <p className="discreto">{organize ? t('team.dept.emptyOrg') : t('team.dept.emptyNo')}</p>
@@ -69,24 +69,24 @@ export function Departments() {
         </div>
       ) : (
         <>
-          {routines.failed && <Failure nivel="h2" aoTentar={routines.retry} />}
+          {routines.failed && <Failure level="h2" onTry={routines.retry} />}
           <div className="grade-setores">
             {panel.setores.map((s, i) => (
               <DepartmentCard
                 key={s.id}
-                setor={s}
-                primeiro={i === 0}
-                ultimo={i === panel.setores.length - 1}
-                canais={map?.canais ?? []}
-                rotinas={routines}
+                department={s}
+                first={i === 0}
+                last={i === panel.setores.length - 1}
+                channels={map?.canais ?? []}
+                routines={routines}
               />
             ))}
-            <WithoutDepartment agentes={without} />
+            <WithoutDepartment agents={without} />
           </div>
         </>
       )}
-      {fresh && <NewDepartment fecha={() => setNew(false)} />}
-      {model && <TeamByModel fecha={() => setModel(false)} />}
+      {fresh && <NewDepartment onClose={() => setNew(false)} />}
+      {model && <TeamByModel onClose={() => setModel(false)} />}
     </section>
   )
 }
@@ -122,7 +122,7 @@ function useDropAgent(departmentId: string | null) {
   }
 }
 
-function ChipAgent({ agente: a }: { agente: Agent }) {
+function ChipAgent({ agent: a }: { agent: Agent }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const alive = a.estado === 'working' || a.estado === 'thinking'
@@ -135,7 +135,7 @@ function ChipAgent({ agente: a }: { agente: Agent }) {
       onClick={() => go(`/w/${ws}/a/${a.id}`)}
       data-dica={t('team.dept.chipTip', { who: `${a.nome}${a.funcao ? ` · ${a.funcao}` : ''}` })}
     >
-      <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />
+      <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} />
       {a.nome}
       <span
         className={`ponto-estado ${a.pausado ? 'ponto-neutro' : alive ? 'ponto-ao-vivo' : 'ponto-pronto'}`}
@@ -145,17 +145,17 @@ function ChipAgent({ agente: a }: { agente: Agent }) {
 }
 
 function DepartmentCard({
-  setor: s,
-  primeiro,
-  ultimo,
-  canais,
-  rotinas,
+  department: s,
+  first,
+  last,
+  channels,
+  routines,
 }: {
-  setor: Department
-  primeiro: boolean
-  ultimo: boolean
-  canais: { id: string; nome: string; agentes: string[] }[]
-  rotinas: Loading<RoutineDetail[]>
+  department: Department
+  first: boolean
+  last: boolean
+  channels: { id: string; nome: string; agentes: string[] }[]
+  routines: Loading<RoutineDetail[]>
 }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
@@ -176,8 +176,8 @@ function DepartmentCard({
     (m) =>
       m.id === s.responsavelId || m.id === s.substitutoId || agents.some((a) => a.responsavelId === m.id),
   )
-  const ofDepartment = canais.filter((c) => c.agentes.some((id) => ids.has(id)))
-  const your = (rotinas.data ?? []).filter((r) => ids.has(r.agenteId) && r.ativa)
+  const ofDepartment = channels.filter((c) => c.agentes.some((id) => ids.has(id)))
+  const your = (routines.data ?? []).filter((r) => ids.has(r.agenteId) && r.ativa)
   const withoutSupervisor = s.supervisorId
     ? agents.filter((a) => a.id !== s.supervisorId && a.respondeA !== s.supervisorId)
     : []
@@ -210,7 +210,7 @@ function DepartmentCard({
     >
       <header className="cartao-setor-topo">
         <span className="setor-icone">
-          <DepartmentMark setor={s} tamanho={12} />
+          <DepartmentMark department={s} size={12} />
         </span>
         <div className="cartao-setor-titulo">
           <h2>{s.nome}</h2>
@@ -220,21 +220,21 @@ function DepartmentCard({
         </div>
         {can && (
           <Menu
-            rotulo={t('team.list.options', { name: s.nome })}
-            itens={[
+            label={t('team.list.options', { name: s.nome })}
+            items={[
               { rotulo: t('team.dept.edit'), icone: 'lapis', faz: () => setEdit(true) },
               ...(organize
                 ? [
                     {
                       rotulo: t('team.dept.moveUp'),
                       icone: 'cima',
-                      desativado: primeiro,
+                      desativado: first,
                       faz: () => sort(-1),
                     },
                     {
                       rotulo: t('team.dept.moveDown'),
                       icone: 'baixo',
-                      desativado: ultimo,
+                      desativado: last,
                       faz: () => sort(1),
                     },
                     {
@@ -257,10 +257,10 @@ function DepartmentCard({
           <dd>
             {can ? (
               <Choice
-                rotulo={t('team.dept.ownerLabel', { name: s.nome })}
-                tamanho="p"
-                valor={s.responsavelId ?? ''}
-                muda={(v) =>
+                label={t('team.dept.ownerLabel', { name: s.nome })}
+                size="p"
+                value={s.responsavelId ?? ''}
+                onChange={(v) =>
                   change(
                     { responsavelId: v || null },
                     v
@@ -268,7 +268,7 @@ function DepartmentCard({
                       : t('team.dept.ownerNone', { name: s.nome }),
                   )
                 }
-                opcoes={peopleOptions(panel.membros, eu, [{ valor: '', rotulo: t('team.dept.nobody') }])}
+                options={peopleOptions(panel.membros, eu, [{ valor: '', rotulo: t('team.dept.nobody') }])}
               />
             ) : (
               <span>{s.responsavelId ? nome(s.responsavelId) : t('team.dept.nobody')}</span>
@@ -280,10 +280,10 @@ function DepartmentCard({
           <dd>
             {can ? (
               <Choice
-                rotulo={t('team.dept.substituteLabel', { name: s.nome })}
-                tamanho="p"
-                valor={s.substitutoId ?? ''}
-                muda={(v) =>
+                label={t('team.dept.substituteLabel', { name: s.nome })}
+                size="p"
+                value={s.substitutoId ?? ''}
+                onChange={(v) =>
                   change(
                     { substitutoId: v || null },
                     v
@@ -291,7 +291,7 @@ function DepartmentCard({
                       : t('team.dept.substituteNone', { name: s.nome }),
                   )
                 }
-                opcoes={peopleOptions(
+                options={peopleOptions(
                   panel.membros.filter((m) => m.id !== s.responsavelId),
                   eu,
                   [{ valor: '', rotulo: t('team.dept.nobody') }],
@@ -306,16 +306,16 @@ function DepartmentCard({
           <dt>
             {t('team.dept.supervisor')}
             <span className="dica-mini" data-dica={t('team.dept.supervisorTip')}>
-              <Icon nome="ajuda" tamanho={12} />
+              <Icon name="ajuda" size={12} />
             </span>
           </dt>
           <dd>
             {can ? (
               <Choice
-                rotulo={t('team.dept.supervisorLabel', { name: s.nome })}
-                tamanho="p"
-                valor={s.supervisorId ?? ''}
-                muda={(v) => {
+                label={t('team.dept.supervisorLabel', { name: s.nome })}
+                size="p"
+                value={s.supervisorId ?? ''}
+                onChange={(v) => {
                   const a = panel.agentes.find((x) => x.id === v)
                   change(
                     { supervisorId: v || null },
@@ -327,7 +327,7 @@ function DepartmentCard({
                       : t('team.dept.supervisorNone', { department: s.nome }),
                   )
                 }}
-                opcoes={miniAgentOptions(agents, [{ valor: '', rotulo: t('team.dept.none') }])}
+                options={miniAgentOptions(agents, [{ valor: '', rotulo: t('team.dept.none') }])}
               />
             ) : (
               <span>{panel.agentes.find((a) => a.id === s.supervisorId)?.nome ?? t('team.dept.none')}</span>
@@ -338,7 +338,7 @@ function DepartmentCard({
           <dt>
             {t('team.dept.autonomy')}
             <span className="dica-mini" data-dica={t('team.dept.autonomyTip')}>
-              <Icon nome="ajuda" tamanho={12} />
+              <Icon name="ajuda" size={12} />
             </span>
           </dt>
           <dd className="linha">
@@ -354,7 +354,7 @@ function DepartmentCard({
           <dt>{t('team.list.agents')}</dt>
           <dd className="chips">
             {agents.length ? (
-              agents.map((a) => <ChipAgent key={a.id} agente={a} />)
+              agents.map((a) => <ChipAgent key={a.id} agent={a} />)
             ) : (
               <span className="discreto">{t('team.org.dragHere')}</span>
             )}
@@ -366,7 +366,7 @@ function DepartmentCard({
             {people.length ? (
               people.map((m) => (
                 <span key={m.id} className="chip-pessoa">
-                  <AvatarPerson nome={m.nome} tamanho={16} /> {m.id === eu ? t('team.map.you') : m.nome}
+                  <AvatarPerson name={m.nome} size={16} /> {m.id === eu ? t('team.map.you') : m.nome}
                 </span>
               ))
             ) : (
@@ -396,16 +396,16 @@ function DepartmentCard({
         <div className="campo-largo">
           <dt>{t('team.dept.routines')}</dt>
           <dd>
-            {rotinas.failed ? (
+            {routines.failed ? (
               <span className="discreto">{t('ui.states.failedTitle')}</span>
             ) : (
-              <Loaded work={rotinas}>
+              <Loaded work={routines}>
                 {() =>
                   your.length ? (
                     <ul className="rotinas-setor">
                       {(allRoutines ? your : your.slice(0, 3)).map((r) => (
                         <li key={r.id}>
-                          <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
+                          <Icon name="relogio" size={12} /> {r.nome}{' '}
                           <span className="discreto">· {r.descricao}</span>
                         </li>
                       ))}
@@ -437,17 +437,17 @@ function DepartmentCard({
         <footer className="cartao-setor-lacunas">
           {!s.responsavelId && (
             <p>
-              <Icon nome="aviso" tamanho={13} /> {t('team.dept.gapOwner')}
+              <Icon name="aviso" size={13} /> {t('team.dept.gapOwner')}
             </p>
           )}
           {s.responsavelId && !s.substitutoId && (
             <p>
-              <Icon nome="aviso" tamanho={13} /> {t('team.dept.gapSubstitute')}
+              <Icon name="aviso" size={13} /> {t('team.dept.gapSubstitute')}
             </p>
           )}
           {withoutSupervisor.length > 0 && (
             <p>
-              <Icon nome="aviso" tamanho={13} />{' '}
+              <Icon name="aviso" size={13} />{' '}
               {plural('team.dept.gapSupervisor', withoutSupervisor.length, {
                 names: mergeNames(withoutSupervisor.map((a) => a.nome)),
               })}
@@ -468,21 +468,21 @@ function DepartmentCard({
           )}
         </footer>
       )}
-      {edit && <EditDepartment setor={s} fecha={() => setEdit(false)} />}
-      {autonomy && <DepartmentAutonomy setor={s} fecha={() => setAutonomy(false)} />}
+      {edit && <EditDepartment department={s} onClose={() => setEdit(false)} />}
+      {autonomy && <DepartmentAutonomy department={s} onClose={() => setAutonomy(false)} />}
       {remove && (
         <Confirm
-          titulo={t('team.dept.deleteTitle', { name: s.nome })}
-          texto={
+          title={t('team.dept.deleteTitle', { name: s.nome })}
+          text={
             <>
               {t('team.dept.deleteBefore', { n: agents.length })}{' '}
               <strong>{t('team.list.noDepartment')}</strong>
               {t('team.dept.deleteAfter')}
             </>
           }
-          acao={t('team.dept.delete')}
-          fecha={() => setDelete(false)}
-          confirma={async () => {
+          action={t('team.dept.delete')}
+          onClose={() => setDelete(false)}
+          onConfirm={async () => {
             try {
               await api.apagaSetor(ws, s.id)
               noticesNotify(t('team.dept.deleted', { name: s.nome }))
@@ -496,24 +496,24 @@ function DepartmentCard({
   )
 }
 
-function WithoutDepartment({ agentes }: { agentes: Agent[] }) {
+function WithoutDepartment({ agents }: { agents: Agent[] }) {
   const { t, plural } = useT()
   const drop = useDropAgent(null)
   return (
     <article className={`cartao-setor sem-setor ${drop.sobre ? 'alvo-drop' : ''}`} {...drop.props}>
       <header className="cartao-setor-topo">
         <span className="setor-icone neutro">
-          <Icon nome="pessoas" tamanho={14} />
+          <Icon name="pessoas" size={14} />
         </span>
         <div className="cartao-setor-titulo">
           <h2>{t('team.list.noDepartment')}</h2>
-          <p className="discreto pequeno">{plural('team.count.agents', agentes.length)}</p>
+          <p className="discreto pequeno">{plural('team.count.agents', agents.length)}</p>
         </div>
       </header>
-      {agentes.length ? (
+      {agents.length ? (
         <div className="chips">
-          {agentes.map((a) => (
-            <ChipAgent key={a.id} agente={a} />
+          {agents.map((a) => (
+            <ChipAgent key={a.id} agent={a} />
           ))}
         </div>
       ) : (
@@ -523,7 +523,7 @@ function WithoutDepartment({ agentes }: { agentes: Agent[] }) {
   )
 }
 
-function EditDepartment({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
+function EditDepartment({ department: s, onClose }: { department: Department; onClose: () => void }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState(s.nome)
@@ -532,20 +532,20 @@ function EditDepartment({ setor: s, fecha }: { setor: Department; fecha: () => v
   const save = async () => {
     try {
       await api.mudaSetor(ws, s.id, { nome: nome.trim(), cor: color })
-      fecha()
+      onClose()
     } catch (e) {
       setError((e as Error).message)
     }
   }
   return (
     <Modal
-      titulo={t('team.dept.editTitle')}
-      fecha={fecha}
-      rodape={
+      title={t('team.dept.editTitle')}
+      onClose={onClose}
+      footer={
         <>
           {error && <span className="erro-texto pequeno">{error}</span>}
           <span className="espaco" />
-          <button type="button" className="botao botao-fantasma" onClick={fecha}>
+          <button type="button" className="botao botao-fantasma" onClick={onClose}>
             {t('team.common.cancel')}
           </button>
           <button type="button" className="botao botao-principal" onClick={save} disabled={!nome.trim()}>
@@ -567,14 +567,14 @@ function EditDepartment({ setor: s, fecha }: { setor: Department; fecha: () => v
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.color')}</span>
-          <ChooseColor cor={color} muda={setColor} />
+          <ChooseColor color={color} onChange={setColor} />
         </div>
       </form>
     </Modal>
   )
 }
 
-function DepartmentAutonomy({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
+function DepartmentAutonomy({ department: s, onClose }: { department: Department; onClose: () => void }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -590,7 +590,7 @@ function DepartmentAutonomy({ setor: s, fecha }: { setor: Department; fecha: () 
       noticesNotify(t('team.dept.autonomySaved', { name: s.nome, summary: policySummary(pol) }), {
         desfazer: () => api.mudaSetor(ws, s.id, { autonomia: s.autonomia }).then(() => {}),
       })
-      fecha()
+      onClose()
     } catch (e) {
       notifyError(e)
     } finally {
@@ -599,13 +599,13 @@ function DepartmentAutonomy({ setor: s, fecha }: { setor: Department; fecha: () 
   }
   return (
     <Modal
-      titulo={t('team.dept.autonomyTitle', { name: s.nome })}
-      texto={plural('team.dept.autonomyText', n, { ceiling: modeName(wsPol.teto).toLowerCase() })}
-      largura="largo"
-      fecha={fecha}
-      rodape={
+      title={t('team.dept.autonomyTitle', { name: s.nome })}
+      text={plural('team.dept.autonomyText', n, { ceiling: modeName(wsPol.teto).toLowerCase() })}
+      width="largo"
+      onClose={onClose}
+      footer={
         <>
-          <Button tipo="fantasma" onClick={fecha}>
+          <Button tipo="fantasma" onClick={onClose}>
             {t('team.common.cancel')}
           </Button>
           <Button tipo="principal" disabled={saving} onClick={save}>
@@ -615,21 +615,21 @@ function DepartmentAutonomy({ setor: s, fecha }: { setor: Department; fecha: () 
       }
     >
       <ChooseMode
-        valor={pol.modo}
-        herdado={{ modo: wsPol.modo, de: t('team.dept.fromWorkspace') }}
-        teto={wsPol.teto}
-        muda={(m) => setPol({ ...pol, modo: m })}
+        value={pol.modo}
+        inherited={{ modo: wsPol.modo, de: t('team.dept.fromWorkspace') }}
+        ceiling={wsPol.teto}
+        onChange={(m) => setPol({ ...pol, modo: m })}
       />
-      <Temporary politica={pol} teto={wsPol.teto} muda={setPol} />
+      <Temporary policy={pol} ceiling={wsPol.teto} onChange={setPol} />
       <Rules
-        politica={pol}
-        herdadas={wsPol.regras.map((r) => ({ ...r, de: t('team.dept.workspace') }))}
-        muda={setPol}
+        policy={pol}
+        inherited={wsPol.regras.map((r) => ({ ...r, de: t('team.dept.workspace') }))}
+        onChange={setPol}
       />
       <p className="secao-titulo">{t('team.dept.effect')}</p>
       <Effect
-        compacto
-        camadas={{
+        compact
+        layers={{
           workspace: wsPol,
           setor: { nome: s.nome, politica: pol },
           agente: {

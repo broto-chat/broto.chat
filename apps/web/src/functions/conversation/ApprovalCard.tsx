@@ -16,55 +16,58 @@ function titleOf(approval: Approval) {
     : approval.titulo
 }
 
-export function CartaoAprovacao({ ap }: { ap: Approval }) {
+export function CartaoAprovacao({ approval }: { approval: Approval }) {
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws)
   const { t } = useT()
-  const conversation = ap.conversaId
+  const conversation = approval.conversaId
   return (
     <ApprovalView
-      ap={ap}
-      agente={panel?.agentes.find((a) => a.id === ap.agenteId)?.nome}
+      approval={approval}
+      agent={panel?.agentes.find((a) => a.id === approval.agenteId)?.nome}
       askAgain={
         ws && conversation
-          ? () => void api.envia(ws, conversation, t('chat.approval.askAgainText', { titulo: titleOf(ap) }))
+          ? () =>
+              void api.envia(ws, conversation, t('chat.approval.askAgainText', { titulo: titleOf(approval) }))
           : undefined
       }
-      quem={panel?.membros.find((m) => m.id === ap.decididaPor)?.nome}
+      who={panel?.membros.find((m) => m.id === approval.decididaPor)?.nome}
     />
   )
 }
 
 export function ApprovalView({
-  ap,
-  agente,
-  quem: whoName,
+  approval,
+  agent,
+  who: whoName,
   askAgain,
 }: {
-  ap: Approval
-  agente?: string | undefined
-  quem?: string | undefined
+  approval: Approval
+  agent?: string | undefined
+  who?: string | undefined
   askAgain?: (() => void) | undefined
 }) {
   const { t } = useT()
   const [asked, setAsked] = useState(false)
-  const [justDecided] = useState(() => seenPending.has(ap.id))
+  const [justDecided] = useState(() => seenPending.has(approval.id))
   const title = useRef<HTMLElement>(null)
-  useFocus(() => (seenPending.delete(ap.id) ? title.current : null), [ap.id])
-  if (ap.estado === 'pending') return null
-  const approved = ap.estado === 'approved'
-  const expired = ap.estado === 'expired'
-  const question = ap.ferramenta === 'ask'
-  const who = ap.decididaPor ? (whoName ?? t('chat.approval.someone')) : null
-  const when = ap.decididaEm ? messageHour(ap.decididaEm) : ''
+  useFocus(() => (seenPending.delete(approval.id) ? title.current : null), [approval.id])
+  if (approval.estado === 'pending') return null
+  const approved = approval.estado === 'approved'
+  const expired = approval.estado === 'expired'
+  const question = approval.ferramenta === 'ask'
+  const who = approval.decididaPor ? (whoName ?? t('chat.approval.someone')) : null
+  const when = approval.decididaEm ? messageHour(approval.decididaEm) : ''
   const state = expired
     ? t('chat.approval.expired')
     : approved
       ? t(question ? 'chat.approval.answered' : 'chat.approval.approved')
       : t(question ? 'chat.approval.unanswered' : 'chat.approval.declined')
   const place =
-    ap.decididaOnde === 'phone' || ap.decididaOnde === 'notch' || ap.decididaOnde === 'telegram'
-      ? ` ${t(`chat.approval.place.${ap.decididaOnde}`)}`
+    approval.decididaOnde === 'phone' ||
+    approval.decididaOnde === 'notch' ||
+    approval.decididaOnde === 'telegram'
+      ? ` ${t(`chat.approval.place.${approval.decididaOnde}`)}`
       : ''
   const how = expired
     ? t('chat.approval.traceExpired')
@@ -72,24 +75,23 @@ export function ApprovalView({
       ? `${t('chat.approval.traceBy', { estado: state, quem: who })}${place}`
       : t('chat.approval.traceByRule', { estado: state })
   const trace = `${how}${when ? `, ${when}` : ''}`
-  const detail = !expired && ap.ferramenta !== 'cofre_pedir' && Boolean(ap.resumo || ap.motivo)
-  const idTitle = `apr-t-${ap.id}`
+  const detail =
+    !expired && approval.ferramenta !== 'cofre_pedir' && Boolean(approval.resumo || approval.motivo)
+  const idTitle = `apr-t-${approval.id}`
   return (
     <section
-      className={`cartao-aprovacao ${ap.estado} ${justDecided ? 'recem-decidida' : ''}`}
+      className={`cartao-aprovacao ${approval.estado} ${justDecided ? 'recem-decidida' : ''}`}
       aria-labelledby={idTitle}
     >
       <div className="cartao-aprovacao-topo">
         <span className="cartao-aprovacao-selo">
-          <Icon nome={expired ? 'relogio' : approved ? 'feito' : 'falhou'} tamanho={13} />
+          <Icon name={expired ? 'relogio' : approved ? 'feito' : 'falhou'} size={13} />
           {state}
         </span>
-        {agente && (
-          <span className="discreto pequeno">{t('chat.approval.requestFrom', { nome: agente })}</span>
-        )}
+        {agent && <span className="discreto pequeno">{t('chat.approval.requestFrom', { nome: agent })}</span>}
       </div>
       <strong id={idTitle} ref={title} tabIndex={-1} className="cartao-aprovacao-titulo">
-        {titleOf(ap)}
+        {titleOf(approval)}
       </strong>
       <output className="cartao-aprovacao-rastro discreto pequeno">{trace}</output>
       {expired && askAgain && (
@@ -108,9 +110,9 @@ export function ApprovalView({
       {detail && (
         <details className="cartao-aprovacao-detalhe">
           <summary>{approved ? t('chat.approval.seeDone') : t('chat.approval.seeWouldDo')}</summary>
-          {ap.resumo && <pre>{ap.resumo}</pre>}
-          {ap.motivo && (
-            <p className="discreto pequeno">{t('chat.approval.reason', { motivo: ap.motivo })}</p>
+          {approval.resumo && <pre>{approval.resumo}</pre>}
+          {approval.motivo && (
+            <p className="discreto pequeno">{t('chat.approval.reason', { motivo: approval.motivo })}</p>
           )}
         </details>
       )}

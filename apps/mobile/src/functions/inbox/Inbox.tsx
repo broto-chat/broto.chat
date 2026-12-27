@@ -100,11 +100,9 @@ export default function Inbox() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.fundo }}>
       <TitleBar
-        titulo={t('inbox.title')}
+        title={t('inbox.title')}
         y={y}
-        esquerda={
-          <RoundButton icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
-        }
+        left={<RoundButton icon="chevron-back" label={t('common.back')} onTouch={() => router.back()} />}
       />
       <SectionList
         onScroll={aoRolarJs}
@@ -130,7 +128,7 @@ export default function Inbox() {
         ListHeaderComponent={
           <>
             <View style={{ marginHorizontal: -SIDE }}>
-              <LargeTitle titulo={t('inbox.title')} legenda={time} y={y} />
+              <LargeTitle title={t('inbox.title')} legenda={time} y={y} />
             </View>
             {error ? (
               <TextBlock estilo="nota" tom="erro" style={{ paddingVertical: SPACE.s }}>
@@ -141,9 +139,9 @@ export default function Inbox() {
         }
         ListEmptyComponent={
           items === null ? (
-            <ListSkeleton linhas={4} />
+            <ListSkeleton lines={4} />
           ) : (
-            <Empty titulo={t('inbox.emptyTitle')} texto={t('inbox.emptyHint')} />
+            <Empty title={t('inbox.emptyTitle')} text={t('inbox.emptyHint')} />
           )
         }
         renderSectionHeader={({ section }) => (
@@ -182,7 +180,7 @@ export default function Inbox() {
             >
               <View style={styles.topo}>
                 {agent ? (
-                  <AgentBroto agente={agent} tamanho={34} />
+                  <AgentBroto agent={agent} size={34} />
                 ) : icon ? (
                   <View style={[styles.icone, { backgroundColor: colors.elevada }]}>
                     <Ionicons name={icon} size={18} color={colors.textoSuave} />
@@ -216,24 +214,24 @@ export default function Inbox() {
                 <View style={styles.acoes}>
                   <Button
                     flex
-                    tipo="tonal"
-                    rotulo={t('inbox.reject')}
-                    desligado={decidindo === approval.id}
-                    aoTocar={() => void decide(approval, 'declined')}
+                    type="tonal"
+                    label={t('inbox.reject')}
+                    disabled={decidindo === approval.id}
+                    onTouch={() => void decide(approval, 'declined')}
                   />
                   {approval.irreversivel ? (
                     <HoldButton
-                      rotulo={t('inbox.holdApprove')}
+                      label={t('inbox.holdApprove')}
                       ms={HOLD_MIN_MS}
-                      desligado={decidindo === approval.id}
-                      aoCompletar={(ms) => void decide(approval, 'approved', ms)}
+                      disabled={decidindo === approval.id}
+                      onComplete={(ms) => void decide(approval, 'approved', ms)}
                     />
                   ) : (
                     <Button
                       flex
-                      rotulo={t('inbox.approve')}
-                      ocupado={decidindo === approval.id}
-                      aoTocar={() => void decide(approval, 'approved')}
+                      label={t('inbox.approve')}
+                      busy={decidindo === approval.id}
+                      onTouch={() => void decide(approval, 'approved')}
                     />
                   )}
                 </View>

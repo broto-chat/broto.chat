@@ -29,62 +29,62 @@ export function indexCost(notes: WikiPage[], rules: BrainRules) {
 }
 
 export function Health({
-  notas,
-  saude,
-  regras,
-  abre,
+  notes,
+  health,
+  rules,
+  onOpen,
 }: {
-  notas: WikiPage[]
-  saude: BrainHealth
-  regras: BrainRules
-  abre: (p: WikiPage | Seen | null) => void
+  notes: WikiPage[]
+  health: BrainHealth
+  rules: BrainRules
+  onOpen: (p: WikiPage | Seen | null) => void
 }) {
   const { t } = useT()
   const [open, setOpen] = useState<string | null>(null)
-  const active = notas.filter((n) => n.estado === 'active')
+  const active = notes.filter((n) => n.estado === 'active')
   const total = active.reduce((s, n) => s + tokensOf(n.corpo), 0)
-  const index = indexCost(notas, regras)
-  const list = (ids: string[]) => notas.filter((n) => ids.includes(n.id))
+  const index = indexCost(notes, rules)
+  const list = (ids: string[]) => notes.filter((n) => ids.includes(n.id))
   const blocks: { chave: string; titulo: string; dica: string; notas: WikiPage[]; papel: string }[] = [
     {
       chave: 'quebrados',
       titulo: t('library.health.broken.title'),
       dica: t('library.health.broken.hint'),
-      notas: list(saude.quebrados.map((q) => q.notaId)),
+      notas: list(health.quebrados.map((q) => q.notaId)),
       papel: 'erro',
     },
     {
       chave: 'vencidas',
       titulo: t('library.health.due.title'),
       dica: t('library.health.due.hint'),
-      notas: list(saude.vencidas),
+      notas: list(health.vencidas),
       papel: 'atencao',
     },
     {
       chave: 'semResumo',
       titulo: t('library.health.noSummary.title'),
       dica: t('library.health.noSummary.hint'),
-      notas: list(saude.semResumo),
+      notas: list(health.semResumo),
       papel: 'atencao',
     },
     {
       chave: 'vazias',
       titulo: t('library.health.empty.title'),
       dica: t('library.health.empty.hint'),
-      notas: list(saude.vazias),
+      notas: list(health.vazias),
       papel: 'neutro',
     },
     {
       chave: 'orfas',
       titulo: t('library.health.orphans.title'),
       dica: t('library.health.orphans.hint'),
-      notas: list(saude.orfas),
+      notas: list(health.orfas),
       papel: 'neutro',
     },
   ]
   return (
     <div className="cerebro-vista">
-      <CommonReturn abre={abre} />
+      <CommonReturn onOpen={onOpen} />
       <h2>{t('library.health.title')}</h2>
       <div className="cerebro-custos">
         <div>
@@ -96,7 +96,7 @@ export function Health({
           <span>{t('library.health.index')}</span>
         </div>
         <div>
-          <strong>{tokens(Math.min(regras.orcamento, 9600) / 4)}</strong>
+          <strong>{tokens(Math.min(rules.orcamento, 9600) / 4)}</strong>
           <span>{t('library.health.perRead')}</span>
         </div>
         <div>
@@ -115,24 +115,24 @@ export function Health({
               onClick={() => setOpen(open === b.chave ? null : b.chave)}
             >
               <span className={`cerebro-saude-n papel-${b.notas.length ? b.papel : 'pronto'}`}>
-                {b.notas.length || <Icon nome="ok" tamanho={13} />}
+                {b.notas.length || <Icon name="ok" size={13} />}
               </span>
               <span>
                 <b>{b.titulo}</b>
                 <span className="discreto pequeno"> · {b.dica}</span>
               </span>
               <span className="espaco" />
-              {b.notas.length > 0 && <Icon nome={open === b.chave ? 'cima' : 'baixo'} tamanho={12} />}
+              {b.notas.length > 0 && <Icon name={open === b.chave ? 'cima' : 'baixo'} size={12} />}
             </button>
             {open === b.chave && (
               <div className="filtros cerebro-saude-notas">
                 {b.notas.map((n) => (
-                  <button key={n.id} type="button" className="pilula" onClick={() => abre(n)}>
+                  <button key={n.id} type="button" className="pilula" onClick={() => onOpen(n)}>
                     {n.titulo}
                     {b.chave === 'quebrados' && (
                       <span className="discreto">
                         {' → '}
-                        {saude.quebrados
+                        {health.quebrados
                           .filter((q) => q.notaId === n.id)
                           .map((q) => q.alvo)
                           .join(', ')}

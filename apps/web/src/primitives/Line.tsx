@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react'
 
 export function Line({
-  titulo,
-  texto,
+  title,
+  text,
   children,
 }: {
-  titulo: ReactNode
-  texto?: ReactNode
+  title: ReactNode
+  text?: ReactNode
   children?: ReactNode
 }) {
   return (
     <div className="linha-ajuste">
       <div className="item-textos">
-        <span className="item-nome">{titulo}</span>
-        {texto && <span className="item-sub">{texto}</span>}
+        <span className="item-nome">{title}</span>
+        {text && <span className="item-sub">{text}</span>}
       </div>
       {children}
     </div>

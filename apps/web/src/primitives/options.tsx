@@ -6,7 +6,7 @@ export const agentOption = (a: Agent, sub?: string): Option => ({
   valor: a.id,
   rotulo: a.nome,
   ...(sub ? { sub } : {}),
-  marca: <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />,
+  marca: <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} />,
 })
 
 export const agentOptions = (agents: Agent[], before: Option[] = []): Option[] => [

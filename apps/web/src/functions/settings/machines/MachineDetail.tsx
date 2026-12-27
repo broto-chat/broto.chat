@@ -16,15 +16,15 @@ const longDuration = (s: number) =>
       : `${Math.floor(s / 60)} min`
 
 export function MachineDetail({
-  maquina: m,
-  pode,
-  saude: health,
-  registro: record,
+  machine: m,
+  can,
+  health,
+  record,
 }: {
-  maquina: Machine
-  pode: boolean
-  saude: HealthResponse | null
-  registro: MachineRecord | null
+  machine: Machine
+  can: boolean
+  health: HealthResponse | null
+  record: MachineRecord | null
 }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -54,9 +54,9 @@ export function MachineDetail({
             return (
               <li key={`${o.em}-${o.resumo}`}>
                 {a ? (
-                  <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
+                  <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={20} />
                 ) : (
-                  <Icon nome="computador" tamanho={14} />
+                  <Icon name="computador" size={14} />
                 )}
                 <span className="item-textos">
                   <span className="item-nome">{o.resumo}</span>
@@ -78,14 +78,14 @@ export function MachineDetail({
             {record.eventos.slice(0, 10).map((e) => (
               <li key={e.id}>
                 <Icon
-                  nome={
+                  name={
                     e.tipo === 'maquina.desligou'
                       ? 'falhou'
                       : e.tipo === 'maquina.ligou'
                         ? 'feito'
                         : 'historico'
                   }
-                  tamanho={14}
+                  size={14}
                 />
                 <span className="item-textos">
                   <span className="item-nome">{e.resumo}</span>
@@ -97,7 +97,7 @@ export function MachineDetail({
         </>
       )}
       {msg && <p className="papel-texto-pronto pequeno">{msg}</p>}
-      {pode && (
+      {can && (
         <div className="linha">
           {enabled && (
             <Button

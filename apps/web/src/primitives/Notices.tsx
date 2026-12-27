@@ -69,7 +69,7 @@ export function Notices() {
           role={a.tipo === 'erro' ? 'alert' : 'status'}
           onAnimationEnd={(e) => a.saindo && e.target === e.currentTarget && take(a.id)}
         >
-          <Icon nome={a.tipo === 'erro' ? 'aviso' : 'ok'} tamanho={15} />
+          <Icon name={a.tipo === 'erro' ? 'aviso' : 'ok'} size={15} />
           <span>{a.texto}</span>
           {a.desfazer && (
             <button
@@ -94,7 +94,7 @@ export function Notices() {
             aria-label={translate('ui.toast.close')}
             onClick={() => fecha(a.id)}
           >
-            <Icon nome="x" tamanho={13} />
+            <Icon name="x" size={13} />
           </button>
         </div>
       ))}

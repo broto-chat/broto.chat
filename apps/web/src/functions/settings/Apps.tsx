@@ -56,23 +56,23 @@ type HowItSignsIn = 'automatico' | 'none' | 'token' | 'oauth' | 'oauth-proprio' 
 
 export function ConnectApp({
   app,
-  fecha,
+  onClose,
   base,
-  reconectar,
+  reconnect,
 }: {
   app: string
-  fecha: () => void
+  onClose: () => void
   base?: Connection
-  reconectar?: Connection
+  reconnect?: Connection
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
-  const origem = reconectar ?? base
+  const origem = reconnect ?? base
   const model = APPS_CATALOG.find((a) => a.id === (origem?.app ?? app))
   const own = !model
   const stdio = (origem?.transporte ?? model?.transporte) === 'stdio'
-  const [nome, setName] = useState(reconectar ? reconectar.nome : base ? '' : (model?.nome ?? ''))
+  const [nome, setName] = useState(reconnect ? reconnect.nome : base ? '' : (model?.nome ?? ''))
   const [transport, setTransport] = useState<Connection['transporte']>(
     origem?.transporte ?? model?.transporte ?? 'http',
   )
@@ -103,8 +103,8 @@ export function ConnectApp({
   const [headers, setHeaders] = useState<HeaderLine[]>(() =>
     (origem?.cabecalhos ?? []).map((n, i) => ({ chave: i + 1, nome: n, valor: '' })),
   )
-  const [swapHeaders, setSwapHeaders] = useState(!reconectar)
-  const [advanced, setAdvanced] = useState(Boolean(own && !reconectar))
+  const [swapHeaders, setSwapHeaders] = useState(!reconnect)
+  const [advanced, setAdvanced] = useState(Boolean(own && !reconnect))
   const [who, setWho] = useState<string[]>(() =>
     base
       ? agents.filter((a) => (a.acessos[`app:${base.id}`] ?? 'none') !== 'none').map((a) => a.id)
@@ -114,14 +114,14 @@ export function ConnectApp({
   const [error, setError] = useState('')
   const [done, setDone] = useState<Call | null>(null)
 
-  useEvent('janela', 'keydown', (e) => e.key === 'Escape' && fecha())
+  useEvent('janela', 'keydown', (e) => e.key === 'Escape' && onClose())
 
   const mode = how.startsWith('modo:') ? model?.modosToken?.find((m) => `modo:${m.id}` === how) : undefined
   const needsToken = how === 'token' || Boolean(mode)
   const oauth = how === 'oauth' || how === 'oauth-proprio'
   const http = transport === 'http' && !stdio
 
-  const asOptions: { valor: HowItSignsIn; texto: string }[] = reconectar
+  const asOptions: { valor: HowItSignsIn; texto: string }[] = reconnect
     ? []
     : own
       ? transport === 'http'
@@ -161,8 +161,8 @@ export function ConnectApp({
         ...(clientId.trim() ? { clienteId: clientId.trim() } : {}),
         ...(secretClient.trim() ? { clienteSegredo: secretClient.trim() } : {}),
       }
-      if (reconectar) {
-        const r = await api.reconectaConexao(ws, reconectar.id, {
+      if (reconnect) {
+        const r = await api.reconectaConexao(ws, reconnect.id, {
           ...credentials,
           ...(hs ? { cabecalhos: hs } : {}),
         })
@@ -213,15 +213,15 @@ export function ConnectApp({
   }
 
   const appName = model?.nome ?? (nome || t('settings.apps.appFallback'))
-  const title = reconectar
-    ? t('settings.apps.title.reconnect', { nome: reconectar.nome })
+  const title = reconnect
+    ? t('settings.apps.title.reconnect', { nome: reconnect.nome })
     : base
       ? t('settings.apps.title.another', { nome: base.nome })
       : own
         ? t('settings.apps.title.address')
         : t('settings.apps.title.connect', { nome: model.nome })
-  const subtitle = reconectar
-    ? reconectar.autenticacao === 'oauth'
+  const subtitle = reconnect
+    ? reconnect.autenticacao === 'oauth'
       ? t('settings.apps.sub.reopen')
       : t('settings.apps.sub.change')
     : base
@@ -232,32 +232,32 @@ export function ConnectApp({
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
-    <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
+    <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <dialog open className="modal modal-medio" aria-label={title}>
         <header className="modal-topo">
-          <AppIcon app={model?.id ?? 'mcp'} nome={nome || 'MCP'} tamanho={40} />
+          <AppIcon app={model?.id ?? 'mcp'} name={nome || 'MCP'} size={40} />
           <div>
             <h2>{title}</h2>
             <p className="discreto">{subtitle}</p>
           </div>
-          <IconButton icone="x" rotulo={t('settings.apps.close')} onClick={fecha} />
+          <IconButton icone="x" rotulo={t('settings.apps.close')} onClick={onClose} />
         </header>
         {done ? (
-          <Result ligacao={done} fecha={fecha} />
+          <Result ligacao={done} onClose={onClose} />
         ) : (
           <form onSubmit={connect}>
             <div className="modal-corpo">
-              {own && !reconectar && !base && (
+              {own && !reconnect && !base && (
                 <div>
                   <p className="campo-rotulo">{t('settings.apps.where')}</p>
                   <Segmented
-                    rotulo={t('settings.apps.where')}
-                    valor={transport}
-                    opcoes={[
+                    label={t('settings.apps.where')}
+                    value={transport}
+                    options={[
                       { valor: 'http', texto: t('settings.apps.where.http') },
                       { valor: 'stdio', texto: t('settings.apps.where.stdio') },
                     ]}
-                    muda={(v) => {
+                    onChange={(v) => {
                       setTransport(v)
                       if (v === 'stdio') setHow('none')
                       else setHow('automatico')
@@ -265,10 +265,10 @@ export function ConnectApp({
                   />
                 </div>
               )}
-              {!reconectar &&
+              {!reconnect &&
                 (own || stdio) &&
                 (transport === 'http' && !stdio ? (
-                  <Field rotulo={t('settings.apps.mcpAddress')}>
+                  <Field label={t('settings.apps.mcpAddress')}>
                     <input
                       value={url}
                       onChange={(e) => setUrl(e.target.value)}
@@ -279,7 +279,7 @@ export function ConnectApp({
                     />
                   </Field>
                 ) : (
-                  <Field rotulo={t('settings.apps.command')} dica={t('settings.apps.command.hint')}>
+                  <Field label={t('settings.apps.command')} hint={t('settings.apps.command.hint')}>
                     <input
                       value={command}
                       onChange={(e) => setCommand(e.target.value)}
@@ -289,8 +289,8 @@ export function ConnectApp({
                     />
                   </Field>
                 ))}
-              {(base || (!reconectar && !own && !stdio)) && !advanced && (
-                <Field rotulo={t('settings.apps.name')} dica={t('settings.apps.name.hint')}>
+              {(base || (!reconnect && !own && !stdio)) && !advanced && (
+                <Field label={t('settings.apps.name')} hint={t('settings.apps.name.hint')}>
                   <input
                     value={nome}
                     onChange={(e) => setName(e.target.value)}
@@ -302,14 +302,19 @@ export function ConnectApp({
               {asOptions.length > 1 && (
                 <div>
                   <p className="campo-rotulo">{t('settings.apps.howIn')}</p>
-                  <Segmented rotulo={t('settings.apps.howIn')} valor={how} opcoes={asOptions} muda={setHow} />
+                  <Segmented
+                    label={t('settings.apps.howIn')}
+                    value={how}
+                    options={asOptions}
+                    onChange={setHow}
+                  />
                 </div>
               )}
-              {how === 'automatico' && !reconectar && (
+              {how === 'automatico' && !reconnect && (
                 <p className="discreto pequeno">{t('settings.apps.autoHint')}</p>
               )}
               {mode?.email && (
-                <Field rotulo={t('settings.apps.accountEmail')}>
+                <Field label={t('settings.apps.accountEmail')}>
                   <input
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -321,18 +326,18 @@ export function ConnectApp({
               )}
               {needsToken && (
                 <Field
-                  rotulo={mode && !mode.email ? t('settings.apps.key') : t('settings.apps.how.key')}
-                  dica={mode?.ajuda ?? model?.ajudaToken ?? t('settings.apps.keyHint')}
+                  label={mode && !mode.email ? t('settings.apps.key') : t('settings.apps.how.key')}
+                  hint={mode?.ajuda ?? model?.ajudaToken ?? t('settings.apps.keyHint')}
                 >
                   <div className="campo-com-acao">
                     <input
                       value={token}
                       onChange={(e) => setToken(e.target.value)}
-                      required={!reconectar}
+                      required={!reconnect}
                       type="password"
                       autoComplete="off"
                       className="mono"
-                      placeholder={reconectar ? t('settings.apps.token.placeholder') : undefined}
+                      placeholder={reconnect ? t('settings.apps.token.placeholder') : undefined}
                     />
                     {model?.linkToken && !mode && (
                       <a
@@ -341,7 +346,7 @@ export function ConnectApp({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        <Icon nome="externo" tamanho={14} />
+                        <Icon name="externo" size={14} />
                         {t('settings.apps.token.create')}
                       </a>
                     )}
@@ -351,12 +356,12 @@ export function ConnectApp({
               {oauth && (
                 <>
                   <p className="discreto pequeno">
-                    <Icon nome="cadeado" tamanho={12} className="inline" /> {t('settings.apps.oauth.before')}
+                    <Icon name="cadeado" size={12} className="inline" /> {t('settings.apps.oauth.before')}
                     {appName}
                     {t('settings.apps.oauth.after')}
                   </p>
-                  {model?.ajudaOauth && !reconectar && <p className="discreto pequeno">{model.ajudaOauth}</p>}
-                  {(model?.precisaCliente || how === 'oauth-proprio' || (reconectar && how === 'oauth')) && (
+                  {model?.ajudaOauth && !reconnect && <p className="discreto pequeno">{model.ajudaOauth}</p>}
+                  {(model?.precisaCliente || how === 'oauth-proprio' || (reconnect && how === 'oauth')) && (
                     <details
                       open={Boolean(model?.precisaCliente || how === 'oauth-proprio')}
                       className="detalhes-cliente"
@@ -364,7 +369,7 @@ export function ConnectApp({
                       <summary>
                         {model?.precisaCliente
                           ? t('settings.apps.client.required')
-                          : reconectar
+                          : reconnect
                             ? t('settings.apps.client.change')
                             : t('settings.apps.client.own')}
                       </summary>
@@ -374,17 +379,15 @@ export function ConnectApp({
                         <code>{`${location.origin}/api/oauth/callback`}</code>
                       </p>
                       <div className="grade-2">
-                        <Field rotulo={t('settings.apps.client.id')}>
+                        <Field label={t('settings.apps.client.id')}>
                           <input
                             value={clientId}
                             onChange={(e) => setClientId(e.target.value)}
-                            required={
-                              Boolean(model?.precisaCliente || how === 'oauth-proprio') && !reconectar
-                            }
+                            required={Boolean(model?.precisaCliente || how === 'oauth-proprio') && !reconnect}
                             className="mono"
                           />
                         </Field>
-                        <Field rotulo={t('settings.apps.client.secret')}>
+                        <Field label={t('settings.apps.client.secret')}>
                           <input
                             value={secretClient}
                             onChange={(e) => setSecretClient(e.target.value)}
@@ -401,10 +404,10 @@ export function ConnectApp({
 
               {advanced && (
                 <section className="avancado-conexao" aria-label={t('settings.apps.advanced.label')}>
-                  {!reconectar && (
+                  {!reconnect && (
                     <Field
-                      rotulo={t('settings.apps.name')}
-                      dica={own ? t('settings.apps.name.hintOwn') : t('settings.apps.name.hint2')}
+                      label={t('settings.apps.name')}
+                      hint={own ? t('settings.apps.name.hintOwn') : t('settings.apps.name.hint2')}
                     >
                       <input
                         value={nome}
@@ -414,21 +417,21 @@ export function ConnectApp({
                       />
                     </Field>
                   )}
-                  {!reconectar && !own && !stdio && model.enderecos && (
+                  {!reconnect && !own && !stdio && model.enderecos && (
                     <div>
                       <p className="campo-rotulo">{t('settings.apps.region')}</p>
                       <Choice
-                        rotulo={t('settings.apps.region')}
-                        valor={model.enderecos.find((x) => x.url === url)?.url ?? ''}
-                        vazio={t('settings.apps.region.own')}
-                        cheia
-                        opcoes={model.enderecos.map((x) => ({ valor: x.url, rotulo: x.rotulo }))}
-                        muda={setUrl}
+                        label={t('settings.apps.region')}
+                        value={model.enderecos.find((x) => x.url === url)?.url ?? ''}
+                        empty={t('settings.apps.region.own')}
+                        full
+                        options={model.enderecos.map((x) => ({ valor: x.url, rotulo: x.rotulo }))}
+                        onChange={setUrl}
                       />
                     </div>
                   )}
-                  {!reconectar && !own && !stdio && (
-                    <Field rotulo={t('settings.apps.mcpAddress')} dica={t('settings.apps.address.hint')}>
+                  {!reconnect && !own && !stdio && (
+                    <Field label={t('settings.apps.mcpAddress')} hint={t('settings.apps.address.hint')}>
                       <input
                         value={url}
                         onChange={(e) => setUrl(e.target.value)}
@@ -445,7 +448,7 @@ export function ConnectApp({
                         <p className="discreto pequeno">
                           {t('settings.apps.headers.sendsToday', {
                             lista:
-                              (reconectar?.cabecalhos ?? []).join(', ') || t('settings.apps.headers.none'),
+                              (reconnect?.cabecalhos ?? []).join(', ') || t('settings.apps.headers.none'),
                           })}
                           <button type="button" className="link-botao" onClick={() => setSwapHeaders(true)}>
                             {t('settings.apps.headers.change')}
@@ -515,7 +518,7 @@ export function ConnectApp({
                 </section>
               )}
 
-              {!reconectar && (
+              {!reconnect && (
                 <fieldset className="quem-usa" aria-label={t('settings.apps.who')}>
                   <p className="campo-rotulo">{t('settings.apps.who')}</p>
                   <div className="filtros">
@@ -529,7 +532,7 @@ export function ConnectApp({
                           className={`pilula pilula-agente ${sel ? 'sel' : ''}`}
                           onClick={() => setWho((q) => (sel ? q.filter((x) => x !== a.id) : [...q, a.id]))}
                         >
-                          <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} /> {a.nome}
+                          <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} /> {a.nome}
                         </button>
                       )
                     })}
@@ -541,19 +544,19 @@ export function ConnectApp({
             <footer className="modal-rodape">
               {(http || !own) && (
                 <button type="button" className="link-botao" onClick={() => setAdvanced((v) => !v)}>
-                  <Icon nome="filtro" tamanho={14} className="inline" />{' '}
+                  <Icon name="filtro" size={14} className="inline" />{' '}
                   {advanced ? t('settings.apps.advanced.hide') : t('settings.apps.advanced.show')}
                 </button>
               )}
               {error && <span className="erro-texto">{error}</span>}
               <span className="espaco" />
-              <Button tipo="fantasma" onClick={fecha}>
+              <Button tipo="fantasma" onClick={onClose}>
                 {t('settings.apps.cancel')}
               </Button>
               <Button tipo="principal" type="submit" icone="tomada" disabled={busy}>
                 {busy
                   ? t('settings.apps.connecting')
-                  : reconectar
+                  : reconnect
                     ? oauth
                       ? t('settings.apps.signInAgain')
                       : t('settings.apps.reconnect')
@@ -570,7 +573,7 @@ export function ConnectApp({
   )
 }
 
-function Result({ ligacao, fecha }: { ligacao: Call; fecha: () => void }) {
+function Result({ ligacao, onClose }: { ligacao: Call; onClose: () => void }) {
   const { t, plural } = useT()
   const c = useAppState((e) => e.painel?.conexoes.find((x) => x.id === ligacao.conexao.id)) ?? ligacao.conexao
   return (
@@ -578,25 +581,25 @@ function Result({ ligacao, fecha }: { ligacao: Call; fecha: () => void }) {
       <div className="modal-corpo resultado-conexao">
         {c.estado === 'connected' ? (
           <>
-            <Broto cor="vert" estado="replied" tamanho={104} interativo />
+            <Broto color="vert" state="replied" size={104} interactive />
             <h3>{t('settings.apps.result.on', { nome: c.nome })}</h3>
             <p className="discreto">
               {plural('settings.apps.result.tools', c.ferramentas.length, { nome: c.nome })}
             </p>
-            <ToolList conexao={c} />
+            <ToolList connection={c} />
           </>
         ) : ligacao.entrar && c.estado !== 'error' ? (
           <>
-            <Broto cor="ouro" estado="waiting" tamanho={104} interativo />
+            <Broto color="ouro" state="waiting" size={104} interactive />
             <h3>{t('settings.apps.result.signIn')}</h3>
             <p className="discreto">{t('settings.apps.result.signInHint', { nome: c.nome })}</p>
             <a className="botao botao-principal" href={ligacao.entrar} target="_blank" rel="noreferrer">
-              <Icon nome="link" tamanho={16} /> {t('settings.apps.result.signInButton', { nome: c.nome })}
+              <Icon name="link" size={16} /> {t('settings.apps.result.signInButton', { nome: c.nome })}
             </a>
           </>
         ) : (
           <>
-            <Broto cor="rose" estado="failed" tamanho={104} interativo />
+            <Broto color="rose" state="failed" size={104} interactive />
             <h3>{t('settings.apps.result.failed')}</h3>
             <p className="erro-texto">{c.erro ?? t('settings.apps.result.unknown')}</p>
             <p className="discreto pequeno">{t('settings.apps.result.saved')}</p>
@@ -605,7 +608,7 @@ function Result({ ligacao, fecha }: { ligacao: Call; fecha: () => void }) {
       </div>
       <footer className="modal-rodape">
         <span className="espaco" />
-        <Button tipo="principal" onClick={fecha}>
+        <Button tipo="principal" onClick={onClose}>
           {t('settings.apps.result.done')}
         </Button>
       </footer>
@@ -613,14 +616,14 @@ function Result({ ligacao, fecha }: { ligacao: Call; fecha: () => void }) {
   )
 }
 
-export function ToolList({ conexao }: { conexao: Connection }) {
+export function ToolList({ connection }: { connection: Connection }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const can = useAppState((e) => e.painel?.permissoes.includes('apps.conectar') ?? false)
-  const [c, setC] = useState(conexao)
+  const [c, setC] = useState(connection)
   const [all, setAll] = useState(false)
   const [marking, setMarking] = useState<string | null>(null)
-  useWhenChange([conexao], () => setC(conexao))
+  useWhenChange([connection], () => setC(connection))
   if (!c.ferramentas.length) return null
   const official = officialApp(c)
   const changed = c.ferramentas.filter((f) => f.alterada).length
@@ -655,20 +658,20 @@ export function ToolList({ conexao }: { conexao: Connection }) {
               <code>{f.nome}</code>
               <span className="discreto">{f.titulo !== f.nome ? f.titulo : f.descricao.split('.')[0]}</span>
               <span className="espaco" />
-              {f.alterada && <Label papel="atencao">{t('settings.apps.tools.tagChanged')}</Label>}
+              {f.alterada && <Label kind="atencao">{t('settings.apps.tools.tagChanged')}</Label>}
               {f.destrutiva ? (
-                <Label papel="risco">{t('settings.apps.tools.tagAsk')}</Label>
+                <Label kind="risco">{t('settings.apps.tools.tagAsk')}</Label>
               ) : reading ? (
-                <Label papel="neutro">{t('settings.apps.tools.tagRead')}</Label>
+                <Label kind="neutro">{t('settings.apps.tools.tagRead')}</Label>
               ) : (
-                <Label papel="atencao">{t('settings.apps.tools.tagWrite')}</Label>
+                <Label kind="atencao">{t('settings.apps.tools.tagWrite')}</Label>
               )}
               {can && f.impressao && !f.destrutiva && (
                 <span className="marca-leitura" title={t('settings.apps.tools.countsHint')}>
                   <Interruptor
-                    ligado={reading}
-                    rotulo={t('settings.apps.tools.countsLabel', { nome: f.nome })}
-                    muda={(v) => marking === null && void mark(f, v)}
+                    enabled={reading}
+                    label={t('settings.apps.tools.countsLabel', { nome: f.nome })}
+                    onChange={(v) => marking === null && void mark(f, v)}
                   />
                 </span>
               )}

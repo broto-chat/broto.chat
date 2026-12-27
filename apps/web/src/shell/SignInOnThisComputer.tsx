@@ -13,31 +13,31 @@ export const requestTicket = (): (() => Promise<string | null>) | null =>
   (window as unknown as { brotoApp?: InputBridge }).brotoApp?.entradaLocal?.bilhete ?? null
 
 export function SignInOnThisComputerButton({
-  ocupado,
-  erro,
-  aoClicar,
+  busy,
+  error,
+  onClick,
 }: {
-  ocupado: boolean
-  erro: string
-  aoClicar: () => void
+  busy: boolean
+  error: string
+  onClick: () => void
 }) {
   const { t } = useT()
   return (
     <div className="entrar-local">
       <p className="entrada-ou">{t('shell.signIn.or')}</p>
-      <Button tipo="secundario" icone="computador" onClick={aoClicar} disabled={ocupado}>
-        {ocupado ? t('shell.signIn.signingIn') : t('shell.signIn.thisComputer')}
+      <Button tipo="secundario" icone="computador" onClick={onClick} disabled={busy}>
+        {busy ? t('shell.signIn.signingIn') : t('shell.signIn.thisComputer')}
       </Button>
-      {erro && (
+      {error && (
         <p className="erro-texto" role="alert">
-          {erro}
+          {error}
         </p>
       )}
     </div>
   )
 }
 
-export function SignInOnThisComputer({ aoEntrar }: { aoEntrar: (account: Account) => void }) {
+export function SignInOnThisComputer({ onSignIn }: { onSignIn: (account: Account) => void }) {
   const { t } = useT()
   const [available, setAvailable] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -60,11 +60,11 @@ export function SignInOnThisComputer({ aoEntrar }: { aoEntrar: (account: Account
     try {
       const b = await ticket()
       if (!b) throw new Error(t('shell.signIn.noTicket'))
-      aoEntrar(await api.entraNesteComputador(b))
+      onSignIn(await api.entraNesteComputador(b))
     } catch (x) {
       setError((x as Error).message || t('shell.signIn.failed'))
       setBusy(false)
     }
   }
-  return <SignInOnThisComputerButton ocupado={busy} erro={error} aoClicar={enter} />
+  return <SignInOnThisComputerButton busy={busy} error={error} onClick={enter} />
 }

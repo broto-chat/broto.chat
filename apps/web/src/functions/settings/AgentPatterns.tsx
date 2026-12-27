@@ -31,16 +31,16 @@ export function AgentPatterns() {
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           <Line
-            titulo={t('settings.agentDefaults.rightHand.title')}
-            texto={t('settings.agentDefaults.rightHand.hint')}
+            title={t('settings.agentDefaults.rightHand.title')}
+            text={t('settings.agentDefaults.rightHand.hint')}
           >
             <Choice
-              rotulo={t('settings.agentDefaults.rightHand.title')}
-              desativado={!can}
-              valor={main?.id ?? ''}
-              vazio={t('settings.agentDefaults.rightHand.none')}
-              opcoes={agents.map((a) => agentOption(a, a.funcao || undefined))}
-              muda={(id) =>
+              label={t('settings.agentDefaults.rightHand.title')}
+              disabled={!can}
+              value={main?.id ?? ''}
+              empty={t('settings.agentDefaults.rightHand.none')}
+              options={agents.map((a) => agentOption(a, a.funcao || undefined))}
+              onChange={(id) =>
                 adjust(
                   { ajustes: { principalId: id || null } },
                   t('settings.agentDefaults.rightHand.changed', {
@@ -53,8 +53,8 @@ export function AgentPatterns() {
             />
           </Line>
           <Line
-            titulo={t('settings.agentDefaults.autonomy.title')}
-            texto={t('settings.agentDefaults.autonomy.hint')}
+            title={t('settings.agentDefaults.autonomy.title')}
+            text={t('settings.agentDefaults.autonomy.hint')}
           >
             <button
               type="button"
@@ -64,22 +64,22 @@ export function AgentPatterns() {
               {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
                 modo: modeName(ws.ajustes.autonomia.modo),
               })}
-              <Icon nome="direita" tamanho={13} />
+              <Icon name="direita" size={13} />
             </button>
           </Line>
           <Line
-            titulo={t('settings.agentDefaults.language.title')}
-            texto={t('settings.agentDefaults.language.hint')}
+            title={t('settings.agentDefaults.language.title')}
+            text={t('settings.agentDefaults.language.hint')}
           >
             <Segmented
-              rotulo={t('settings.agentDefaults.language.label')}
-              valor={ws.ajustes.linguagem}
-              opcoes={[
+              label={t('settings.agentDefaults.language.label')}
+              value={ws.ajustes.linguagem}
+              options={[
                 { valor: 'simples', texto: t('settings.agentDefaults.language.simple') },
                 { valor: 'tecnica', texto: t('settings.agentDefaults.language.technical') },
               ]}
-              desligado={!can}
-              muda={(v) =>
+              disabled={!can}
+              onChange={(v) =>
                 adjust(
                   { ajustes: { linguagem: v } },
                   v === 'simples'
@@ -91,14 +91,14 @@ export function AgentPatterns() {
             />
           </Line>
           <Line
-            titulo={t('settings.agentDefaults.howIDid.title')}
-            texto={t('settings.agentDefaults.howIDid.hint')}
+            title={t('settings.agentDefaults.howIDid.title')}
+            text={t('settings.agentDefaults.howIDid.hint')}
           >
             <Interruptor
-              rotulo={t('settings.agentDefaults.howIDid.label')}
-              ligado={ws.ajustes.comoFizAberto}
-              desligado={!can}
-              muda={(v) =>
+              label={t('settings.agentDefaults.howIDid.label')}
+              enabled={ws.ajustes.comoFizAberto}
+              disabled={!can}
+              onChange={(v) =>
                 adjust(
                   { ajustes: { comoFizAberto: v } },
                   v ? t('settings.agentDefaults.howIDid.on') : t('settings.agentDefaults.howIDid.off'),
@@ -124,7 +124,7 @@ function NetworkExceptions({ list, disabled }: { list: string[]; disabled: boole
   const save = useAdjustWorkspace(setError)
   const change = (next: string[], text: string) => save({ ajustes: { networkExceptions: next } }, text)
   return (
-    <Line titulo={t('settings.agentDefaults.network.title')} texto={t('settings.agentDefaults.network.hint')}>
+    <Line title={t('settings.agentDefaults.network.title')} text={t('settings.agentDefaults.network.hint')}>
       <div>
         {list.map((entry) => (
           <div className="linha" key={entry}>
@@ -141,7 +141,7 @@ function NetworkExceptions({ list, disabled }: { list: string[]; disabled: boole
                 )
               }
             >
-              <Icon nome="x" tamanho={13} />
+              <Icon name="x" size={13} />
             </button>
           </div>
         ))}

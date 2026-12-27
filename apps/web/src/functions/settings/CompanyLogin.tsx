@@ -56,27 +56,27 @@ export function CompanyLogin() {
       <h3>{t('settings.companyLogin.group')}</h3>
       {failed ? (
         <div className="lista-ajustes">
-          <Line titulo={t('settings.companyLogin.loadFailed')}>
+          <Line title={t('settings.companyLogin.loadFailed')}>
             <Button pequeno tipo="secundario" onClick={retry}>
               {t('ui.states.retry')}
             </Button>
           </Line>
         </div>
       ) : !data ? (
-        <Skeleton linhas={2} />
+        <Skeleton lines={2} />
       ) : (
         <div className="lista-ajustes">
           <Line
-            titulo={
+            title={
               <span className="linha">
                 {t('settings.companyLogin.title', { team })}
-                {data.state === 'again' && <Label papel="atencao">{t('shell.list.needsYou')}</Label>}
+                {data.state === 'again' && <Label kind="atencao">{t('shell.list.needsYou')}</Label>}
                 {data.state === 'connected' && (
-                  <Label papel="pronto">{t('settings.companyLogin.connected')}</Label>
+                  <Label kind="pronto">{t('settings.companyLogin.connected')}</Label>
                 )}
               </span>
             }
-            texto={
+            text={
               <>
                 {data.state === 'never'
                   ? t('settings.companyLogin.never')

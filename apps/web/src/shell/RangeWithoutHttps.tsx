@@ -10,7 +10,7 @@ export const showRangeWithoutHttps = (account: Account | null | undefined, works
   Boolean(account?.semHttps) &&
   (account?.workspaces ?? []).find((w) => w.id === workspaceId)?.cargo === 'owner'
 
-export function RangeBodyWithoutHttps({ copiado, copia }: { copiado: boolean; copia: () => void }) {
+export function RangeBodyWithoutHttps({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
   const { t } = useT()
   return (
     <div className="faixa-https" role="status">
@@ -19,8 +19,8 @@ export function RangeBodyWithoutHttps({ copiado, copia }: { copiado: boolean; co
       </div>
       <div className="comando-maquina">
         <code>{HTTPS_COMMAND}</code>
-        <button type="button" className="link-botao" onClick={copia}>
-          {copiado ? t('shell.noHttps.copied') : t('shell.noHttps.copy')}
+        <button type="button" className="link-botao" onClick={onCopy}>
+          {copied ? t('shell.noHttps.copied') : t('shell.noHttps.copy')}
         </button>
       </div>
     </div>
@@ -34,8 +34,8 @@ export function RangeWithoutHttps() {
   if (!showRangeWithoutHttps(account, ws)) return null
   return (
     <RangeBodyWithoutHttps
-      copiado={copied}
-      copia={() => {
+      copied={copied}
+      onCopy={() => {
         navigator.clipboard?.writeText(HTTPS_COMMAND).then(() => {
           setCopied(true)
           setTimeout(() => setCopied(false), 1400)

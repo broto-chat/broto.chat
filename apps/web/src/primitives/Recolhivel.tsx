@@ -2,21 +2,21 @@ import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 
 export function Recolhivel({
-  titulo,
-  resumo,
+  title,
+  summary,
   children,
 }: {
-  titulo: string
-  resumo?: string | undefined
+  title: string
+  summary?: string | undefined
   children: ReactNode
 }) {
   return (
     <details className="recolhivel">
       <summary>
-        <span className="recolhivel-titulo">{titulo}</span>
-        {resumo && <span className="recolhivel-resumo">{resumo}</span>}
+        <span className="recolhivel-titulo">{title}</span>
+        {summary && <span className="recolhivel-resumo">{summary}</span>}
         <span className="recolhivel-seta" aria-hidden="true">
-          <Icon nome="direita" tamanho={14} />
+          <Icon name="direita" size={14} />
         </span>
       </summary>
       <div className="recolhivel-corpo">{children}</div>

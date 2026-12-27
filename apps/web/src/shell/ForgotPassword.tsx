@@ -5,9 +5,9 @@ import { Button, Field } from '../primitives/base'
 import { InputCard, TrioInput } from '../primitives/InputCard'
 import { waitText } from './forgottenPassword'
 
-export function ForgotPassword({ emailInicial, voltar }: { emailInicial: string; voltar: () => void }) {
+export function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
   const { t } = useT()
-  const [email, setEmail] = useState(emailInicial)
+  const [email, setEmail] = useState(initialEmail)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [response, setResponse] = useState<{ texto: string; email: boolean } | null>(null)
@@ -28,10 +28,10 @@ export function ForgotPassword({ emailInicial, voltar }: { emailInicial: string;
 
   return (
     <InputCard
-      simples
-      passo="esqueci"
-      cabecalho={<TrioInput grande expressao="heureux" ocupado={busy} />}
-      fora={t('shell.signIn.tagline')}
+      simple
+      step="esqueci"
+      header={<TrioInput large expression="heureux" busy={busy} />}
+      outside={t('shell.signIn.tagline')}
     >
       <form className="entrada-form" onSubmit={send}>
         <h1>{t('shell.signIn.forgot')}</h1>
@@ -45,7 +45,7 @@ export function ForgotPassword({ emailInicial, voltar }: { emailInicial: string;
         ) : (
           <>
             <p className="entrada-suave">{t('shell.password.enterEmail')}</p>
-            <Field rotulo={t('shell.signIn.email')}>
+            <Field label={t('shell.signIn.email')}>
               <input
                 type="email"
                 value={email}
@@ -66,7 +66,7 @@ export function ForgotPassword({ emailInicial, voltar }: { emailInicial: string;
           </>
         )}
         <p className="entrada-rodape">
-          <button type="button" className="link-botao" onClick={voltar}>
+          <button type="button" className="link-botao" onClick={onBack}>
             {t('shell.password.backToSignIn')}
           </button>
         </p>

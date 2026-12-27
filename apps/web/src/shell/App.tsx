@@ -87,7 +87,7 @@ function Content() {
       setInviteAttempt((n) => n + 1)
     }
   }
-  if (error || inviteWithoutConnection) return <ConnectionError aoTentar={tryFromNew} tentando={tentando} />
+  if (error || inviteWithoutConnection) return <ConnectionError onTry={tryFromNew} tentando={tentando} />
   if (!account)
     return (
       <main className="tela-cheia" aria-busy="true">
@@ -109,7 +109,7 @@ function Content() {
         <broto-pet state="conectando" size={96} />
       </main>
     ) : (
-      <SignIn primeiroAcesso={Boolean(account.primeiroAcesso)} convite={openInvite(invite)} />
+      <SignIn firstAccess={Boolean(account.primeiroAcesso)} invite={openInvite(invite)} />
     )
   const invited = token ? openInvite(invite) : undefined
   if (invited && invited.email !== account.pessoa.email)
@@ -126,5 +126,5 @@ function Content() {
         <broto-pet state="conectando" size={96} />
       </main>
     )
-  return <Shell caminho={path} />
+  return <Shell path={path} />
 }

@@ -4,11 +4,11 @@ import { SECTION_PERMISSION } from '../../common/sectionPermissions'
 import { SettingsTabs } from './SettingsTop'
 
 export function PeopleTabs({
-  atual,
-  convites,
+  current,
+  invites,
 }: {
-  atual: 'people' | 'roles' | 'invites'
-  convites?: number | undefined
+  current: 'people' | 'roles' | 'invites'
+  invites?: number | undefined
 }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
@@ -19,9 +19,9 @@ export function PeopleTabs({
   }
   return (
     <SettingsTabs
-      rotulo={t('settings.nav.people')}
-      atual={atual}
-      abas={[
+      label={t('settings.nav.people')}
+      current={current}
+      tabs={[
         ...(can('people')
           ? [
               {
@@ -48,7 +48,7 @@ export function PeopleTabs({
                 chave: 'invites',
                 nome: t('settings.people.tab.invites'),
                 rota: 'people/invites',
-                contador: convites,
+                contador: invites,
               },
             ]
           : []),

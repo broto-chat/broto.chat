@@ -49,12 +49,12 @@ import {
 
 function RecordingPill({
   g,
-  transcricao,
-  alternaTranscricao,
+  transcript,
+  onToggleTranscript,
 }: {
   g: MeetingRecording
-  transcricao: boolean
-  alternaTranscricao: () => void
+  transcript: boolean
+  onToggleTranscript: () => void
 }) {
   const { t } = useT()
   const withoutCall = g.fontes.outros !== 'ouvindo'
@@ -78,13 +78,13 @@ function RecordingPill({
       <div className="pilula-gravando">
         <button
           type="button"
-          className={`pilula-som ${transcricao ? 'sel' : ''}`}
-          aria-pressed={transcricao}
-          aria-label={transcricao ? t('meetings.transcript.hide') : t('meetings.transcript.showLive')}
+          className={`pilula-som ${transcript ? 'sel' : ''}`}
+          aria-pressed={transcript}
+          aria-label={transcript ? t('meetings.transcript.hide') : t('meetings.transcript.showLive')}
           title={t('meetings.transcript.live')}
-          onClick={alternaTranscricao}
+          onClick={onToggleTranscript}
         >
-          <Waves nivel={Math.max(g.niveis.eu, g.niveis.outros)} />
+          <Waves level={Math.max(g.niveis.eu, g.niveis.outros)} />
           <span className="pilula-tempo">{clock(g.decorrido)}</span>
         </button>
         {g.pendentes > 0 && <span className="pilula-pendentes">{t('meetings.page.transcribing')}</span>}
@@ -102,21 +102,21 @@ function RecordingPill({
 }
 
 function TranscriptPanel({
-  trechos,
-  nome,
-  aoVivo,
-  foco,
-  fecha,
+  snippets,
+  name: nome,
+  live,
+  focus: foco,
+  onClose,
 }: {
-  trechos: MeetingSnippet[]
-  nome: string
-  aoVivo: boolean
-  foco?: string | null
-  fecha: () => void
+  snippets: MeetingSnippet[]
+  name: string
+  live: boolean
+  focus?: string | null
+  onClose: () => void
 }) {
   const { t } = useT()
   const list = useRef<HTMLDivElement>(null)
-  const total = trechos.length
+  const total = snippets.length
   useScrollUntil(
     () => (foco ? list.current?.querySelector(`[data-trecho="${CSS.escape(foco)}"]`) : null),
     [foco],
@@ -129,22 +129,22 @@ function TranscriptPanel({
     <aside className="painel-transcricao" aria-label={t('meetings.transcript.title')}>
       <header>
         <strong>{t('meetings.transcript.title')}</strong>
-        {aoVivo && (
+        {live && (
           <span className="ao-vivo">
             <span className="ponto-gravando" aria-hidden="true" /> {t('meetings.transcript.liveBadge')}
           </span>
         )}
         <span className="espaco" />
-        <IconButton icone="x" rotulo={t('meetings.transcript.close')} onClick={fecha} />
+        <IconButton icone="x" rotulo={t('meetings.transcript.close')} onClick={onClose} />
       </header>
       <div className="falas" ref={list}>
         {!total ? (
           <p className="falas-vazio">
-            {aoVivo ? t('meetings.transcript.listening') : t('meetings.transcript.empty')}
+            {live ? t('meetings.transcript.listening') : t('meetings.transcript.empty')}
           </p>
         ) : (
-          trechos.map((tr, i) => {
-            const before = trechos[i - 1]
+          snippets.map((tr, i) => {
+            const before = snippets[i - 1]
             const fresh = !before || before.quem !== tr.quem || tr.inicioMs - before.fimMs > 60_000
             return (
               <div
@@ -167,7 +167,7 @@ function TranscriptPanel({
   )
 }
 
-function Notes({ ws, r, gravando }: { ws: string; r: Meeting; gravando: boolean }) {
+function Notes({ ws, r, recording }: { ws: string; r: Meeting; recording: boolean }) {
   const { t } = useT()
   const [text, setText] = useState(r.notas)
   const saved = useRef(r.notas)
@@ -190,7 +190,7 @@ function Notes({ ws, r, gravando }: { ws: string; r: Meeting; gravando: boolean 
       className="folha"
       value={text}
       onChange={(e) => setText(e.target.value)}
-      placeholder={gravando ? t('meetings.notes.placeholderLive') : t('meetings.notes.placeholder')}
+      placeholder={recording ? t('meetings.notes.placeholderLive') : t('meetings.notes.placeholder')}
       aria-label={t('meetings.notes.label')}
     />
   )
@@ -214,19 +214,19 @@ const withNegrito = (text: string) => {
 
 function AiNotes({
   r,
-  trechos,
-  nome,
-  abreFonte,
-  acao,
+  snippets,
+  name: nome,
+  onOpenSource,
+  onAction,
 }: {
   r: Meeting
-  trechos: MeetingSnippet[]
-  nome: string
-  abreFonte: (snippet: MeetingSnippet) => void
-  acao: (text: string, part: 'caixa' | 'depois') => ReactNode
+  snippets: MeetingSnippet[]
+  name: string
+  onOpenSource: (snippet: MeetingSnippet) => void
+  onAction: (text: string, part: 'caixa' | 'depois') => ReactNode
 }) {
   const { t } = useT()
-  const blocks = noteBlocks(r.resumo ?? '', r.notas, trechos)
+  const blocks = noteBlocks(r.resumo ?? '', r.notas, snippets)
   return (
     <article className="notas-ia">
       {blocks.map((b) =>
@@ -239,7 +239,7 @@ function AiNotes({
             style={{ paddingLeft: b.tipo === 'item' ? 18 + b.nivel * 18 : 0 }}
           >
             {b.tipo === 'item' &&
-              ((b.tarefa !== null && acao(b.texto, 'caixa')) || (
+              ((b.tarefa !== null && onAction(b.texto, 'caixa')) || (
                 <span className="marcador" aria-hidden="true">
                   {b.tarefa === null ? (b.nivel ? '–' : '•') : b.tarefa ? '☑' : '☐'}
                 </span>
@@ -250,9 +250,9 @@ function AiNotes({
                 type="button"
                 className={`ver-fonte ${b.citada ? 'citada' : ''}`}
                 aria-label={t('meetings.transcript.seeSource', { time: clock(b.fonte.inicioMs) })}
-                onClick={() => b.fonte && abreFonte(b.fonte)}
+                onClick={() => b.fonte && onOpenSource(b.fonte)}
               >
-                {b.citada ? clock(b.fonte.inicioMs) : <Icon nome="conversa" tamanho={12} />}
+                {b.citada ? clock(b.fonte.inicioMs) : <Icon name="conversa" size={12} />}
               </button>
             )}
             {b.fonte && (
@@ -263,7 +263,7 @@ function AiNotes({
                 “{b.fonte.texto}”
               </span>
             )}
-            {b.tipo === 'item' && b.tarefa !== null && acao(b.texto, 'depois')}
+            {b.tipo === 'item' && b.tarefa !== null && onAction(b.texto, 'depois')}
           </div>
         ),
       )}
@@ -341,12 +341,12 @@ export function MeetingPage({ id }: { id: string }) {
   if (failed)
     return (
       <Failure
-        titulo={t('meetings.page.notFound.title')}
-        texto={t('meetings.page.notFound.text')}
-        aoTentar={() => go(`/w/${ws}/meetings`)}
+        title={t('meetings.page.notFound.title')}
+        text={t('meetings.page.notFound.text')}
+        onTry={() => go(`/w/${ws}/meetings`)}
       />
     )
-  if (!r) return <Skeleton linhas={6} />
+  if (!r) return <Skeleton lines={6} />
 
   const here = gravacao?.reuniaoId === r.id ? gravacao : null
   const gravando = r.estado === 'recording'
@@ -377,9 +377,9 @@ export function MeetingPage({ id }: { id: string }) {
           <span className="espaco" />
           {!gravando && (r.resumo || r.notas) && (
             <Menu
-              rotulo={t('meetings.page.send')}
-              icone="enviar"
-              itens={[
+              label={t('meetings.page.send')}
+              icon="enviar"
+              items={[
                 {
                   rotulo: t('meetings.page.copyNotes'),
                   icone: 'copiar',
@@ -407,8 +407,8 @@ export function MeetingPage({ id }: { id: string }) {
           )}
           {!here && (
             <Menu
-              rotulo={t('meetings.page.more')}
-              itens={[
+              label={t('meetings.page.more')}
+              items={[
                 ...(r.estado !== 'recording'
                   ? [
                       {
@@ -454,13 +454,13 @@ export function MeetingPage({ id }: { id: string }) {
         />
         <div className="reuniao-meta">
           <span className="meta-chip">
-            <Icon nome="calendario" tamanho={13} />
+            <Icon name="calendario" size={13} />
             {day(r.inicio)}, {baseHour(r.inicio)}
             {r.fim ? ` · ${minutes(r.fim - r.inicio)}` : ''}
           </span>
           {participants.length > 0 && (
             <span className="meta-chip">
-              <Faces pessoas={participants} max={4} />
+              <Faces people={participants} max={4} />
               {participants.length === 1
                 ? nameOf(participants[0] as Person)
                 : participants.length === 2
@@ -476,7 +476,7 @@ export function MeetingPage({ id }: { id: string }) {
           )}
           {r.evento?.link && (
             <a className="meta-chip" href={r.evento.link} target="_blank" rel="noopener noreferrer">
-              <Icon nome="link" tamanho={13} />
+              <Icon name="link" size={13} />
               {meetingsHostOf(r.evento.link)}
             </a>
           )}
@@ -508,16 +508,16 @@ export function MeetingPage({ id }: { id: string }) {
                 </Button>
               </div>
             )}
-            <Notes ws={ws} r={r} gravando />
+            <Notes ws={ws} r={r} recording />
           </>
         ) : (
           <>
             <div className="vista-notas">
               <Segmented
-                rotulo={t('meetings.page.whichNotes')}
-                valor={seen}
-                muda={setSeen}
-                opcoes={[
+                label={t('meetings.page.whichNotes')}
+                value={seen}
+                onChange={setSeen}
+                options={[
                   { valor: 'ia', texto: t('meetings.page.aiNotes') },
                   { valor: 'minhas', texto: t('meetings.page.myNotes') },
                 ]}
@@ -526,13 +526,13 @@ export function MeetingPage({ id }: { id: string }) {
               {seen === 'ia' && r.estado !== 'summarizing' && editing === null && (
                 <>
                   <Menu
-                    rotulo={t('meetings.page.template')}
-                    gatilho={
+                    label={t('meetings.page.template')}
+                    trigger={
                       <span className="modelo-gatilho">
-                        {model?.nome} <Icon nome="baixo" tamanho={12} />
+                        {model?.nome} <Icon name="baixo" size={12} />
                       </span>
                     }
-                    itens={MEETING_MODELS.map((m) => ({
+                    items={MEETING_MODELS.map((m) => ({
                       rotulo: m.id === r.modelo ? `${m.nome} ✓` : m.nome,
                       faz: () => void redo(m.id),
                     }))}
@@ -553,7 +553,7 @@ export function MeetingPage({ id }: { id: string }) {
               )}
             </div>
             {seen === 'minhas' ? (
-              <Notes ws={ws} r={r} gravando={false} />
+              <Notes ws={ws} r={r} recording={false} />
             ) : r.estado === 'summarizing' ? (
               <div className="escrevendo" role="status">
                 <span className="girando pequeno" aria-hidden="true" />
@@ -598,29 +598,29 @@ export function MeetingPage({ id }: { id: string }) {
                 {r.resumo && (
                   <AiNotes
                     r={r}
-                    trechos={snippets}
-                    nome={nome}
-                    abreFonte={(snippet) => {
+                    snippets={snippets}
+                    name={nome}
+                    onOpenSource={(snippet) => {
                       setTranscript(true)
                       setFocus(snippet.id)
                     }}
-                    acao={(text, part) => {
+                    onAction={(text, part) => {
                       const a = actions.find((x) => text.includes(x.texto))
                       return a ? (
                         <LineAction
                           ws={ws}
                           a={a}
-                          parte={part}
-                          aoMudar={(n) => setActions((l) => l.map((x) => (x.id === n.id ? n : x)))}
+                          part={part}
+                          onChange={(n) => setActions((l) => l.map((x) => (x.id === n.id ? n : x)))}
                         />
                       ) : null
                     }}
                   />
                 )}
                 <NoteVersions
-                  resumos={summaries}
+                  summaries={summaries}
                   r={r}
-                  aoUsar={(v) =>
+                  onUse={(v) =>
                     api
                       .mudaReuniao(ws, r.id, { resumo: v.texto })
                       .then(setR, (e) => noticesNotify((e as Error).message, { erro: true }))
@@ -629,7 +629,7 @@ export function MeetingPage({ id }: { id: string }) {
                 <ChangeNotes
                   ws={ws}
                   r={r}
-                  aoAplicar={(text) =>
+                  onApply={(text) =>
                     api.mudaReuniao(ws, r.id, { resumo: text }).then(
                       (n) => {
                         setR(n)
@@ -647,17 +647,17 @@ export function MeetingPage({ id }: { id: string }) {
         {here ? (
           <RecordingPill
             g={here}
-            transcricao={transcript}
-            alternaTranscricao={() => setTranscript((v) => !v)}
+            transcript={transcript}
+            onToggleTranscript={() => setTranscript((v) => !v)}
           />
         ) : (
           !gravando && (
             <QuestionBar
               ws={ws}
-              reuniaoId={r.id}
+              meetingId={r.id}
               placeholder={t('meetings.page.ask.placeholder')}
-              sugestoes={[t('meetings.page.ask.s1'), t('meetings.page.ask.s2'), t('meetings.page.ask.s3')]}
-              antes={
+              suggestions={[t('meetings.page.ask.s1'), t('meetings.page.ask.s2'), t('meetings.page.ask.s3')]}
+              before={
                 <button
                   type="button"
                   className={`pilula-som ${transcript ? 'sel' : ''}`}
@@ -666,7 +666,7 @@ export function MeetingPage({ id }: { id: string }) {
                   title={t('meetings.transcript.title')}
                   onClick={() => setTranscript((v) => !v)}
                 >
-                  <Waves nivel={0.5} />
+                  <Waves level={0.5} />
                 </button>
               }
             />
@@ -675,11 +675,11 @@ export function MeetingPage({ id }: { id: string }) {
       </div>
       {transcript && (
         <TranscriptPanel
-          trechos={snippets}
-          nome={nome}
-          aoVivo={gravando}
-          foco={focus}
-          fecha={() => {
+          snippets={snippets}
+          name={nome}
+          live={gravando}
+          focus={focus}
+          onClose={() => {
             setTranscript(false)
             setFocus(null)
           }}
@@ -689,8 +689,8 @@ export function MeetingPage({ id }: { id: string }) {
         <FixName
           ws={ws}
           r={r}
-          fecha={() => setFixing(false)}
-          aoCorrigir={(d) => {
+          onClose={() => setFixing(false)}
+          onFix={(d) => {
             setR(d.reuniao)
             setSnippets(d.trechos)
           }}
@@ -698,11 +698,11 @@ export function MeetingPage({ id }: { id: string }) {
       )}
       {deleting && (
         <Confirm
-          titulo={t('meetings.page.deleteConfirm.title')}
-          texto={t('meetings.page.deleteConfirm.text')}
-          acao={t('meetings.page.deleteConfirm.action')}
-          fecha={() => setDeleting(false)}
-          confirma={async () => {
+          title={t('meetings.page.deleteConfirm.title')}
+          text={t('meetings.page.deleteConfirm.text')}
+          action={t('meetings.page.deleteConfirm.action')}
+          onClose={() => setDeleting(false)}
+          onConfirm={async () => {
             await api.apagaReuniao(ws, r.id)
             go(`/w/${ws}/meetings`)
           }}

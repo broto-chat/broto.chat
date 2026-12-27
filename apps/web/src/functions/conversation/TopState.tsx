@@ -5,23 +5,23 @@ import { useT } from '../../common/i18n'
 import { requestsByAgent } from '../../common/requests'
 import { duration } from '../../primitives/base'
 
-export function StateBody({ agente, tom }: { agente: Agent; tom: Tom }) {
+export function StateBody({ agent, tom }: { agent: Agent; tom: Tom }) {
   const { t } = useT()
   if (tom === 'atencao') return <span className="conversa-topo-estado pede">{t('chat.header.waiting')}</span>
   if (tom === 'ao-vivo')
     return (
       <span className="conversa-topo-estado vivo">
-        {t('agent.profile.workingFor', { time: duration(agente.estadoDesde) })}
+        {t('agent.profile.workingFor', { time: duration(agent.estadoDesde) })}
       </span>
     )
   return null
 }
 
-export function TopState({ agente }: { agente: Agent }) {
+export function TopState({ agent }: { agent: Agent }) {
   const { t } = useT()
   const items = useAppState((e) => e.caixa?.itens)
   const approvals = useAppState((e) => e.painel?.aprovacoes)
-  const request = requestsByAgent(items, approvals ?? []).get(agente.id)
-  if (agente.pausado) return <span className="conversa-topo-funcao">{t('chat.header.paused')}</span>
-  return <StateBody agente={agente} tom={agentSituation(agente, request).tom} />
+  const request = requestsByAgent(items, approvals ?? []).get(agent.id)
+  if (agent.pausado) return <span className="conversa-topo-funcao">{t('chat.header.paused')}</span>
+  return <StateBody agent={agent} tom={agentSituation(agent, request).tom} />
 }

@@ -16,9 +16,9 @@ const window = (o: Partial<AiAccountWindowUsage> = {}): AiAccountWindowUsage => 
 const render = (window5h: AiAccountWindowUsage, week: AiAccountWindowUsage, withKey = false) =>
   renderToString(
     <AccountUsage
-      conta="Work"
-      comChave={withKey}
-      uso={{ contaId: 'c', janela5h: window5h, semana: week, agentes: [] }}
+      account="Work"
+      withKey={withKey}
+      usage={{ contaId: 'c', janela5h: window5h, semana: week, agentes: [] }}
     />,
   )
 

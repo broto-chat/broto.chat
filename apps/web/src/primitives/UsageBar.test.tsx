@@ -17,7 +17,7 @@ describe('nivelDoUso', () => {
 
 describe('BarraUso', () => {
   test('is a progressbar with values and state text', () => {
-    const h = renderToString(<UsageBar rotulo="Daily runs" usado={9} teto={10} />)
+    const h = renderToString(<UsageBar label="Daily runs" used={9} ceiling={10} />)
     expect(h).toContain('role="progressbar"')
     expect(h).toContain('aria-valuenow="90"')
     expect(h).toContain('aria-valuemax="100"')
@@ -27,13 +27,13 @@ describe('BarraUso', () => {
   })
 
   test('at the cap says it in text, not only in color', () => {
-    const h = renderToString(<UsageBar rotulo="Monthly spend" usado={30} teto={20} />)
+    const h = renderToString(<UsageBar label="Monthly spend" used={30} ceiling={20} />)
     expect(h).toContain('Stopped at the cap')
     expect(h).toContain('aria-valuenow="100"')
   })
 
   test('cap 0 is a full bar and keeps the "of 0"', () => {
-    const h = renderToString(<UsageBar rotulo="Monthly spend" usado={0} teto={0} />)
+    const h = renderToString(<UsageBar label="Monthly spend" used={0} ceiling={0} />)
     expect(h).toContain('0 of 0')
     expect(h).toContain('Stopped at the cap')
     expect(h).toContain('aria-valuenow="100"')
@@ -41,22 +41,22 @@ describe('BarraUso', () => {
   })
 
   test('without a cap it draws no track', () => {
-    const h = renderToString(<UsageBar rotulo="Monthly spend" usado={3} teto={null} />)
+    const h = renderToString(<UsageBar label="Monthly spend" used={3} ceiling={null} />)
     expect(h).not.toContain('progressbar')
     expect(h).toContain('No cap')
   })
 
   test('error is an alert with try again, without pulling focus', () => {
-    const h = renderToString(<UsageBar rotulo="Monthly spend" erro aoTentar={() => {}} />)
+    const h = renderToString(<UsageBar label="Monthly spend" error onTry={() => {}} />)
     expect(h).toContain('role="alert"')
     expect(h).toContain('Try again')
     expect(h).not.toContain('falha-titulo')
   })
 
   test('empty, loading and error', () => {
-    expect(renderToString(<UsageBar rotulo="Monthly spend" />)).toContain('Nothing used yet')
-    expect(renderToString(<UsageBar rotulo="Monthly spend" carregando />)).toContain('aria-busy="true"')
-    expect(renderToString(<UsageBar rotulo="Monthly spend" erro aoTentar={() => {}} />)).toContain(
+    expect(renderToString(<UsageBar label="Monthly spend" />)).toContain('Nothing used yet')
+    expect(renderToString(<UsageBar label="Monthly spend" loading />)).toContain('aria-busy="true"')
+    expect(renderToString(<UsageBar label="Monthly spend" error onTry={() => {}} />)).toContain(
       'role="alert"',
     )
   })

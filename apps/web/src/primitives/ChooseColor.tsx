@@ -2,7 +2,7 @@ import { translate } from '@broto/types'
 import { DepartmentMark } from './People'
 
 const COLORS = ['violet', 'bleu', 'turquoise', 'vert', 'ouro', 'ambre', 'orange', 'rose']
-export function ChooseColor({ cor, muda }: { cor: string; muda: (c: string) => void }) {
+export function ChooseColor({ color, onChange }: { color: string; onChange: (c: string) => void }) {
   return (
     <div className="escolhe-cor" role="radiogroup" aria-label={translate('ui.color.label')}>
       {COLORS.map((c) => (
@@ -11,12 +11,12 @@ export function ChooseColor({ cor, muda }: { cor: string; muda: (c: string) => v
           key={c}
           type="button"
           role="radio"
-          aria-checked={cor === c}
+          aria-checked={color === c}
           aria-label={translate(`ui.color.${c}`)}
-          className={`bolinha-cor ${cor === c ? 'sel' : ''}`}
-          onClick={() => muda(c)}
+          className={`bolinha-cor ${color === c ? 'sel' : ''}`}
+          onClick={() => onChange(c)}
         >
-          <DepartmentMark setor={{ cor: c }} tamanho={18} />
+          <DepartmentMark department={{ cor: c }} size={18} />
         </button>
       ))}
     </div>

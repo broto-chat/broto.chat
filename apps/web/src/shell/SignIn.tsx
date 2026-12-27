@@ -16,19 +16,13 @@ import { SignInOnThisComputer } from './SignInOnThisComputer'
 import { SwitchServer } from './SwitchServer'
 import { signInNotice } from './signInNotice'
 
-export function SignIn({
-  primeiroAcesso,
-  convite,
-}: {
-  primeiroAcesso: boolean
-  convite?: OpenInvite | undefined
-}) {
+export function SignIn({ firstAccess, invite }: { firstAccess: boolean; invite?: OpenInvite | undefined }) {
   const { t } = useT()
   const [mode, setMode] = useState<'entrar' | 'cadastro' | 'esqueci'>(
-    primeiroAcesso || convite ? 'cadastro' : 'entrar',
+    firstAccess || invite ? 'cadastro' : 'entrar',
   )
   const [nome, setName] = useState('')
-  const [email, setEmail] = useState(convite?.email ?? '')
+  const [email, setEmail] = useState(invite?.email ?? '')
   const [code, setCode] = useState('')
   const [requestCode, setRequestCode] = useState(false)
   const [password, setPassword] = useState('')
@@ -88,14 +82,14 @@ export function SignIn({
               nome,
               email,
               senha: password,
-              ...(convite ? { convite: convite.token } : workspace.trim() ? { workspace } : {}),
+              ...(invite ? { convite: invite.token } : workspace.trim() ? { workspace } : {}),
             })
-      if (convite && mode === 'entrar') {
-        const r = await api.aceitaConvite(convite.token).catch(() => null)
+      if (invite && mode === 'entrar') {
+        const r = await api.aceitaConvite(invite.token).catch(() => null)
         if (r) account = { ...account, workspaces: r.workspaces }
       }
-      if (convite) {
-        const fresh = account.workspaces?.find((w) => w.nome === convite.workspace)
+      if (invite) {
+        const fresh = account.workspaces?.find((w) => w.nome === invite.workspace)
         if (fresh) go(`/w/${fresh.id}`, true)
       }
       react('entrar', 'respondeu')
@@ -115,13 +109,13 @@ export function SignIn({
     }
   }
 
-  if (mode === 'esqueci') return <ForgotPassword emailInicial={email} voltar={() => setMode('entrar')} />
+  if (mode === 'esqueci') return <ForgotPassword initialEmail={email} onBack={() => setMode('entrar')} />
 
-  const title = convite
-    ? t('shell.signIn.joinTeam', { team: convite.workspace })
+  const title = invite
+    ? t('shell.signIn.joinTeam', { team: invite.workspace })
     : mode === 'entrar'
       ? t('shell.signIn.title')
-      : primeiroAcesso
+      : firstAccess
         ? t('shell.signIn.start')
         : t('shell.signIn.createAccount')
   const expression = focus === 'senha' ? 'timide' : focus ? 'attentif' : 'heureux'
@@ -129,31 +123,29 @@ export function SignIn({
 
   return (
     <InputCard
-      simples
-      passo={mode}
-      cabecalho={
-        <TrioInput grande expressao={expression} olhar={look} ocupado={busy} seguir={!focus && !reduced} />
-      }
-      fora={
+      simple
+      step={mode}
+      header={<TrioInput large expression={expression} look={look} busy={busy} follow={!focus && !reduced} />}
+      outside={
         <>
           <ServerPanel />
-          {!convite && <SwitchServer />}
+          {!invite && <SwitchServer />}
         </>
       }
     >
       <form className="entrada-form" onSubmit={send}>
-        {convite && <p className="entrada-sobretitulo">{t('shell.signIn.invite')}</p>}
+        {invite && <p className="entrada-sobretitulo">{t('shell.signIn.invite')}</p>}
         <h1>{title}</h1>
-        {convite ? (
+        {invite ? (
           <p className="entrada-suave">
-            {t('shell.signIn.invited', { team: convite.workspace })}{' '}
+            {t('shell.signIn.invited', { team: invite.workspace })}{' '}
             {mode === 'cadastro' ? t('shell.signIn.inviteCreate') : t('shell.signIn.inviteAccept')}
           </p>
         ) : mode === 'entrar' ? (
           <p className="entrada-suave">{t('shell.signIn.subtitle')}</p>
         ) : null}
         {mode === 'cadastro' && (
-          <Field rotulo={t('shell.signIn.yourName')}>
+          <Field label={t('shell.signIn.yourName')}>
             <input
               value={nome}
               onChange={(e) => setName(e.target.value)}
@@ -163,7 +155,7 @@ export function SignIn({
             />
           </Field>
         )}
-        <Field rotulo={t('shell.signIn.email')}>
+        <Field label={t('shell.signIn.email')}>
           <input
             type="email"
             placeholder={t('shell.signIn.emailPlaceholder')}
@@ -204,14 +196,14 @@ export function SignIn({
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((v) => !v)}
               >
-                <Icon nome="olho" tamanho={17} />
+                <Icon name="olho" size={17} />
               </button>
             </span>
             {mode === 'cadastro' && <span className="campo-dica">{t('shell.signIn.passwordHint')}</span>}
           </div>
         )}
         {requestCode && mode === 'entrar' && (
-          <Field rotulo={t('shell.signIn.code')} dica={t('shell.signIn.codeHint')}>
+          <Field label={t('shell.signIn.code')} hint={t('shell.signIn.codeHint')}>
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -224,8 +216,8 @@ export function SignIn({
             />
           </Field>
         )}
-        {mode === 'cadastro' && !convite && (
-          <Field rotulo={t('shell.signIn.teamName')} dica={t('shell.signIn.teamNameHint')}>
+        {mode === 'cadastro' && !invite && (
+          <Field label={t('shell.signIn.teamName')} hint={t('shell.signIn.teamNameHint')}>
             <input
               value={workspace}
               onChange={(e) => setWorkspace(e.target.value)}
@@ -258,9 +250,9 @@ export function SignIn({
         {mode === 'entrar' && sso.length > 0 && (
           <p className="entrada-dica-sso">{t('shell.signIn.ssoHint')}</p>
         )}
-        {mode === 'entrar' && !convite && (
+        {mode === 'entrar' && !invite && (
           <SignInOnThisComputer
-            aoEntrar={(account) => {
+            onSignIn={(account) => {
               react('entrar', 'respondeu')
               change(() => ({ conta: account }))
             }}

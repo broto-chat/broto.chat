@@ -16,27 +16,27 @@ export const clear = (s: string) =>
     .trim()
 export const tokens = (n: number) => t('library.brain.tokens', { n: fmt.format(n) })
 
-export function Point({ cor }: { cor: string }) {
-  return <span className="cerebro-ponto" style={{ background: agentColor[cor] ?? agentColor.ouro }} />
+export function Point({ color }: { color: string }) {
+  return <span className="cerebro-ponto" style={{ background: agentColor[color] ?? agentColor.ouro }} />
 }
 
-export function CommonReturn({ abre }: { abre: (p: null) => void }) {
+export function CommonReturn({ onOpen }: { onOpen: (p: null) => void }) {
   const { t } = useT()
   return (
-    <button type="button" className="link-botao so-celular" onClick={() => abre(null)}>
-      <Icon nome="esquerda" tamanho={14} /> {t('library.tab.brain')}
+    <button type="button" className="link-botao so-celular" onClick={() => onOpen(null)}>
+      <Icon name="esquerda" size={14} /> {t('library.tab.brain')}
     </button>
   )
 }
 
-export function ChipType({ tipo }: { tipo: NoteType }) {
+export function ChipType({ type }: { type: NoteType }) {
   return (
     <span
       className="cerebro-chip"
-      style={{ '--cor': agentColor[tipo.cor] ?? agentColor.ouro } as React.CSSProperties}
+      style={{ '--cor': agentColor[type.cor] ?? agentColor.ouro } as React.CSSProperties}
     >
-      <Icon nome={tipo.icone} tamanho={12} />
-      {tipo.nome}
+      <Icon name={type.icone} size={12} />
+      {type.nome}
     </span>
   )
 }
@@ -49,10 +49,10 @@ export const WRITING: Record<NoteType['escrita'], Key> = {
 
 export type CommonAuthor = (type: string, who: string | null) => { nome: string } | undefined
 
-export function Notice({ icone, papel, children }: { icone: string; papel: string; children: ReactNode }) {
+export function Notice({ icon, kind, children }: { icon: string; kind: string; children: ReactNode }) {
   return (
-    <div className={`cerebro-aviso papel-${papel}`}>
-      <Icon nome={icone} tamanho={15} />
+    <div className={`cerebro-aviso papel-${kind}`}>
+      <Icon name={icon} size={15} />
       {children}
     </div>
   )

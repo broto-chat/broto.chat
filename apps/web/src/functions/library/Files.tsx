@@ -62,9 +62,7 @@ export function Files() {
   )
   if (list === null) return null
   if (list.length === 0)
-    return (
-      <Empty titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="idle" />
-    )
+    return <Empty title={t('library.files.empty.title')} text={t('library.files.empty.text')} state="idle" />
   const pin = async (e: Delivery) => {
     const fresh = await api.fixaEntrega(ws, e.id, !e.fixada)
     setList((l) =>
@@ -92,7 +90,7 @@ export function Files() {
           <span className="arquivo-textos">
             <span>{e.titulo}</span>
             <small>
-              {a && <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />}
+              {a && <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} />}
               {a ? `${a.nome} · ` : ''}
               {when(e.criadoEm)}
             </small>
@@ -110,7 +108,7 @@ export function Files() {
           title={e.fixada ? t('library.files.unpinTitle') : t('library.files.pinTitle')}
           onClick={() => pin(e)}
         >
-          <Icon nome="fixar" tamanho={15} />
+          <Icon name="fixar" size={15} />
         </button>
         <a
           className="secoes-icone arquivo-baixa"
@@ -119,7 +117,7 @@ export function Files() {
           aria-label={t('library.files.download', { title: e.titulo })}
           title={t('library.files.downloadTitle')}
         >
-          <Icon nome="download" tamanho={15} />
+          <Icon name="download" size={15} />
         </a>
       </li>
     )
@@ -128,7 +126,7 @@ export function Files() {
     <div className={`arquivos ${chosen ? 'com-previa' : ''}`}>
       <PageActions>
         <label className="biblioteca-busca">
-          <Icon nome="busca" tamanho={14} />
+          <Icon name="busca" size={14} />
           <input
             type="search"
             value={search}
@@ -158,10 +156,10 @@ export function Files() {
             })}
           </fieldset>
           <Choice
-            rotulo={t('library.files.filterAgent')}
-            valor={agent}
-            opcoes={agentOptions(agents, [{ valor: '', rotulo: t('library.files.allAgents') }])}
-            muda={setAgent}
+            label={t('library.files.filterAgent')}
+            value={agent}
+            options={agentOptions(agents, [{ valor: '', rotulo: t('library.files.allAgents') }])}
+            onChange={setAgent}
           />
         </div>
         {pinned.length > 0 && (
@@ -178,7 +176,7 @@ export function Files() {
         )}
         {filtered.length === 0 && <p className="arquivos-nada">{t('library.files.noMatch')}</p>}
       </section>
-      {chosen && <FilePreview key={chosen.id} entrega={chosen} fecha={() => setOpen(null)} />}
+      {chosen && <FilePreview key={chosen.id} delivery={chosen} onClose={() => setOpen(null)} />}
     </div>
   )
 }

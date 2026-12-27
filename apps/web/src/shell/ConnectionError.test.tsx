@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { ConnectionErrorView } from './ConnectionError'
 
 describe('connection error', () => {
-  const h = renderToStaticMarkup(<ConnectionErrorView aoTentar={() => {}} />)
+  const h = renderToStaticMarkup(<ConnectionErrorView onTry={() => {}} />)
   test('title, hint and retry button', () => {
     expect(h).toContain('reach the server.')
     expect(h).toContain('Check that it is running.')
     expect(h).toContain('Try again')
   })
   test('while retrying, the button says so and is disabled', () => {
-    const busy = renderToStaticMarkup(<ConnectionErrorView aoTentar={() => {}} tentando />)
+    const busy = renderToStaticMarkup(<ConnectionErrorView onTry={() => {}} tentando />)
     expect(busy).toContain('Trying…')
     expect(busy).toContain('disabled=""')
     expect(h).not.toContain('disabled')

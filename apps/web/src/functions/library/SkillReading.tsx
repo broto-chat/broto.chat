@@ -57,8 +57,8 @@ export function SkillReading({
           {arquivos.map((a) => (
             <FileEntry
               key={a.caminho}
-              arquivo={a}
-              linhas={linhas.filter((l) => l.caminho === a.caminho)}
+              file={a}
+              lines={linhas.filter((l) => l.caminho === a.caminho)}
               open={isOpen(a.caminho)}
               toggle={() => setToggled((x) => ({ ...x, [a.caminho]: !isOpen(a.caminho) }))}
             />
@@ -77,7 +77,7 @@ function SkillRequestList({ pede, linhas, goTo }: SkillRequests & { goTo: (to: J
       {pede.map((signal) => {
         const where = linhas.find((l) => l.sinal === signal)
         const label = (
-          <Label key={signal} papel={SIGNALS[signal].papel} icone={SIGNALS[signal].icone}>
+          <Label key={signal} kind={SIGNALS[signal].papel} icon={SIGNALS[signal].icone}>
             {t(`library.asks.${signal}`)}
             {where && ` · ${where.caminho}:${where.linha}`}
           </Label>
@@ -94,28 +94,28 @@ function SkillRequestList({ pede, linhas, goTo }: SkillRequests & { goTo: (to: J
 }
 
 function FileEntry({
-  arquivo,
-  linhas,
+  file,
+  lines,
   open,
   toggle,
 }: {
-  arquivo: SkillAttachment
-  linhas: SkillSignalLine[]
+  file: SkillAttachment
+  lines: SkillSignalLine[]
   open: boolean
   toggle: () => void
 }) {
   const { t } = useT()
   const requests = new Map<number, SkillSignal[]>()
-  for (const l of linhas)
+  for (const l of lines)
     for (let n = l.linha; n <= l.ate; n++) requests.set(n, [...(requests.get(n) ?? []), l.sinal])
   return (
-    <section data-file={arquivo.caminho}>
+    <section data-file={file.caminho}>
       <h4>
         <button type="button" aria-expanded={open} onClick={toggle}>
-          <Icon nome={open ? 'baixo' : 'direita'} tamanho={14} />
-          <span>{arquivo.caminho}</span>
-          {[...new Set(linhas.map((l) => l.sinal))].map((s) => (
-            <Label key={s} papel={SIGNALS[s].papel} icone={SIGNALS[s].icone}>
+          <Icon name={open ? 'baixo' : 'direita'} size={14} />
+          <span>{file.caminho}</span>
+          {[...new Set(lines.map((l) => l.sinal))].map((s) => (
+            <Label key={s} kind={SIGNALS[s].papel} icon={SIGNALS[s].icone}>
               {t(`library.asks.${s}`)}
             </Label>
           ))}
@@ -123,7 +123,7 @@ function FileEntry({
       </h4>
       {open && (
         <pre>
-          {arquivo.conteudo.split('\n').map((text, i) => {
+          {file.conteudo.split('\n').map((text, i) => {
             const signals = requests.get(i + 1)
             if (!signals) return <span key={i}>{`${text}\n`}</span>
             return (
@@ -140,7 +140,7 @@ function FileEntry({
   )
 }
 
-export function SkillOriginLink({ origem }: { origem: SkillOrigin }) {
+export function SkillOriginLink({ origin: origem }: { origin: SkillOrigin }) {
   const { t } = useT()
   return (
     <a
@@ -150,7 +150,7 @@ export function SkillOriginLink({ origem }: { origem: SkillOrigin }) {
       rel="noreferrer"
       title={t('library.skills.originTitle')}
     >
-      <Label papel="agendado" icone="link">
+      <Label kind="agendado" icon="link">
         {t('library.skills.outside')}
       </Label>
       <span>{origem.repositorio}</span>

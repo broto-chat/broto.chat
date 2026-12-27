@@ -9,24 +9,24 @@ import { ChipType, type CommonAuthor, CommonReturn, type Seen } from './common'
 import { Difference } from './Editor'
 
 export function Review({
-  notas,
-  saude,
-  regras,
-  autor,
-  abre,
-  edita,
+  notes,
+  health,
+  rules,
+  author,
+  onOpen,
+  onEdit,
 }: {
-  notas: WikiPage[]
-  saude: BrainHealth
-  regras: BrainRules
-  autor: CommonAuthor
-  abre: (p: WikiPage | Seen | null) => void
-  edita: (p: WikiPage) => void
+  notes: WikiPage[]
+  health: BrainHealth
+  rules: BrainRules
+  author: CommonAuthor
+  onOpen: (p: WikiPage | Seen | null) => void
+  onEdit: (p: WikiPage) => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [error, setError] = useState('')
-  const items = notas.filter((n) => saude.sugeridas.includes(n.id) || saude.propostas.includes(n.id))
+  const items = notes.filter((n) => health.sugeridas.includes(n.id) || health.propostas.includes(n.id))
   const age = async (f: () => Promise<unknown>) => {
     setError('')
     try {
@@ -37,7 +37,7 @@ export function Review({
   }
   return (
     <div className="cerebro-vista">
-      <CommonReturn abre={abre} />
+      <CommonReturn onOpen={onOpen} />
       <h2>{t('library.brain.toReview')}</h2>
       <p className="discreto">{t('library.review.hint')}</p>
       {error && (
@@ -47,22 +47,22 @@ export function Review({
       )}
       {items.length === 0 ? (
         <div className="cerebro-vazio">
-          <Broto cor="vert" expressao="content" tamanho={64} />
+          <Broto color="vert" expression="content" size={64} />
           <p className="discreto">{t('library.review.nothing')}</p>
         </div>
       ) : (
         <ul className="cerebro-cartoes">
           {items.map((n) => {
-            const tp = typeOf(regras, n.tipo)
+            const tp = typeOf(rules, n.tipo)
             const suggested = n.estado === 'suggested'
             const who = suggested
-              ? autor(n.autorTipo, n.autorId)
-              : autor('agent', n.proposta?.agenteId ?? null)
+              ? author(n.autorTipo, n.autorId)
+              : author('agent', n.proposta?.agenteId ?? null)
             return (
               <li key={n.id} className="cerebro-cartao">
                 <div className="linha">
-                  <ChipType tipo={tp} />
-                  <Label papel={suggested ? 'ia' : 'atencao'}>
+                  <ChipType type={tp} />
+                  <Label kind={suggested ? 'ia' : 'atencao'}>
                     {suggested ? t('library.review.newNote') : t('library.brain.change')}
                   </Label>
                   <span className="espaco" />
@@ -71,14 +71,14 @@ export function Review({
                     {when(suggested ? n.criadoEm : (n.proposta?.em ?? n.criadoEm))}
                   </span>
                 </div>
-                <button type="button" className="cerebro-cartao-titulo" onClick={() => abre(n)}>
+                <button type="button" className="cerebro-cartao-titulo" onClick={() => onOpen(n)}>
                   {suggested ? n.titulo : (n.proposta?.titulo ?? n.titulo)}
                 </button>
                 <p className="discreto">{suggested ? n.resumo : n.proposta?.motivo || n.proposta?.resumo}</p>
                 {!suggested && n.proposta && (
                   <Difference
-                    antes={`${n.resumo}\n\n${n.corpo}`}
-                    depois={`${n.proposta.resumo}\n\n${n.proposta.corpo}`}
+                    before={`${n.resumo}\n\n${n.corpo}`}
+                    after={`${n.proposta.resumo}\n\n${n.proposta.corpo}`}
                   />
                 )}
                 <div className="linha">
@@ -90,7 +90,7 @@ export function Review({
                     {t('library.review.accept')}
                   </Button>
                   {suggested && (
-                    <Button pequeno tipo="secundario" icone="lapis" onClick={() => edita(n)}>
+                    <Button pequeno tipo="secundario" icone="lapis" onClick={() => onEdit(n)}>
                       {t('library.review.editFirst')}
                     </Button>
                   )}

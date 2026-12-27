@@ -63,13 +63,13 @@ export function HistorySection() {
   }
   return (
     <>
-      <SettingsTop titulo={t('settings.history.title')} texto={t('settings.history.hint')}>
+      <SettingsTop title={t('settings.history.title')} text={t('settings.history.hint')}>
         <Choice
-          rotulo={t('settings.history.filter')}
-          tamanho="p"
-          valor={filter}
-          muda={setFilter}
-          opcoes={[
+          label={t('settings.history.filter')}
+          size="p"
+          value={filter}
+          onChange={setFilter}
+          options={[
             { valor: '', rotulo: t('settings.history.filter.all') },
             { valor: ws, rotulo: t('settings.history.filter.workspace') },
             ...panel.agentes.map((a) => ({ valor: a.id, rotulo: a.nome })),
@@ -85,14 +85,14 @@ export function HistorySection() {
           ]}
         />
       </SettingsTop>
-      <HistoryTabs atual="history" />
+      <HistoryTabs current="history" />
       <Loaded work={changes} level="h2" loading={<p className="discreto">{t('settings.history.loading')}</p>}>
         {(list) =>
           list.length === 0 ? (
             <Empty
-              titulo={t('settings.history.empty.title')}
-              texto={t('settings.history.empty.hint')}
-              estado="idle"
+              title={t('settings.history.empty.title')}
+              text={t('settings.history.empty.hint')}
+              state="idle"
             />
           ) : (
             byDay(list).map((group) => (
@@ -118,10 +118,10 @@ export function HistorySection() {
                           <span className="historico-autor" title={agentEntry?.nome ?? p?.nome ?? ''}>
                             {agentEntry ? (
                               <Broto
-                                cor={agentEntry.cor}
-                                agenteId={agentEntry.id}
-                                expressao={agentEntry.expressao}
-                                tamanho={22}
+                                color={agentEntry.cor}
+                                agentId={agentEntry.id}
+                                expression={agentEntry.expressao}
+                                size={22}
                               />
                             ) : (
                               <span className="avatar-pessoa pequeno">{initial(p?.nome ?? '?')}</span>
@@ -136,7 +136,7 @@ export function HistorySection() {
                             <span>
                               <strong>{agentEntry?.nome ?? p?.nome ?? t('settings.history.someone')}</strong>{' '}
                               {changeSummary(m).replace(/^./, (x) => x.toLowerCase())}
-                              {m.desfeitaEm && <Label papel="neutro">{t('settings.history.undone')}</Label>}
+                              {m.desfeitaEm && <Label kind="neutro">{t('settings.history.undone')}</Label>}
                             </span>
                             <span className="discreto pequeno">
                               {hour(m.criadoEm)}
@@ -163,12 +163,11 @@ export function HistorySection() {
                                 <dt>{FIELD_NAME[k] ?? k}</dt>
                                 {m.antes && (
                                   <dd className="antes">
-                                    <Icon nome="menos" tamanho={11} />{' '}
-                                    <code>{readableValue(m.antes[k])}</code>
+                                    <Icon name="menos" size={11} /> <code>{readableValue(m.antes[k])}</code>
                                   </dd>
                                 )}
                                 <dd className="depois">
-                                  <Icon nome="mais" tamanho={11} /> <code>{readableValue(m.depois[k])}</code>
+                                  <Icon name="mais" size={11} /> <code>{readableValue(m.depois[k])}</code>
                                 </dd>
                               </div>
                             ))}

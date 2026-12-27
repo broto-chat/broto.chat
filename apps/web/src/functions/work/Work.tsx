@@ -14,20 +14,20 @@ const TABS: [string, Key][] = [
   ['organization', 'work.tab.organization'],
 ]
 
-export function Work({ aba }: { aba: string }) {
+export function Work({ tab }: { tab: string }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   return (
     <SectionPage
-      titulo={t('work.title')}
-      atual={aba}
-      ir={(k) => go(`/w/${ws}/work/${k}`)}
-      abas={TABS.map(([k, r]) => ({ chave: k, rotulo: t(r) }))}
+      title={t('work.title')}
+      current={tab}
+      onGo={(k) => go(`/w/${ws}/work/${k}`)}
+      tabs={TABS.map(([k, r]) => ({ chave: k, rotulo: t(r) }))}
     >
-      {aba === 'tasks' && <Tasks />}
-      {aba === 'routines' && <Routines />}
-      {aba === 'operation' && <Operation />}
-      {aba === 'organization' && <Organization />}
+      {tab === 'tasks' && <Tasks />}
+      {tab === 'routines' && <Routines />}
+      {tab === 'operation' && <Operation />}
+      {tab === 'organization' && <Organization />}
     </SectionPage>
   )
 }

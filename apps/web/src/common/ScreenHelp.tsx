@@ -11,12 +11,12 @@ import { approve } from './team'
 
 const update = () => reload().catch(() => {})
 
-export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
+export function FormScreenHelp({ approval }: { approval: Approval }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
-  const agent = panel?.agentes.find((a) => a.id === aprovacao.agenteId)
+  const agent = panel?.agentes.find((a) => a.id === approval.agenteId)
   const [openItem, setOpenItem] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -25,13 +25,13 @@ export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
   const machineId = agentMachine(agent, panel.workspace)
   const m = panel.maquinas.find((x) => x.id === machineId)
   const canAssume = panel.permissoes.includes('maquinas.gerenciar') || approve(panel, eu, agent)
-  const detail = String(aprovacao.argumentos.detalhe ?? '').trim()
+  const detail = String(approval.argumentos.detalhe ?? '').trim()
 
   const ready = async () => {
     setBusy(true)
     setError('')
     try {
-      await api.responde(ws, aprovacao.id, note.trim() || t('common.helpScreen.done'), aprovacao.versao)
+      await api.responde(ws, approval.id, note.trim() || t('common.helpScreen.done'), approval.versao)
       setOpenItem(false)
     } catch (e) {
       setError(decisionError(e, update, (e as Error).message))
@@ -43,7 +43,7 @@ export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
     setBusy(true)
     setError('')
     try {
-      await api.decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
+      await api.decide(ws, approval.id, 'declined', false, undefined, approval.versao)
       setOpenItem(false)
     } catch (e) {
       setError(decisionError(e, update, (e as Error).message))
@@ -87,17 +87,17 @@ export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
           >
             <div className="linha tela-grande-topo">
               <Broto
-                cor={agent.cor}
-                agenteId={agent.id}
-                estado={agent.estado}
-                expressao={agent.expressao}
-                tamanho={24}
+                color={agent.cor}
+                agentId={agent.id}
+                state={agent.estado}
+                expression={agent.expressao}
+                size={24}
               />
               <strong>{t('common.helpScreen.screenOf', { name: agent.nome })}</strong>
               <span className="discreto pequeno">· {t('common.helpScreen.inControl')}</span>
             </div>
-            <p className="ajuda-tela-pedido">{aprovacao.titulo}</p>
-            <LiveScreen maquinaId={m.id} agenteId={agent.id} assumir aoCair={(msg) => setError(msg)} />
+            <p className="ajuda-tela-pedido">{approval.titulo}</p>
+            <LiveScreen machineId={m.id} agentId={agent.id} assume onDrop={(msg) => setError(msg)} />
             <div className="linha ajuda-tela-acoes">
               <input
                 className="campo"

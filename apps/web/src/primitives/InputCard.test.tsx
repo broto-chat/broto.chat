@@ -81,7 +81,7 @@ describe('entry card', () => {
 
   test('shows the trio, the title and the bottom line', () => {
     const h = renderToStaticMarkup(
-      <InputCard cabecalho={<TrioInput />} passo="entrar" fora="Senhas no cofre.">
+      <InputCard header={<TrioInput />} step="entrar" outside="Senhas no cofre.">
         <h1>Entrar no broto.chat</h1>
       </InputCard>,
     )

@@ -8,7 +8,7 @@ import { Icon } from '../primitives/Icon'
 import { Modal } from '../primitives/Modal'
 import { WorkspaceMark } from '../primitives/WorkspaceMark'
 
-export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) {
+export function WorkspaceSelector({ compact = false }: { compact?: boolean }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const account = useAppState((e) => e.conta)
@@ -25,7 +25,7 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
         ? t('shell.workspaces.admin')
         : t('shell.workspaces.member')
   return (
-    <div className={`seletor-workspace ${compacto ? 'compacto' : ''}`}>
+    <div className={`seletor-workspace ${compact ? 'compacto' : ''}`}>
       <button
         type="button"
         className="seletor-workspace-botao"
@@ -37,20 +37,20 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
         <span className="marca-com-pedido">
           <WorkspaceMark
             id={current.id}
-            simbolo={current.ajustes.simbolo}
+            symbol={current.ajustes.simbolo}
             logo={current.ajustes.logo}
-            tamanho={compacto ? 30 : 24}
+            size={compact ? 30 : 24}
           />
           {requestLogo && (
             <span className="marca-pede-logo">
-              <Icon nome="mais" tamanho={10} />
+              <Icon name="mais" size={10} />
             </span>
           )}
         </span>
-        {!compacto && (
+        {!compact && (
           <>
             <span className="seletor-workspace-nome">{current.nome}</span>
-            <Icon nome="baixo" tamanho={14} />
+            <Icon name="baixo" size={14} />
           </>
         )}
       </button>
@@ -78,15 +78,15 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
               >
                 <WorkspaceMark
                   id={w.id}
-                  simbolo={(w.id === current.id ? current : w).ajustes?.simbolo}
+                  symbol={(w.id === current.id ? current : w).ajustes?.simbolo}
                   logo={(w.id === current.id ? current : w).ajustes?.logo}
-                  tamanho={24}
+                  size={24}
                 />
                 <span className="menu-workspace-textos">
                   <span className="menu-workspace-nome">{w.nome}</span>
                   <span className="menu-workspace-cargo">{role(w.cargo)}</span>
                 </span>
-                {w.id === current.id && <Icon nome="ok" tamanho={15} />}
+                {w.id === current.id && <Icon name="ok" size={15} />}
               </button>
             ))}
             <hr />
@@ -99,7 +99,7 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
                   go(`/w/${current.id}/settings/workspace`)
                 }}
               >
-                <Icon nome="mais" tamanho={15} /> {t('shell.workspaces.addLogo')}
+                <Icon name="mais" size={15} /> {t('shell.workspaces.addLogo')}
               </button>
             )}
             <button
@@ -110,7 +110,7 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
                 setNew(true)
               }}
             >
-              <Icon nome="mais" tamanho={15} /> {t('shell.workspaces.new')}
+              <Icon name="mais" size={15} /> {t('shell.workspaces.new')}
             </button>
             <button
               type="button"
@@ -120,17 +120,17 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
                 go(`/w/${current.id}/settings/workspace`)
               }}
             >
-              <Icon nome="ajustes" tamanho={15} /> {t('shell.workspaces.settings')}
+              <Icon name="ajustes" size={15} /> {t('shell.workspaces.settings')}
             </button>
           </div>
         </>
       )}
-      {fresh && <NewWorkspace fecha={() => setNew(false)} />}
+      {fresh && <NewWorkspace onClose={() => setNew(false)} />}
     </div>
   )
 }
 
-export function NewWorkspace({ fecha }: { fecha: () => void }) {
+export function NewWorkspace({ onClose }: { onClose: () => void }) {
   const { t } = useT()
   const [nome, setName] = useState('')
   const [error, setError] = useState('')
@@ -143,7 +143,7 @@ export function NewWorkspace({ fecha }: { fecha: () => void }) {
       const w = await api.criaWorkspace(nome.trim())
       const c = await api.conta()
       change(() => ({ conta: c }))
-      fecha()
+      onClose()
       go(`/w/${w.id}`)
     } catch (x) {
       setError((x as Error).message)
@@ -152,12 +152,12 @@ export function NewWorkspace({ fecha }: { fecha: () => void }) {
   }
   return (
     <Modal
-      titulo={t('shell.workspaces.new')}
-      texto={t('shell.workspaces.newText')}
-      fecha={fecha}
-      rodape={
+      title={t('shell.workspaces.new')}
+      text={t('shell.workspaces.newText')}
+      onClose={onClose}
+      footer={
         <>
-          <Button tipo="fantasma" onClick={fecha}>
+          <Button tipo="fantasma" onClick={onClose}>
             {t('shell.pair.cancel')}
           </Button>
           <Button tipo="principal" disabled={!nome.trim() || busy} onClick={create}>
@@ -173,7 +173,7 @@ export function NewWorkspace({ fecha }: { fecha: () => void }) {
           void create()
         }}
       >
-        <Field rotulo={t('shell.signIn.teamName')} dica={t('shell.workspaces.nameHint')}>
+        <Field label={t('shell.signIn.teamName')} hint={t('shell.workspaces.nameHint')}>
           <input
             value={nome}
             maxLength={80}

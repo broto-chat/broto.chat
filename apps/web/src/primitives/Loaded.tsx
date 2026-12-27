@@ -19,5 +19,5 @@ export function Loaded<T>({
   children: (data: T) => ReactNode
 }) {
   if (work.data !== undefined) return children(work.data)
-  return work.failed ? <Failure nivel={level} aoTentar={work.retry} /> : loading
+  return work.failed ? <Failure level={level} onTry={work.retry} /> : loading
 }

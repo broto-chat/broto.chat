@@ -106,7 +106,7 @@ export default function Menu() {
         ]}
       >
         <View style={styles.topo}>
-          <Broto tamanho={44} interativo />
+          <Broto size={44} interactive />
           <View style={{ flex: 1 }}>
             <TextBlock estilo="titulo2" numberOfLines={1} style={{ letterSpacing: -0.4 }}>
               {time || 'broto'}

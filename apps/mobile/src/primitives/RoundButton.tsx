@@ -7,28 +7,28 @@ import { TOUCH } from './rhythm'
 import { useColors } from './theme'
 
 export function RoundButton({
-  icone,
-  rotulo,
-  aoTocar,
+  icon,
+  label,
+  onTouch,
   ponto,
 }: {
-  icone: ComponentProps<typeof Ionicons>['name']
-  rotulo: string
-  aoTocar: () => void
+  icon: ComponentProps<typeof Ionicons>['name']
+  label: string
+  onTouch: () => void
   ponto?: boolean
 }) {
   const colors = useColors()
   return (
     <PressableView
       accessibilityRole="button"
-      accessibilityLabel={rotulo}
-      onPress={aoTocar}
+      accessibilityLabel={label}
+      onPress={onTouch}
       vibra
       escala={0.92}
     >
       <Glass style={styles.botao}>
         <View style={styles.centro}>
-          <Ionicons name={icone} size={22} color={colors.texto} />
+          <Ionicons name={icon} size={22} color={colors.texto} />
         </View>
       </Glass>
       {ponto ? (

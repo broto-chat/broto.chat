@@ -17,15 +17,15 @@ import { COLUMNS } from './Tasks'
 import { inputDay } from './taskDeadline'
 
 export function TaskDetail({
-  tarefa: tf,
-  muda,
-  apaga,
-  fecha,
+  task: tf,
+  onChange,
+  onDelete,
+  onClose,
 }: {
-  tarefa: Task
-  muda: (d: Partial<Task>) => Promise<unknown>
-  apaga: () => Promise<void>
-  fecha: () => void
+  task: Task
+  onChange: (d: Partial<Task>) => Promise<unknown>
+  onDelete: () => Promise<void>
+  onClose: () => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -37,7 +37,7 @@ export function TaskDetail({
   const [refusal, setRefusal] = useState('')
   const panel = useAppState((e) => e.painel)
   useEvent('janela', 'keydown', (e) => {
-    if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.balao')) fecha()
+    if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.balao')) onClose()
   })
   const owner = agents.find((a) => a.id === tf.agenteId)
   const may = !!panel && !!eu && canWorkOnTask(eu, owner ?? null, myContext(panel, eu))
@@ -67,17 +67,17 @@ export function TaskDetail({
             #{tf.numero} ·
             <fieldset className="tarefa-trava" disabled={!may}>
               <Choice<TaskState>
-                rotulo={t('work.task.stage')}
-                tamanho="p"
-                variante="fantasma"
-                valor={tf.estado}
-                opcoes={COLUMNS.map(([k, n]) => ({ valor: k, rotulo: t(n) }))}
-                muda={(v) => attempt(() => muda({ estado: v }))}
+                label={t('work.task.stage')}
+                size="p"
+                variant="fantasma"
+                value={tf.estado}
+                options={COLUMNS.map(([k, n]) => ({ valor: k, rotulo: t(n) }))}
+                onChange={(v) => attempt(() => onChange({ estado: v }))}
               />
             </fieldset>
           </span>
-          <button type="button" className="secoes-icone" aria-label={t('work.task.close')} onClick={fecha}>
-            <Icon nome="x" tamanho={17} />
+          <button type="button" className="secoes-icone" aria-label={t('work.task.close')} onClick={onClose}>
+            <Icon name="x" size={17} />
           </button>
         </div>
         <h2>{tf.titulo}</h2>
@@ -98,7 +98,7 @@ export function TaskDetail({
               className="tarefa-texto-edita"
               onSubmit={async (e) => {
                 e.preventDefault()
-                if (await attempt(() => muda({ descricao: description }))) setDescription(null)
+                if (await attempt(() => onChange({ descricao: description }))) setDescription(null)
               }}
             >
               <textarea
@@ -122,37 +122,39 @@ export function TaskDetail({
             <div>
               <span>{t('work.task.agent')}</span>
               <Choice
-                rotulo={t('work.task.agent')}
-                tamanho="p"
-                cheia
-                valor={tf.agenteId ?? ''}
-                opcoes={agentOptions(agents, [{ valor: '', rotulo: t('work.task.noAgent') }])}
-                muda={(v) => attempt(() => muda({ agenteId: v || null }))}
+                label={t('work.task.agent')}
+                size="p"
+                full
+                value={tf.agenteId ?? ''}
+                options={agentOptions(agents, [{ valor: '', rotulo: t('work.task.noAgent') }])}
+                onChange={(v) => attempt(() => onChange({ agenteId: v || null }))}
               />
             </div>
             <div>
               <span>{t('work.task.deadline')}</span>
               <DateChoice
-                rotulo={t('work.task.deadline')}
-                vazio={t('work.task.noDeadline')}
-                tamanho="p"
-                valor={inputDay(tf.prazo)}
-                muda={(v) => attempt(() => muda({ prazo: v ? new Date(`${v}T00:00:00`).getTime() : null }))}
+                label={t('work.task.deadline')}
+                empty={t('work.task.noDeadline')}
+                size="p"
+                value={inputDay(tf.prazo)}
+                onChange={(v) =>
+                  attempt(() => onChange({ prazo: v ? new Date(`${v}T00:00:00`).getTime() : null }))
+                }
               />
             </div>
             <div>
               <span>{t('work.task.priority')}</span>
               <Choice<Task['prioridade']>
-                rotulo={t('work.task.priority')}
-                tamanho="p"
-                cheia
-                valor={tf.prioridade}
-                opcoes={[
+                label={t('work.task.priority')}
+                size="p"
+                full
+                value={tf.prioridade}
+                options={[
                   { valor: 'high', rotulo: t('work.task.high') },
                   { valor: 'normal', rotulo: t('work.task.normal') },
                   { valor: 'low', rotulo: t('work.task.low') },
                 ]}
-                muda={(v) => attempt(() => muda({ prioridade: v }))}
+                onChange={(v) => attempt(() => onChange({ prioridade: v }))}
               />
             </div>
           </div>
@@ -161,13 +163,13 @@ export function TaskDetail({
           <section className="tarefa-planejado">
             <div className="tarefa-planejado-topo">
               <h3>{owner ? t('work.task.planOf', { name: owner.nome }) : t('work.task.plan')}</h3>
-              <span>{t('work.task.planCount', { done: done, total: tf.plano.length })}</span>
+              <span>{t('work.task.planCount', { done, total: tf.plano.length })}</span>
               <span className="tarefa-sozinho">{t('work.task.keepsGoing')}</span>
               <fieldset className="tarefa-trava" disabled={!may}>
                 <Interruptor
-                  rotulo={t('work.task.keepGoing')}
-                  ligado={tf.continuar}
-                  muda={(v) => attempt(() => muda({ continuar: v }))}
+                  label={t('work.task.keepGoing')}
+                  enabled={tf.continuar}
+                  onChange={(v) => attempt(() => onChange({ continuar: v }))}
                 />
               </fieldset>
             </div>
@@ -188,7 +190,7 @@ export function TaskDetail({
                           : 'work.task.stepTodo',
                     )}
                   >
-                    {i.feito && <Icon nome="ok" tamanho={10} />}
+                    {i.feito && <Icon name="ok" size={10} />}
                   </span>
                   <span>
                     {i.texto}
@@ -211,7 +213,7 @@ export function TaskDetail({
               {t('work.task.proofs')}
               {tf.provas.length ? ` · ${tf.provas.length}` : ''}
             </h3>
-            <Proofs ws={ws} provas={tf.provas} />
+            <Proofs ws={ws} proofs={tf.provas} />
           </section>
         )}
         <section className="tarefa-bloco">
@@ -264,7 +266,7 @@ export function TaskDetail({
         <footer>
           {tf.conversaId && (
             <button type="button" className="secoes-botao" onClick={() => go(`/w/${ws}/c/${tf.conversaId}`)}>
-              <Icon nome="conversa" tamanho={15} />
+              <Icon name="conversa" size={15} />
               {t('work.task.openConversation')}
             </button>
           )}
@@ -274,25 +276,25 @@ export function TaskDetail({
               className="secoes-botao"
               onClick={() => attempt(() => api.comecaTarefa(ws, tf.id))}
             >
-              <Broto cor={owner.cor} agenteId={owner.id} expressao={owner.expressao} tamanho={18} />
+              <Broto color={owner.cor} agentId={owner.id} expression={owner.expressao} size={18} />
               {t('work.task.start')}
             </button>
           )}
           {may && (
             <Menu
-              rotulo={t('work.task.more')}
+              label={t('work.task.more')}
               className="tarefa-mais"
-              itens={[
+              items={[
                 ...(tf.estado === 'done'
                   ? [
                       {
                         rotulo: t('work.task.archive'),
                         icone: 'arquivo',
-                        faz: () => attempt(() => muda({ arquivada: true })),
+                        faz: () => attempt(() => onChange({ arquivada: true })),
                       },
                     ]
                   : []),
-                { rotulo: t('work.task.delete'), icone: 'lixo', perigo: true, faz: () => attempt(apaga) },
+                { rotulo: t('work.task.delete'), icone: 'lixo', perigo: true, faz: () => attempt(onDelete) },
               ]}
             />
           )}

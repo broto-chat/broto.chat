@@ -70,13 +70,13 @@ import { TopState } from './TopState'
 export function Conversation({
   id,
   thread,
-  painel: openPanel,
-  alternaPainel,
+  panel: openPanel,
+  onTogglePanel,
 }: {
   id: string
   thread: string | null
-  painel: boolean
-  alternaPainel: () => void
+  panel: boolean
+  onTogglePanel: () => void
 }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -373,15 +373,15 @@ export function Conversation({
             aria-label={t('shell.top.back')}
             onClick={() => history.back()}
           >
-            <Icon nome="esquerda" tamanho={18} />
+            <Icon name="esquerda" size={18} />
           </button>
           {agent ? (
             <Broto
-              cor={agent.cor}
-              agenteId={agent.id}
-              estado={agent.estado}
-              expressao={agent.expressao}
-              tamanho={30}
+              color={agent.cor}
+              agentId={agent.id}
+              state={agent.estado}
+              expression={agent.expressao}
+              size={30}
             />
           ) : (
             <span className="conversa-topo-hash" aria-hidden="true">
@@ -393,14 +393,14 @@ export function Conversation({
             {(agent?.funcao || (channel && conversation.descricao)) && (
               <span className="conversa-topo-funcao">{agent ? agent.funcao : conversation.descricao}</span>
             )}
-            {agent && !channel && <TopState agente={agent} />}
+            {agent && !channel && <TopState agent={agent} />}
           </div>
           <span className="espaco" />
           {channel && participants.length > 0 && (
             <span className="conversa-topo-gente">
               <span aria-hidden="true">
                 {participants.slice(0, 4).map((p) => (
-                  <AvatarAuthor key={p.id} tipo={p.tipo} id={p.id} tamanho={22} />
+                  <AvatarAuthor key={p.id} type={p.tipo} id={p.id} size={22} />
                 ))}
               </span>
               {plural('chat.header.inChannel', participants.length)}
@@ -413,10 +413,10 @@ export function Conversation({
               onClick={() => {
                 if (machineWithScreen) return setFullScreen(true)
                 setSeeScreen(true)
-                if (!openPanel) alternaPainel()
+                if (!openPanel) onTogglePanel()
               }}
             >
-              <Icon nome="computador" tamanho={16} />
+              <Icon name="computador" size={16} />
               <span>{t('chat.header.screen')}</span>
             </button>
           )}
@@ -428,15 +428,15 @@ export function Conversation({
             aria-expanded={search !== null}
             onClick={() => setSearch((v) => (v === null ? '' : null))}
           >
-            <Icon nome="busca" tamanho={17} />
+            <Icon name="busca" size={17} />
           </button>
           <ConversationMenu
             ws={ws}
-            conversaId={id}
-            chave={conversation.agenteId ?? id}
-            agente={agent ?? undefined}
-            vazia={messages.length === 0}
-            busca={() => setSearch((v) => v ?? '')}
+            conversationId={id}
+            key={conversation.agenteId ?? id}
+            agent={agent ?? undefined}
+            empty={messages.length === 0}
+            onSearch={() => setSearch((v) => v ?? '')}
           />
           <button
             type="button"
@@ -445,14 +445,14 @@ export function Conversation({
             title={openPanel ? t('shell.top.closePanelKey') : t('shell.top.openPanelKey')}
             onClick={() => {
               setSeeScreen(false)
-              alternaPainel()
+              onTogglePanel()
             }}
           >
-            <Icon nome="painel" tamanho={16} />
+            <Icon name="painel" size={16} />
             <span>{t('chat.header.details')}</span>
           </button>
         </header>
-        {agent?.pausado && <PausedBand agente={agent} />}
+        {agent?.pausado && <PausedBand agent={agent} />}
         {fullScreen && agent && <AgentScreen agent={agent} close={() => setFullScreen(false)} />}
         {search !== null && (
           <form
@@ -462,7 +462,7 @@ export function Conversation({
               setFinding((n) => n + 1)
             }}
           >
-            <Icon nome="busca" tamanho={15} />
+            <Icon name="busca" size={15} />
             <input
               autoFocus
               value={search}
@@ -497,7 +497,7 @@ export function Conversation({
               disabled={!findings.length}
               onClick={() => setFinding((n) => n - 1)}
             >
-              <Icon nome="cima" tamanho={15} />
+              <Icon name="cima" size={15} />
             </button>
             <button
               type="button"
@@ -506,7 +506,7 @@ export function Conversation({
               disabled={!findings.length}
               onClick={() => setFinding((n) => n + 1)}
             >
-              <Icon nome="baixo" tamanho={15} />
+              <Icon name="baixo" size={15} />
             </button>
             <button
               type="button"
@@ -514,7 +514,7 @@ export function Conversation({
               aria-label={t('chat.search.close')}
               onClick={() => setSearch(null)}
             >
-              <Icon nome="x" tamanho={15} />
+              <Icon name="x" size={15} />
             </button>
           </form>
         )}
@@ -548,16 +548,16 @@ export function Conversation({
           >
             {withoutRequest && agent && (
               <EmptyConversation
-                agente={agent}
-                habilidades={panel.habilidades}
-                digitando={typing}
-                envia={(text) => api.envia(ws, id, text)}
+                agent={agent}
+                skills={panel.habilidades}
+                typing={typing}
+                onSend={(text) => api.envia(ws, id, text)}
               />
             )}
             {channel && messages.length === 0 && (
               <div className="vazio-agente">
                 <span className="canal-icone enorme">
-                  <Icon nome="hash" tamanho={34} />
+                  <Icon name="hash" size={34} />
                 </span>
                 <h2>
                   <span className="vazio-cinza">#{conversation.nome}</span>
@@ -576,19 +576,19 @@ export function Conversation({
                   id={`msg-${m.id}`}
                   className={`linha-msg ${m.criadoEm > openIn ? `chega chega-${m.autorTipo}` : ''} ${findings.includes(m.id) ? 'achada' : ''} ${m.id === atual ? 'achada-atual' : ''} ${m.id === enabled ? 'msg-ligada' : ''}`}
                 >
-                  {sep && <Separator em={m.criadoEm} />}
+                  {sep && <Separator at={m.criadoEm} />}
                   {m.id === newSince && <NewLine />}
                   <ChatBubble
                     m={m}
-                    aprovacoes={approvals}
-                    canal={severalVoices}
-                    agrupada={!sep && merge(m, ant)}
+                    approvals={approvals}
+                    channel={severalVoices}
+                    grouped={!sep && merge(m, ant)}
                     comoFizAberto={howIDidIt}
-                    abreThread={(t) => go(`/w/${ws}/c/${id}/t/${t}`)}
+                    onOpenThread={(t) => go(`/w/${ws}/c/${id}/t/${t}`)}
                     edita={(mid, t) => api.editaMensagem(ws, mid, t)}
                     aoEditar={agent ? () => react(agent.id, 'inclina-curioso') : undefined}
-                    refaz={m.id === redoId ? () => api.refaz(ws, id).catch(() => {}) : undefined}
-                    viraRegra={
+                    redo={m.id === redoId ? () => api.refaz(ws, id).catch(() => {}) : undefined}
+                    onMakeRule={
                       conversation.tipo === 'direct' && agent?.acessos.commands === 'write'
                         ? (t) => api.envia(ws, id, ruleRequest(t)).catch(() => {})
                         : undefined
@@ -600,7 +600,7 @@ export function Conversation({
             })}
             {thinking && (
               <output className="pensando-linha" aria-label={t('chat.thinking.label', { nome: agent.nome })}>
-                <Broto cor={agent.cor} agenteId={agent.id} estado="thinking" tamanho={28} />
+                <Broto color={agent.cor} agentId={agent.id} state="thinking" size={28} />
                 <span className="pensando-texto">
                   {agent.atividade || t('chat.thinking.default')}
                   <span className="reticencias" aria-hidden="true">
@@ -620,7 +620,7 @@ export function Conversation({
               title={t('chat.jump.title')}
               onClick={goToEnd}
             >
-              <Icon nome="baixo" tamanho={14} />
+              <Icon name="baixo" size={14} />
               {label.texto && <span className="ir-fim-conta">{label.texto}</span>}
               {!readingResponse && arrivals.n > 0 && (
                 <span className="ir-fim-quem">
@@ -632,14 +632,14 @@ export function Conversation({
         </div>
         <div className="conversa-rodape">
           <ResumoDeVolta />
-          <NeedsFromYou aprovacoes={pending} />
+          <NeedsFromYou approvals={pending} />
           {conversation.tipo === 'direct' && conversation.agenteId && (
-            <OtherPlaceQuestions agenteId={conversation.agenteId} conversaId={id} />
+            <OtherPlaceQuestions agentId={conversation.agenteId} conversationId={id} />
           )}
-          <WaitingResponses ativas={pending.length ? active.filter((e) => e.estado !== 'waiting') : active} />
+          <WaitingResponses active={pending.length ? active.filter((e) => e.estado !== 'waiting') : active} />
           {!canSend || !canSpeakHere ? (
             <p className="campo-bloqueado">
-              <Icon nome="cadeado" tamanho={14} />
+              <Icon name="cadeado" size={14} />
               {!canSend
                 ? t('chat.blocked.cannotSend', { nome: conversation.nome })
                 : t('chat.blocked.cannotTalk', { nome: agent?.nome ?? t('chat.blocked.thisAgent') })}{' '}
@@ -647,7 +647,7 @@ export function Conversation({
             </p>
           ) : (
             <>
-              <ConversationScheduled ws={ws} conversaId={id} threadId={null} field={field} />
+              <ConversationScheduled ws={ws} conversationId={id} threadId={null} field={field} />
               {conversation.tipo === 'direct' && conversation.agenteId === mainId && <TeamChips />}
               {!channel && agent && (
                 <ScopeRow
@@ -662,19 +662,19 @@ export function Conversation({
                 ref={field}
                 chave={{ pessoa: eu, ws, conversa: id, thread: null }}
                 anuncia={notify}
-                agenda={async (text, when) => {
+                schedule={async (text, when) => {
                   await api.agendaMensagem(ws, id, text, when)
                   notify(t('chat.compose.scheduled'))
                 }}
-                para={conversationName}
-                agente={agent}
-                onDigitando={setTyping}
-                trabalhando={active.some((e) => e.estado !== 'waiting' && !paused(e))}
-                parar={() => {
+                to={conversationName}
+                agent={agent}
+                onTyping={setTyping}
+                working={active.some((e) => e.estado !== 'waiting' && !paused(e))}
+                stop={() => {
                   for (const e of active) if (e.estado !== 'waiting' && !paused(e)) api.para(ws, e.id)
                 }}
-                anexa={(f) => api.anexa(ws, id, f)}
-                envia={async (text, attachments, voice) => {
+                attach={(f) => api.anexa(ws, id, f)}
+                onSend={async (text, attachments, voice) => {
                   pasted.current = true
                   setNewSince(null)
                   setArrived([])
@@ -685,7 +685,7 @@ export function Conversation({
               />
             </>
           )}
-          {agent && <ModelAgent agente={agent} />}
+          {agent && <ModelAgent agent={agent} />}
         </div>
       </section>
       <output className="so-leitor">{announced}</output>
@@ -693,31 +693,31 @@ export function Conversation({
       {thread ? (
         <Thread
           key={thread}
-          conversaId={id}
+          conversationId={id}
           threadId={thread}
-          anuncia={notify}
-          aprovacoes={approvals}
-          canal={severalVoices}
-          fecha={() => go(`/w/${ws}/c/${id}`)}
+          onAnnounce={notify}
+          approvals={approvals}
+          channel={severalVoices}
+          onClose={() => go(`/w/${ws}/c/${id}`)}
         />
       ) : openPanel ? (
         agent ? (
           <AgentPanel
             key={`${agent.id}${seeScreen}`}
-            agenteId={agent.id}
-            naTela={seeScreen}
+            agentId={agent.id}
+            onScreen={seeScreen}
             entra={askedDetails.current}
-            fecha={() => {
+            onClose={() => {
               setSeeScreen(false)
-              alternaPainel()
+              onTogglePanel()
             }}
           />
         ) : channel ? (
           <ChannelPanel
-            conversa={conversation}
-            participantes={participants}
+            conversation={conversation}
+            participants={participants}
             entra={askedDetails.current}
-            fecha={alternaPainel}
+            onClose={onTogglePanel}
           />
         ) : null
       ) : null}

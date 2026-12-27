@@ -14,31 +14,31 @@ const COLOR: Record<Type, { fundo: keyof Colors | null; tinta: keyof Colors; bor
 }
 
 export function Button({
-  rotulo,
-  aoTocar,
-  tipo = 'principal',
-  ocupado,
-  desligado,
-  icone,
+  label,
+  onTouch,
+  type = 'principal',
+  busy,
+  disabled,
+  icon,
   flex,
 }: {
-  rotulo: string
-  aoTocar: () => void
-  tipo?: Type
-  ocupado?: boolean
-  desligado?: boolean
-  icone?: ReactNode
+  label: string
+  onTouch: () => void
+  type?: Type
+  busy?: boolean
+  disabled?: boolean
+  icon?: ReactNode
   flex?: boolean
 }) {
   const colors = useColors()
-  const c = COLOR[tipo]
+  const c = COLOR[type]
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={rotulo}
-      accessibilityState={{ disabled: !!desligado, busy: !!ocupado }}
-      disabled={desligado || ocupado}
-      onPress={aoTocar}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      disabled={disabled || busy}
+      onPress={onTouch}
       style={({ pressed }) => [
         styles.botao,
         flex && { flex: 1 },
@@ -46,14 +46,14 @@ export function Button({
           backgroundColor: c.fundo ? colors[c.fundo] : 'transparent',
           borderColor: c.borda ? colors[c.borda] : 'transparent',
           borderWidth: c.borda ? 1 : 0,
-          opacity: desligado ? 0.4 : pressed ? 0.75 : 1,
+          opacity: disabled ? 0.4 : pressed ? 0.75 : 1,
         },
       ]}
     >
-      {ocupado ? <ActivityIndicator color={colors[c.tinta]} /> : icone}
-      {ocupado ? null : (
+      {busy ? <ActivityIndicator color={colors[c.tinta]} /> : icon}
+      {busy ? null : (
         <TextBlock estilo="destaque" tom={c.tinta}>
-          {rotulo}
+          {label}
         </TextBlock>
       )}
     </Pressable>

@@ -52,11 +52,9 @@ export function PairPhone() {
 
   return (
     <InputCard
-      passo="parear"
-      cabecalho={
-        <TrioInput expressao="heureux" ocupado={phase.tipo === 'olhando' || phase.tipo === 'entrando'} />
-      }
-      fora={t('shell.signIn.tagline')}
+      step="parear"
+      header={<TrioInput expression="heureux" busy={phase.tipo === 'olhando' || phase.tipo === 'entrando'} />}
+      outside={t('shell.signIn.tagline')}
     >
       <div className="entrada-form">
         {phase.tipo === 'olhando' && (

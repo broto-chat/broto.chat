@@ -57,47 +57,47 @@ export function outsideTime(ms: number) {
 }
 
 export function RollbackSummaryView({
-  resumo,
-  aoAbrir,
-  aoVerCaixa,
-  aoDispensar,
+  summary,
+  onOpen,
+  onOpenInbox,
+  onDismiss,
 }: {
-  resumo: Resumo
-  aoAbrir: (i: SummaryItem) => void
-  aoVerCaixa: () => void
-  aoDispensar: () => void
+  summary: Resumo
+  onOpen: (i: SummaryItem) => void
+  onOpenInbox: () => void
+  onDismiss: () => void
 }) {
   const { t, plural } = useT()
   const [open, setOpen] = useState(true)
   const [doneOpen, setDoneOpen] = useState(false)
-  if (!resumo.mostrar || resumo.total === 0) return null
-  const { lista, aprovacoes } = split(resumo)
+  if (!summary.mostrar || summary.total === 0) return null
+  const { lista, aprovacoes } = split(summary)
   return (
     <section
       className={`pilha-cartao resumo-volta${aprovacoes > 0 ? ' com-pedido' : ''}`}
       aria-label={t('chat.away.title')}
     >
       <p className="so-leitor" role="status" aria-live="polite">
-        {rollbackSummaryViewAnnouncement(resumo)}
+        {rollbackSummaryViewAnnouncement(summary)}
       </p>
       <div className="resumo-volta-topo">
         <button type="button" className="pilha-topo" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <Icon nome="historico" tamanho={14} />
+          <Icon name="historico" size={14} />
           <strong>{t('chat.away.title')}</strong>
           <span className="discreto pequeno">
-            {outsideTime(resumo.fora)} · {plural('chat.away.news', resumo.total)}
+            {outsideTime(summary.fora)} · {plural('chat.away.news', summary.total)}
           </span>
           <span className="espaco" />
-          <Icon nome={open ? 'baixo' : 'cima'} tamanho={14} />
+          <Icon name={open ? 'baixo' : 'cima'} size={14} />
         </button>
         <button
           type="button"
           className="botao-icone"
           aria-label={t('chat.away.dismissLabel')}
           title={t('chat.away.dismiss')}
-          onClick={aoDispensar}
+          onClick={onDismiss}
         >
-          <Icon nome="x" tamanho={14} />
+          <Icon name="x" size={14} />
         </button>
       </div>
       {open && (
@@ -111,7 +111,7 @@ export function RollbackSummaryView({
             const show = !collapse || doneOpen
             const label = (
               <>
-                <Icon nome={g.icone} tamanho={13} className={`resumo-volta-icone ${g.chave}`} />
+                <Icon name={g.icone} size={13} className={`resumo-volta-icone ${g.chave}`} />
                 <strong>{t(g.rotulo)}</strong>
                 <span className="discreto pequeno">
                   {account}
@@ -133,7 +133,7 @@ export function RollbackSummaryView({
                   >
                     {label}
                     <span className="espaco" />
-                    <Icon nome={doneOpen ? 'baixo' : 'cima'} tamanho={13} />
+                    <Icon name={doneOpen ? 'baixo' : 'cima'} size={13} />
                   </button>
                 ) : (
                   <p className="pilha-linha">{label}</p>
@@ -145,7 +145,7 @@ export function RollbackSummaryView({
                         <button
                           type="button"
                           className="pilha-linha resumo-volta-item"
-                          onClick={() => aoAbrir(i)}
+                          onClick={() => onOpen(i)}
                         >
                           <span className="pilha-texto">{i.titulo}</span>
                           <span className="discreto pequeno">
@@ -160,7 +160,7 @@ export function RollbackSummaryView({
             )
           })}
           <p className="pilha-linha">
-            <button type="button" className="link-botao pequeno" onClick={aoVerCaixa}>
+            <button type="button" className="link-botao pequeno" onClick={onOpenInbox}>
               {inboxLabel(lista, doneOpen)}
             </button>
           </p>

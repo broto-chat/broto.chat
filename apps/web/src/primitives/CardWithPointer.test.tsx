@@ -15,7 +15,7 @@ describe('agent card with pointer', () => {
 
   test('keeps the card class and content', () => {
     const h = renderToStaticMarkup(
-      <CardWithPointer agente={{ id: 'a1', estado: 'idle' }} className="te-linha marcada">
+      <CardWithPointer agent={{ id: 'a1', estado: 'idle' }} className="te-linha marcada">
         <span>Bia</span>
       </CardWithPointer>,
     )
@@ -24,7 +24,7 @@ describe('agent card with pointer', () => {
 
   test('a card that is a button stays a button', () => {
     const h = renderToStaticMarkup(
-      <ButtonWithPointer agente={{ id: 'a1' }} className="tm-cartao" onClick={() => {}}>
+      <ButtonWithPointer agent={{ id: 'a1' }} className="tm-cartao" onClick={() => {}}>
         <span>Bia</span>
       </ButtonWithPointer>,
     )

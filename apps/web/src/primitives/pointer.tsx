@@ -110,20 +110,20 @@ export function useCardPointer(
 }
 
 export function ItemWithPointer({
-  agenteId,
-  expressao,
-  ocupado,
+  agentId,
+  expression,
+  busy,
   className,
   children,
 }: {
-  agenteId: string | undefined
-  expressao?: string | undefined
-  ocupado?: boolean
+  agentId: string | undefined
+  expression?: string | undefined
+  busy?: boolean
   className?: string
   children: ReactNode
 }) {
   const ref = useRef<HTMLLIElement>(null)
-  useCardPointer(ref, agenteId, { expressao, ocupado: ocupado ?? false })
+  useCardPointer(ref, agentId, { expressao: expression, ocupado: busy ?? false })
   return (
     <li ref={ref} className={className}>
       {children}

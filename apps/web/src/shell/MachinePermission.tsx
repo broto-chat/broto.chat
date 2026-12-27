@@ -40,10 +40,10 @@ export function MachinePermission() {
   if (!request) return null
   return (
     <MachinePermissionCard
-      pedido={request}
+      request={request}
       liberar={() => appBridge()?.pedePermissao(request.permissao)}
-      conferir={() => allowed(request.permissao)}
-      fecha={(adiar) => {
+      onCheck={() => allowed(request.permissao)}
+      onClose={(adiar) => {
         if (adiar) snoozedUntil.set(request.permissao, Date.now() + SNOOZE_MS)
         setRequest(null)
       }}
@@ -52,40 +52,40 @@ export function MachinePermission() {
 }
 
 export function MachinePermissionCard({
-  pedido,
+  request,
   liberar,
-  conferir,
-  fecha,
+  onCheck,
+  onClose,
 }: {
-  pedido: PermissionRequest
+  request: PermissionRequest
   liberar: () => void
-  conferir: () => Promise<boolean>
-  fecha: (adiar: boolean) => void
+  onCheck: () => Promise<boolean>
+  onClose: (adiar: boolean) => void
 }) {
   const { t } = useT()
-  const agentName = useAppState((s) => s.painel?.agentes.find((x) => x.id === pedido.agenteId)?.nome)
+  const agentName = useAppState((s) => s.painel?.agentes.find((x) => x.id === request.agenteId)?.nome)
   const [stillMissing, setStillMissing] = useState(false)
   const name = t(
-    pedido.permissao === 'tela' ? 'shell.machinePermission.screen' : 'shell.machinePermission.accessibility',
+    request.permissao === 'tela' ? 'shell.machinePermission.screen' : 'shell.machinePermission.accessibility',
   )
   const check = async () => {
-    if (await conferir()) {
+    if (await onCheck()) {
       noticesNotify(t('shell.machinePermission.done', { permission: name }))
-      fecha(false)
+      onClose(false)
     } else setStillMissing(true)
   }
   return (
     <Modal
-      titulo={t('shell.machinePermission.title', { permission: name })}
-      texto={t(
-        pedido.permissao === 'tela'
+      title={t('shell.machinePermission.title', { permission: name })}
+      text={t(
+        request.permissao === 'tela'
           ? 'shell.machinePermission.whyScreen'
           : 'shell.machinePermission.whyAccessibility',
       )}
-      fecha={() => fecha(true)}
-      rodape={
+      onClose={() => onClose(true)}
+      footer={
         <>
-          <button type="button" className="botao botao-secundario" onClick={() => fecha(true)}>
+          <button type="button" className="botao botao-secundario" onClick={() => onClose(true)}>
             {t('shell.machinePermission.notNow')}
           </button>
           <button type="button" className="botao botao-principal" onClick={check}>
@@ -98,7 +98,7 @@ export function MachinePermissionCard({
         {t('shell.machinePermission.requestedBy', {
           agent: agentName ?? t('shell.machinePermission.anAgent'),
         })}{' '}
-        <code>{pedido.comando}</code>
+        <code>{request.comando}</code>
       </p>
       <button type="button" className="botao botao-secundario" onClick={liberar}>
         {t('shell.machinePermission.howTo')}

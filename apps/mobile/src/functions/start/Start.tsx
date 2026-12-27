@@ -82,15 +82,15 @@ export default function Start() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <TitleBar
-        titulo={t('home.title')}
+        title={t('home.title')}
         y={y}
-        esquerda={<RoundButton icone="menu" rotulo={t('home.menu')} aoTocar={() => router.push('/menu')} />}
-        direita={
+        left={<RoundButton icon="menu" label={t('home.menu')} onTouch={() => router.push('/menu')} />}
+        right={
           <RoundButton
-            icone="file-tray-outline"
-            rotulo={t('home.inbox')}
+            icon="file-tray-outline"
+            label={t('home.inbox')}
             ponto={requests}
-            aoTocar={() => router.push('/inbox')}
+            onTouch={() => router.push('/inbox')}
           />
         }
       />
@@ -115,7 +115,7 @@ export default function Start() {
         }
         ListHeaderComponent={
           <>
-            <LargeTitle titulo={t('home.title')} legenda={time} y={y} />
+            <LargeTitle title={t('home.title')} legenda={time} y={y} />
             {!onAlive ? (
               <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.fora}>
                 <View style={[styles.pontinho, { backgroundColor: colors.atencao }]} />
@@ -141,9 +141,9 @@ export default function Start() {
                       style={styles.fixado}
                     >
                       <FaceWithBadge
-                        agente={a}
-                        tamanho={70}
-                        naoLidas={
+                        agent={a}
+                        size={70}
+                        unread={
                           conversations.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0
                         }
                       />
@@ -168,9 +168,9 @@ export default function Start() {
         }
         ListEmptyComponent={
           search ? (
-            <Empty titulo={t('home.noMatch')} texto={t('home.noMatchHint')} />
+            <Empty title={t('home.noMatch')} text={t('home.noMatchHint')} />
           ) : time ? (
-            <Empty titulo={t('home.empty')} texto={t('home.emptyHint')} />
+            <Empty title={t('home.empty')} text={t('home.emptyHint')} />
           ) : (
             <ListSkeleton />
           )
@@ -181,15 +181,15 @@ export default function Start() {
           const working = agent && ACTIVE.has(agent.estado)
           return (
             <ConversationLine
-              ordem={index}
-              agente={agent}
-              nome={nameOf(c)}
-              detalhe={agent?.funcao}
-              hora={when(c.ultimaEm ?? c.criadoEm)}
-              naoLidas={c.naoLidas ?? 0}
-              rotulo={`${nameOf(c)}${c.naoLidas ? `, ${t('home.unread', { n: c.naoLidas })}` : ''}`}
-              aoTocar={() => router.push({ pathname: '/conversation/[id]', params: { id: c.id } })}
-              previa={
+              order={index}
+              agent={agent}
+              name={nameOf(c)}
+              detail={agent?.funcao}
+              hour={when(c.ultimaEm ?? c.criadoEm)}
+              unread={c.naoLidas ?? 0}
+              label={`${nameOf(c)}${c.naoLidas ? `, ${t('home.unread', { n: c.naoLidas })}` : ''}`}
+              onTouch={() => router.push({ pathname: '/conversation/[id]', params: { id: c.id } })}
+              preview={
                 working && state ? (
                   <TextBlock estilo="detalheConversa" tom={state.papel} numberOfLines={1}>
                     {agent.atividade || state.texto}

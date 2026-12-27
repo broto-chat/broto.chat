@@ -116,10 +116,10 @@ export function ProposalCard({ id }: { id: string }) {
   return (
     <section className="cartao-proposta" aria-label={t('common.governance.proposal', { title: p.titulo })}>
       <header className="linha">
-        {author && <Broto cor={author.cor} agenteId={author.id} expressao={author.expressao} tamanho={18} />}
+        {author && <Broto color={author.cor} agentId={author.id} expression={author.expressao} size={18} />}
         <strong className="proposta-titulo">{p.titulo}</strong>
         <span className="espaco" />
-        <Label papel={STATE[p.estado].papel}>{t(STATE[p.estado].texto)}</Label>
+        <Label kind={STATE[p.estado].papel}>{t(STATE[p.estado].texto)}</Label>
       </header>
       {p.porque && <p className="proposta-porque">{p.porque}</p>}
       <ol className="proposta-itens">
@@ -141,7 +141,7 @@ export function ProposalCard({ id }: { id: string }) {
                   })
                 }
               >
-                <Icon nome={aberto ? 'baixo' : 'direita'} tamanho={12} />
+                <Icon name={aberto ? 'baixo' : 'direita'} size={12} />
                 <span>{describeItem(item, nome)}</span>
               </button>
               {aberto && lines.length > 0 && (
@@ -185,21 +185,21 @@ export function ProposalCard({ id }: { id: string }) {
 }
 
 export function UndoChange({
-  parte,
-  aoDesfazer,
+  part,
+  onUndo,
 }: {
-  parte: Extract<Part, { tipo: 'change' }>
-  aoDesfazer: () => void
+  part: Extract<Part, { tipo: 'change' }>
+  onUndo: () => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const mayUndoRoutine = useUndoableRoutine(Boolean(parte.rotinaId))
+  const mayUndoRoutine = useUndoableRoutine(Boolean(part.rotinaId))
   const mayUndoAgent = useUndoableAgent()
-  if (!parte.mudancaId) return null
-  if (parte.rotinaId && !mayUndoRoutine(parte.rotinaId)) return null
-  if (parte.createdAgentId && !mayUndoAgent(parte.createdAgentId)) return null
+  if (!part.mudancaId) return null
+  if (part.rotinaId && !mayUndoRoutine(part.rotinaId)) return null
+  if (part.createdAgentId && !mayUndoAgent(part.createdAgentId)) return null
   return (
     <span className="mudanca-acoes">
       <button
@@ -210,8 +210,8 @@ export function UndoChange({
           setBusy(true)
           setError('')
           try {
-            await api.desfazMudanca(ws, parte.mudancaId as string)
-            aoDesfazer()
+            await api.desfazMudanca(ws, part.mudancaId as string)
+            onUndo()
           } catch (e) {
             setError((e as Error).message)
           } finally {
@@ -219,7 +219,7 @@ export function UndoChange({
           }
         }}
       >
-        <Icon nome="desfazer" tamanho={12} /> {t('common.governance.undo')}
+        <Icon name="desfazer" size={12} /> {t('common.governance.undo')}
       </button>
       {error && <span className="erro-texto pequeno">{error}</span>}
     </span>

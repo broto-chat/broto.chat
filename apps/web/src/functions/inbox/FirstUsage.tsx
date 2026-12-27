@@ -29,28 +29,28 @@ const STEPS: { n: number; titulo: Key; texto: Key; botao: Key }[] = [
 
 export function FirstUsage({
   workspace,
-  mascote,
-  pronto,
-  segue,
-  depois,
+  mascot,
+  ready,
+  onFollow,
+  onLater: depois,
 }: {
   workspace: string
-  mascote: { nome: string; cor: Agent['cor']; agenteId: string }
-  pronto: TeamReady
-  segue: (step: number) => void
-  depois: () => void
+  mascot: { nome: string; cor: Agent['cor']; agenteId: string }
+  ready: TeamReady
+  onFollow: (step: number) => void
+  onLater: () => void
 }) {
   const { t } = useT()
   const [account, setAccount] = useState('claude')
-  const current = currentStep(pronto)
+  const current = currentStep(ready)
   return (
     <section className="primeiro" aria-labelledby="primeiro-titulo">
       <Petals />
       <div className="primeiro-coluna">
-        <Broto cor={mascote.cor} agenteId={mascote.agenteId} estado="idle" tamanho={128} seguir />
+        <Broto color={mascot.cor} agentId={mascot.agenteId} state="idle" size={128} follow />
         <header>
           <h1 id="primeiro-titulo">{t('inbox.first.title')}</h1>
-          <p>{t('inbox.first.subtitle', { name: mascote.nome })}</p>
+          <p>{t('inbox.first.subtitle', { name: mascot.nome })}</p>
         </header>
         <ol>
           {STEPS.map((p) => {
@@ -64,19 +64,19 @@ export function FirstUsage({
               >
                 <div className="primeiro-linha">
                   <span className="primeiro-n" aria-hidden="true">
-                    {done ? <Icon nome="ok" tamanho={14} /> : p.n}
+                    {done ? <Icon name="ok" size={14} /> : p.n}
                   </span>
                   <span className="primeiro-textos">
                     <strong>{t(p.titulo)}</strong>
                     {open && (
                       <span>
-                        {p.n === 2 && pronto.pendente ? demoMissingText(t, pronto.pendente) : t(p.texto)}
+                        {p.n === 2 && ready.pendente ? demoMissingText(t, ready.pendente) : t(p.texto)}
                       </span>
                     )}
                   </span>
                   {p.n === 1 && <span className="primeiro-ws">{workspace}</span>}
                 </div>
-                {open && p.n === 2 && !pronto.pendente && (
+                {open && p.n === 2 && !ready.pendente && (
                   <fieldset className="primeiro-contas" aria-label={t('inbox.first.kind')}>
                     {ACCOUNTS.map(([id, nome, text]) => (
                       <button
@@ -92,10 +92,10 @@ export function FirstUsage({
                   </fieldset>
                 )}
                 {open && (
-                  <button type="button" className="primeiro-segue" onClick={() => segue(p.n)}>
+                  <button type="button" className="primeiro-segue" onClick={() => onFollow(p.n)}>
                     {t(
-                      p.n === 2 && pronto.pendente
-                        ? pronto.pendente.missing === 'model'
+                      p.n === 2 && ready.pendente
+                        ? ready.pendente.missing === 'model'
                           ? 'inbox.first.chooseModel'
                           : 'inbox.first.seeAccount'
                         : p.botao,

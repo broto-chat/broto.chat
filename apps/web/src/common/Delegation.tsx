@@ -59,11 +59,11 @@ export const DELEGATION_STATE: Record<DelegationState, { texto: Key; papel: Role
   canceled: { texto: 'common.delegation.canceled', papel: 'neutro' },
 }
 
-export function DelegationCard({ delegacaoId }: { delegacaoId: string }) {
+export function DelegationCard({ delegationId }: { delegationId: string }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
-  const d = useDelegation(delegacaoId)
+  const d = useDelegation(delegationId)
   const [error, setError] = useState('')
   if (!d) return null
   const from = agents.find((a) => a.id === d.deAgenteId)
@@ -73,9 +73,9 @@ export function DelegationCard({ delegacaoId }: { delegacaoId: string }) {
   return (
     <div className={`cartao-delegacao papel-${e.papel}`}>
       <div className="delegacao-quem">
-        {from && <Broto cor={from.cor} agenteId={from.id} expressao={from.expressao} tamanho={18} />}
-        <Icon nome="direita" tamanho={12} />
-        {target && <Broto cor={target.cor} agenteId={target.id} expressao={target.expressao} tamanho={18} />}
+        {from && <Broto color={from.cor} agentId={from.id} expression={from.expressao} size={18} />}
+        <Icon name="direita" size={12} />
+        {target && <Broto color={target.cor} agentId={target.id} expression={target.expressao} size={18} />}
       </div>
       <div className="item-textos">
         <span className="delegacao-titulo">
@@ -101,7 +101,7 @@ export function DelegationCard({ delegacaoId }: { delegacaoId: string }) {
           title={t('common.delegation.cancel')}
           onClick={() => api.cancelaDelegacao(ws, d.id).catch((x) => setError((x as Error).message))}
         >
-          <Icon nome="x" tamanho={13} />
+          <Icon name="x" size={13} />
         </button>
       )}
     </div>

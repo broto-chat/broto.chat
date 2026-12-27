@@ -16,13 +16,13 @@ const moreDays = (ts: number, n: number) => {
 }
 
 export function RoutineWeek({
-  rotinas,
-  fuso,
-  verLista,
+  routines,
+  timezone,
+  onSeeList,
 }: {
-  rotinas: RoutineDetail[]
-  fuso: string
-  verLista: () => void
+  routines: RoutineDetail[]
+  timezone: string
+  onSeeList: () => void
 }) {
   const { t } = useT()
   const agents = useAppState((e) => e.painel?.agentes) ?? []
@@ -33,7 +33,7 @@ export function RoutineWeek({
   const days = Array.from({ length: 7 }, (_, i) => moreDays(second, i))
   const end = moreDays(second, 7)
   const times: Time[] = []
-  for (const r of rotinas) {
+  for (const r of routines) {
     if (r.gatilho !== 'schedule') continue
     const lastOne = r.ultimaEm && r.ultimaEm >= second && r.ultimaEm < end ? r.ultimaEm : null
     if (lastOne) times.push({ r, em: lastOne })
@@ -45,7 +45,7 @@ export function RoutineWeek({
     let ts = Math.max(second, r.criadoEm) - 1
     for (let i = 0; i < 80; i++) {
       try {
-        ts = next(r.quando, ts, fuso)
+        ts = next(r.quando, ts, timezone)
       } catch {
         break
       }
@@ -53,8 +53,8 @@ export function RoutineWeek({
       if (!lastOne || Math.abs(ts - lastOne) > 12 * 3_600_000) times.push({ r, em: ts })
     }
   }
-  const failure = rotinas.find((r) => r.ultimoEstado === 'failed' && r.ultimaEm)
-  const byAddress = rotinas.filter((r) => r.gatilho !== 'schedule').map((r) => r.nome)
+  const failure = routines.find((r) => r.ultimoEstado === 'failed' && r.ultimaEm)
+  const byAddress = routines.filter((r) => r.gatilho !== 'schedule').map((r) => r.nome)
   const interval = new Intl.DateTimeFormat(currentLanguage(), { day: 'numeric', month: 'long' }).formatRange(
     second,
     days[6] as number,
@@ -69,7 +69,7 @@ export function RoutineWeek({
           aria-label={t('work.routines.previousWeek')}
           onClick={() => setDetour((d) => d - 1)}
         >
-          <Icon nome="esquerda" tamanho={15} />
+          <Icon name="esquerda" size={15} />
         </button>
         <button
           type="button"
@@ -77,10 +77,10 @@ export function RoutineWeek({
           aria-label={t('work.routines.nextWeek')}
           onClick={() => setDetour((d) => d + 1)}
         >
-          <Icon nome="direita" tamanho={15} />
+          <Icon name="direita" size={15} />
         </button>
         {failure?.ultimaEm && (
-          <button type="button" className="semana-falha" onClick={verLista}>
+          <button type="button" className="semana-falha" onClick={onSeeList}>
             {t('work.routines.weekFailed', { name: failure.nome, when: when(failure.ultimaEm) })}
           </button>
         )}
@@ -110,7 +110,7 @@ export function RoutineWeek({
                     title={`${v.r.nome} · ${a?.nome ?? ''}`}
                   >
                     <time>{baseHour(v.em)}</time>
-                    {a && <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />}
+                    {a && <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} />}
                     <span>{v.r.nome}</span>
                     {failed && <i role="img" aria-label={t('work.routines.failedLabel')} />}
                   </div>

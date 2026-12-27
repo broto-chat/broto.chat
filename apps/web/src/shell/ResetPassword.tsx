@@ -41,10 +41,10 @@ export function ResetPassword() {
 
   return (
     <InputCard
-      simples
-      passo="esqueci"
-      cabecalho={<TrioInput grande expressao="heureux" ocupado={busy} />}
-      fora={t('shell.signIn.tagline')}
+      simple
+      step="esqueci"
+      header={<TrioInput large expression="heureux" busy={busy} />}
+      outside={t('shell.signIn.tagline')}
     >
       <form className="entrada-form" onSubmit={send}>
         {done ? (
@@ -70,7 +70,7 @@ export function ResetPassword() {
         ) : (
           <>
             <h1>{t('shell.reset.title')}</h1>
-            <Field rotulo={t('shell.reset.newPassword')} dica={t('shell.signIn.passwordHint')}>
+            <Field label={t('shell.reset.newPassword')} hint={t('shell.signIn.passwordHint')}>
               <input
                 type="password"
                 value={password}
@@ -81,7 +81,7 @@ export function ResetPassword() {
                 autoComplete="new-password"
               />
             </Field>
-            <Field rotulo={t('shell.reset.repeat')}>
+            <Field label={t('shell.reset.repeat')}>
               <input
                 type="password"
                 value={repeat}

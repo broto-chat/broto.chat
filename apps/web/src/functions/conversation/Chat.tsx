@@ -60,21 +60,21 @@ export const needsSeparator = (m: Msg, ant: Msg | undefined) =>
   m.criadoEm - ant.criadoEm > 3_600_000 ||
   new Date(m.criadoEm).getDate() !== new Date(ant.criadoEm).getDate()
 
-export function Separator({ em }: { em: number }) {
+export function Separator({ at }: { at: number }) {
   return (
     <div className="separador-data">
-      <time dateTime={new Date(em).toISOString()}>{dataSeparator(em)}</time>
+      <time dateTime={new Date(at).toISOString()}>{dataSeparator(at)}</time>
     </div>
   )
 }
 
-export function StepCard({ itens, aberto: inicial }: { itens: Step[]; aberto: boolean }) {
+export function StepCard({ items, open: inicial }: { items: Step[]; open: boolean }) {
   const { plural } = useT()
   const [aberto, setOpen] = useState(inicial)
-  const done = itens.filter((p) => p.estado === 'feito').length
-  const failed = itens.some((p) => p.estado === 'falhou')
-  const running = itens.some((p) => p.estado === 'rodando')
-  const ms = itens.length > 1 ? (itens.at(-1)?.em ?? 0) - (itens[0]?.em ?? 0) : 0
+  const done = items.filter((p) => p.estado === 'feito').length
+  const failed = items.some((p) => p.estado === 'falhou')
+  const running = items.some((p) => p.estado === 'rodando')
+  const ms = items.length > 1 ? (items.at(-1)?.em ?? 0) - (items[0]?.em ?? 0) : 0
   const time =
     ms >= 60_000 ? `${Math.round(ms / 60_000)} min` : ms >= 1000 ? `${Math.round(ms / 1000)} s` : ''
   return (
@@ -88,33 +88,29 @@ export function StepCard({ itens, aberto: inicial }: { itens: Step[]; aberto: bo
         {running ? (
           <span className="girando" />
         ) : (
-          <Icon
-            nome={failed ? 'falhou' : 'feito'}
-            tamanho={16}
-            className={failed ? 'papel-texto-erro' : ''}
-          />
+          <Icon name={failed ? 'falhou' : 'feito'} size={16} className={failed ? 'papel-texto-erro' : ''} />
         )}
         <span>
           {running
-            ? plural('chat.steps.progress', itens.length, { feitos: done })
-            : plural('chat.steps.total', itens.length)}
+            ? plural('chat.steps.progress', items.length, { feitos: done })
+            : plural('chat.steps.total', items.length)}
           {time ? ` · ${time}` : ''}
         </span>
-        <Icon nome={aberto ? 'baixo' : 'direita'} tamanho={14} />
+        <Icon name={aberto ? 'baixo' : 'direita'} size={14} />
       </button>
       {aberto && (
         <ol>
-          {itens.map((p, i) => (
+          {items.map((p, i) => (
             <li key={i} className={`passo-linha passo-${p.estado}`}>
               {p.estado === 'rodando' ? (
                 <span className="girando pequeno" />
               ) : (
                 <Icon
-                  nome={p.estado === 'feito' ? 'ok' : p.estado === 'falhou' ? 'x' : 'cadeado'}
-                  tamanho={13}
+                  name={p.estado === 'feito' ? 'ok' : p.estado === 'falhou' ? 'x' : 'cadeado'}
+                  size={13}
                 />
               )}
-              <TextBlock texto={p.texto} />
+              <TextBlock text={p.texto} />
             </li>
           ))}
         </ol>
@@ -123,12 +119,12 @@ export function StepCard({ itens, aberto: inicial }: { itens: Step[]; aberto: bo
   )
 }
 
-export function FileCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
+export function FileCard({ part }: { part: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const url = api.urlEntrega(ws, parte.entregaId)
-  const summary = brokenSummary(parte.resumo) ? '' : parte.resumo
-  if (['webm', 'mp4', 'm4v', 'mov'].includes(parte.formato))
+  const url = api.urlEntrega(ws, part.entregaId)
+  const summary = brokenSummary(part.resumo) ? '' : part.resumo
+  if (['webm', 'mp4', 'm4v', 'mov'].includes(part.formato))
     return (
       <figure className="imagem-entregue video-entregue">
         <video src={url} controls preload="metadata">
@@ -136,32 +132,32 @@ export function FileCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }>
         </video>
         <figcaption>
           <a href={url} download title={t('chat.file.download')}>
-            {summary ? `${parte.titulo} · ${summary}` : parte.titulo}
+            {summary ? `${part.titulo} · ${summary}` : part.titulo}
           </a>
         </figcaption>
       </figure>
     )
-  if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(parte.formato))
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(part.formato))
     return (
       <figure className="imagem-entregue">
-        <a href={url} target="_blank" rel="noreferrer" title={parte.titulo}>
-          <img src={url} alt={parte.titulo} loading="lazy" />
+        <a href={url} target="_blank" rel="noreferrer" title={part.titulo}>
+          <img src={url} alt={part.titulo} loading="lazy" />
         </a>
-        <figcaption>{summary ? `${parte.titulo} · ${summary}` : parte.titulo}</figcaption>
+        <figcaption>{summary ? `${part.titulo} · ${summary}` : part.titulo}</figcaption>
       </figure>
     )
   return (
     <div className="cartao-arquivo">
-      <span className="arquivo-icone">{parte.formato.toUpperCase()}</span>
+      <span className="arquivo-icone">{part.formato.toUpperCase()}</span>
       <span className="arquivo-textos">
-        <span className="arquivo-nome">{parte.titulo}</span>
+        <span className="arquivo-nome">{part.titulo}</span>
         <span className="arquivo-sub">{summary || t('chat.file.delivered')}</span>
       </span>
       <a
         className="link-botao"
         href={url}
         download
-        aria-label={t('chat.file.downloadNamed', { titulo: parte.titulo })}
+        aria-label={t('chat.file.downloadNamed', { titulo: part.titulo })}
       >
         {t('chat.file.download')}
       </a>
@@ -170,7 +166,7 @@ export function FileCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }>
         href={url}
         target="_blank"
         rel="noreferrer"
-        aria-label={t('chat.file.openNamed', { titulo: parte.titulo })}
+        aria-label={t('chat.file.openNamed', { titulo: part.titulo })}
       >
         {t('chat.file.open')}
       </a>
@@ -179,36 +175,36 @@ export function FileCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }>
 }
 
 export function AvatarAuthor({
-  tipo,
+  type,
   id,
-  tamanho = 30,
+  size = 30,
 }: {
-  tipo: Msg['autorTipo']
+  type: Msg['autorTipo']
   id: string | null
-  tamanho?: number
+  size?: number
 }) {
   const agent = useAppState((e) =>
-    tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
+    type === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
   )
   const person = useAppState((e) =>
-    tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
+    type === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agent)
     return (
       <Broto
-        cor={agent.cor}
-        estado={agent.estado}
-        expressao={agent.expressao}
-        agenteId={agent.id}
-        tamanho={tamanho}
+        color={agent.cor}
+        state={agent.estado}
+        expression={agent.expressao}
+        agentId={agent.id}
+        size={size}
       />
     )
   return (
-    <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho, fontSize: tamanho * 0.36 }}>
-      {tipo === 'system' ? (
-        <Icon nome="ia" tamanho={tamanho * 0.5} />
-      ) : tipo === 'integration' ? (
-        <Icon nome="tomada" tamanho={tamanho * 0.5} />
+    <span className="avatar-pessoa" style={{ width: size, height: size, fontSize: size * 0.36 }}>
+      {type === 'system' ? (
+        <Icon name="ia" size={size * 0.5} />
+      ) : type === 'integration' ? (
+        <Icon name="tomada" size={size * 0.5} />
       ) : (
         initial(person?.nome ?? '?')
       )}
@@ -218,27 +214,27 @@ export function AvatarAuthor({
 
 export function ChatBubble({
   m,
-  aprovacoes,
-  canal,
-  agrupada,
+  approvals,
+  channel,
+  grouped,
   comoFizAberto,
-  abreThread,
+  onOpenThread,
   edita,
   aoEditar,
-  refaz,
-  viraRegra,
+  redo,
+  onMakeRule,
   link,
 }: {
   m: Msg
-  aprovacoes: Approval[]
-  canal: boolean
-  agrupada: boolean
+  approvals: Approval[]
+  channel: boolean
+  grouped: boolean
   comoFizAberto: boolean
-  abreThread?: ((id: string) => void) | undefined
+  onOpenThread?: ((id: string) => void) | undefined
   edita?: ((id: string, text: string) => Promise<unknown>) | undefined
   aoEditar?: (() => void) | undefined
-  refaz?: (() => void) | undefined
-  viraRegra?: ((text: string) => void) | undefined
+  redo?: (() => void) | undefined
+  onMakeRule?: ((text: string) => void) | undefined
   link?: string | undefined
 }) {
   const { t, plural } = useT()
@@ -276,7 +272,7 @@ export function ChatBubble({
   const agent = m.autorTipo === 'agent' ? panel.agentes.find((a) => a.id === m.autorId) : undefined
   const name = authorName(m, panel.agentes, panel.membros, panel.integracoes)
   const first = account?.pessoa?.nome.split(' ')[0]?.toLowerCase()
-  const showAuthor = canal && !my && !agrupada
+  const showAuthor = channel && !my && !grouped
   const nameColor = agent && agent.cor in brotoColor ? `var(--nome-${agent.cor})` : undefined
 
   const steps = m.partes.filter((p) => p.tipo === 'steps')
@@ -286,20 +282,21 @@ export function ChatBubble({
   const unanswered = m.partes.find((p) => p.tipo === 'unanswered')
   const text = (unanswered && !unanswered.cut) || isWaiting(m) ? '' : m.texto
   m.partes.forEach((p, i) => {
-    if (p.tipo === 'delivery') attached.push(<FileCard key={i} parte={p} />)
-    else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} agenteId={m.autorId ?? ''} />)
-    else if (p.tipo === 'page') inside.push(<PageCard key={i} parte={p} />)
-    else if (p.tipo === 'delegation') inside.push(<DelegationCard key={i} delegacaoId={p.delegacaoId} />)
-    else if (p.tipo === 'speech') inside.push(<SpeechCard key={i} parte={p} />)
-    else if (p.tipo === 'change') inside.push(<ChangeCard key={i} parte={p} />)
+    if (p.tipo === 'delivery') attached.push(<FileCard key={i} part={p} />)
+    else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} part={p} agentId={m.autorId ?? ''} />)
+    else if (p.tipo === 'page') inside.push(<PageCard key={i} part={p} />)
+    else if (p.tipo === 'delegation') inside.push(<DelegationCard key={i} delegationId={p.delegacaoId} />)
+    else if (p.tipo === 'speech') inside.push(<SpeechCard key={i} part={p} />)
+    else if (p.tipo === 'change') inside.push(<ChangeCard key={i} part={p} />)
     else if (p.tipo === 'proposal') inside.push(<ProposalCard key={i} id={p.propostaId} />)
-    else if (p.tipo === 'error' && !unanswered) inside.push(<AccountError key={i} part={p} compacto />)
-    else if (p.tipo === 'choices') outside.push(<ChoiceCard key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'poll') outside.push(<PollCard key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'attachment') attached.push(<MessageAttachment key={i} anexo={p} />)
+    else if (p.tipo === 'error' && !unanswered) inside.push(<AccountError key={i} part={p} compact />)
+    else if (p.tipo === 'choices') outside.push(<ChoiceCard key={i} messageId={m.id} part={p} />)
+    else if (p.tipo === 'poll') outside.push(<PollCard key={i} messageId={m.id} part={p} />)
+    else if (p.tipo === 'attachment') attached.push(<MessageAttachment key={i} attachment={p} />)
     else if (p.tipo === 'approval') {
-      const approval = aprovacoes.find((a) => a.id === p.aprovacaoId)
-      if (approval && approval.estado !== 'pending') outside.push(<CartaoAprovacao key={i} ap={approval} />)
+      const approval = approvals.find((a) => a.id === p.aprovacaoId)
+      if (approval && approval.estado !== 'pending')
+        outside.push(<CartaoAprovacao key={i} approval={approval} />)
     }
   })
   const previewLink = m.autorTipo !== 'system' ? firstLink(m.texto, ownOrigin) : null
@@ -314,17 +311,17 @@ export function ChatBubble({
   if (system)
     return (
       <div className="msg-sistema">
-        <TextBlock texto={m.texto} />
+        <TextBlock text={m.texto} />
       </div>
     )
 
   return (
     <article
-      className={`msg ${my ? 'msg-minha' : 'msg-outra'} ${agrupada ? 'agrupada' : ''} ${canal ? 'no-canal' : ''}`}
+      className={`msg ${my ? 'msg-minha' : 'msg-outra'} ${grouped ? 'agrupada' : ''} ${channel ? 'no-canal' : ''}`}
     >
-      {!my && (canal || agent) && (
+      {!my && (channel || agent) && (
         <span className="msg-avatar">
-          {!agrupada && <AvatarAuthor tipo={m.autorTipo} id={m.autorId} tamanho={28} />}
+          {!grouped && <AvatarAuthor type={m.autorTipo} id={m.autorId} size={28} />}
         </span>
       )}
       <div className="msg-coluna">
@@ -334,10 +331,10 @@ export function ChatBubble({
             {m.autorTipo === 'integration' && <span className="chip-mcp">{t('chat.msg.app')}</span>}
           </span>
         )}
-        {canal && my && !agrupada && null}
+        {channel && my && !grouped && null}
         {steps.map((p, i) =>
           p.tipo === 'steps' ? (
-            <StepCard key={`p${i}`} itens={p.itens} aberto={comoFizAberto || Boolean(unanswered)} />
+            <StepCard key={`p${i}`} items={p.itens} open={comoFizAberto || Boolean(unanswered)} />
           ) : null,
         )}
         {editing !== null ? (
@@ -380,7 +377,7 @@ export function ChatBubble({
           <>
             {pieces.map((p, i) => (
               <div key={i} className={p.kind === 'prose' ? 'bolha' : 'msg-bloco'}>
-                <TextBlock texto={p.text} nomes={bubbleNames} />
+                <TextBlock text={p.text} names={bubbleNames} />
                 {i === lastProse && inside}
               </div>
             ))}
@@ -429,9 +426,9 @@ export function ChatBubble({
             ))}
           </fieldset>
         )}
-        {abreThread && m.respostas ? (
-          <button type="button" className="msg-respostas" onClick={() => abreThread(m.id)}>
-            <Icon nome="conversa" tamanho={13} /> {plural('chat.msg.replies', m.respostas)}
+        {onOpenThread && m.respostas ? (
+          <button type="button" className="msg-respostas" onClick={() => onOpenThread(m.id)}>
+            <Icon name="conversa" size={13} /> {plural('chat.msg.replies', m.respostas)}
           </button>
         ) : null}
       </div>
@@ -446,7 +443,7 @@ export function ChatBubble({
           aria-expanded={palette}
           onClick={() => setPalette((v) => !v)}
         >
-          <Icon nome={palette ? 'x' : 'estrela'} tamanho={14} />
+          <Icon name={palette ? 'x' : 'estrela'} size={14} />
         </button>
         {m.texto.trim() && (
           <button
@@ -460,7 +457,7 @@ export function ChatBubble({
               })
             }}
           >
-            <Icon nome={copied ? 'ok' : 'copiar'} tamanho={14} />
+            <Icon name={copied ? 'ok' : 'copiar'} size={14} />
           </button>
         )}
         {link && (
@@ -475,17 +472,17 @@ export function ChatBubble({
               })
             }}
           >
-            <Icon nome={copiedLink ? 'ok' : 'link'} tamanho={14} />
+            <Icon name={copiedLink ? 'ok' : 'link'} size={14} />
           </button>
         )}
-        {abreThread && (
+        {onOpenThread && (
           <button
             type="button"
             aria-label={t('chat.msg.replyInThread')}
             title={t('chat.msg.replyInThread')}
-            onClick={() => abreThread(m.id)}
+            onClick={() => onOpenThread(m.id)}
           >
-            <Icon nome="conversa" tamanho={14} />
+            <Icon name="conversa" size={14} />
           </button>
         )}
         {my && edita && editing === null && (
@@ -498,22 +495,22 @@ export function ChatBubble({
               aoEditar?.()
             }}
           >
-            <Icon nome="lapis" tamanho={14} />
+            <Icon name="lapis" size={14} />
           </button>
         )}
-        {my && viraRegra && m.texto.trim() && (
+        {my && onMakeRule && m.texto.trim() && (
           <button
             type="button"
             aria-label={t('chat.msg.makeRule')}
             title={t('chat.msg.makeRuleHint')}
-            onClick={() => viraRegra(m.texto)}
+            onClick={() => onMakeRule(m.texto)}
           >
-            <Icon nome="escudo" tamanho={14} />
+            <Icon name="escudo" size={14} />
           </button>
         )}
-        {refaz && (
-          <button type="button" aria-label={t('chat.msg.redo')} title={t('chat.msg.redo')} onClick={refaz}>
-            <Icon nome="reiniciar" tamanho={14} />
+        {redo && (
+          <button type="button" aria-label={t('chat.msg.redo')} title={t('chat.msg.redo')} onClick={redo}>
+            <Icon name="reiniciar" size={14} />
           </button>
         )}
       </div>
@@ -521,7 +518,7 @@ export function ChatBubble({
   )
 }
 
-export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
+export function NeedsFromYou({ approvals }: { approvals: Approval[] }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
@@ -529,8 +526,8 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
   const [error, setError] = useState('')
   const panel = useAppState((e) => e.painel)
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
-  useRememberPending(aprovacoes, rememberPending)
-  if (!aprovacoes.length) return null
+  useRememberPending(approvals, rememberPending)
+  if (!approvals.length) return null
   const decido = (approval: Approval) => {
     const agentEntry = agents.find((x) => x.id === approval.agenteId)
     return !panel || !agentEntry || approve(panel, eu, agentEntry)
@@ -558,13 +555,13 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
   }
   return (
     <div className="precisa-lista">
-      {aprovacoes.map((approval, n) => (
+      {approvals.map((approval, n) => (
         <section key={approval.id} className="cartao-precisa" aria-label={t('chat.needs.label')}>
           <header className="precisa-topo">
             <span className="precisa-ponto" aria-hidden="true" />
             <strong>{t('chat.needs.label')}</strong>
-            {aprovacoes.length > 1 && (
-              <span>{t('chat.needs.position', { i: n + 1, n: aprovacoes.length })}</span>
+            {approvals.length > 1 && (
+              <span>{t('chat.needs.position', { i: n + 1, n: approvals.length })}</span>
             )}
             {(approval.irreversivel || approval.risco === 'high') && (
               <span className="precisa-risco">
@@ -577,14 +574,14 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
           <h2 className="precisa-titulo">{approval.titulo}</h2>
           {!decido(approval) ? (
             <p className="discreto pequeno pedido-de-outro">
-              <Icon nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: decideWho(approval) })}
+              <Icon name="cadeado" size={12} /> {t('chat.needs.decidedBy', { quem: decideWho(approval) })}
             </p>
           ) : approval.ferramenta === 'cofre_pedir' ? (
-            <FormSecret aprovacao={approval} />
+            <FormSecret approval={approval} />
           ) : approval.ferramenta === 'ask' ? (
-            <FormQuestion aprovacao={approval} />
+            <FormQuestion approval={approval} />
           ) : approval.ferramenta === 'ask_help_on_screen' ? (
-            <FormScreenHelp aprovacao={approval} />
+            <FormScreenHelp approval={approval} />
           ) : (
             <>
               {approval.resumo && <pre className="precisa-comando">{approval.resumo}</pre>}
@@ -593,10 +590,10 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
               )}
               <div className="precisa-acoes">
                 <ApproveButton
-                  tipo="claro"
-                  irreversivel={approval.irreversivel}
+                  type="claro"
+                  irreversible={approval.irreversivel}
                   disabled={busy === approval.id}
-                  onAprova={(how) => decide(approval, 'approved', false, how)}
+                  onApprove={(how) => decide(approval, 'approved', false, how)}
                 />
                 <button
                   type="button"
@@ -625,42 +622,42 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
       ))}
       {error && (
         <p className="erro-texto pequeno precisa-erro" role="alert">
-          <Icon nome="falhou" tamanho={13} /> {error}
+          <Icon name="falhou" size={13} /> {error}
         </p>
       )}
     </div>
   )
 }
 
-function MessageAttachment({ anexo }: { anexo: Extract<Part, { tipo: 'attachment' }> }) {
+function MessageAttachment({ attachment }: { attachment: Extract<Part, { tipo: 'attachment' }> }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const url = api.urlAnexo(ws, anexo.id)
-  if (anexo.mime.startsWith('audio/'))
+  const url = api.urlAnexo(ws, attachment.id)
+  if (attachment.mime.startsWith('audio/'))
     return (
       <div className="anexo-audio">
         {/* biome-ignore lint/a11y/useMediaCaption: voice message; the message text is the transcript */}
         <audio controls preload="metadata" src={url} />
         <span className="discreto pequeno">
-          {anexo.voz
-            ? t(anexo.voz.transcrita ? 'chat.attach.voice' : 'chat.attach.voiceNoTranscript', {
-                tempo: clock(anexo.voz.duracaoMs),
+          {attachment.voz
+            ? t(attachment.voz.transcrita ? 'chat.attach.voice' : 'chat.attach.voiceNoTranscript', {
+                tempo: clock(attachment.voz.duracaoMs),
               })
-            : anexo.nome}
+            : attachment.nome}
         </span>
       </div>
     )
-  if (/^image\/(png|jpeg|webp|gif)$/.test(anexo.mime))
+  if (/^image\/(png|jpeg|webp|gif)$/.test(attachment.mime))
     return (
-      <a className="anexo-imagem" href={url} target="_blank" rel="noreferrer" title={anexo.nome}>
-        <img src={url} alt={anexo.nome} loading="lazy" />
+      <a className="anexo-imagem" href={url} target="_blank" rel="noreferrer" title={attachment.nome}>
+        <img src={url} alt={attachment.nome} loading="lazy" />
       </a>
     )
   return (
-    <a className="anexo-arquivo" href={url} download={anexo.nome}>
-      <Icon nome="arquivo" tamanho={18} />
-      <span className="anexo-nome">{anexo.nome}</span>
-      <span className="discreto">{readableSize(anexo.tamanho)}</span>
+    <a className="anexo-arquivo" href={url} download={attachment.nome}>
+      <Icon name="arquivo" size={18} />
+      <span className="anexo-nome">{attachment.nome}</span>
+      <span className="discreto">{readableSize(attachment.tamanho)}</span>
     </a>
   )
 }

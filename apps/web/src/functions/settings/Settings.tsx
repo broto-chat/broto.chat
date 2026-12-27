@@ -102,13 +102,13 @@ function WithoutAccess() {
 }
 
 export function Settings({
-  secao: requested,
-  raiz = false,
+  section: requested,
+  root = false,
   sub: requestedSub,
   id,
 }: {
-  secao: string
-  raiz?: boolean
+  section: string
+  root?: boolean
   sub?: string | undefined
   id?: string | undefined
 }) {
@@ -138,17 +138,17 @@ export function Settings({
             : section
   return (
     <PageWithNav
-      titulo={t('settings.page.title')}
-      antes={
+      title={t('settings.page.title')}
+      before={
         <button type="button" className="ajustes-volta" onClick={() => go(`/w/${ws}`)}>
-          <Icon nome="esquerda" tamanho={15} />
+          <Icon name="esquerda" size={15} />
           {t('settings.page.backToTeam')}
         </button>
       }
-      rodape={<FooterVersion />}
-      topo={
+      footer={<FooterVersion />}
+      top={
         <label className="busca-ajustes-caixa">
-          <Icon nome="busca" tamanho={15} />
+          <Icon name="busca" size={15} />
           <input
             className="busca-ajustes"
             type="search"
@@ -166,14 +166,14 @@ export function Settings({
           />
         </label>
       }
-      atual={inMenu}
-      raiz={raiz}
-      ir={(k) => {
+      current={inMenu}
+      root={root}
+      onGo={(k) => {
         setTerm('')
         go(`/w/${ws}/settings/${k}`)
       }}
-      voltar={() => go(`/w/${ws}/settings`)}
-      grupos={[
+      onBack={() => go(`/w/${ws}/settings`)}
+      groups={[
         ...GROUPS,
         {
           titulo: 'settings.nav.advanced' as Key,
@@ -229,7 +229,7 @@ export function Settings({
             {section === 'machines' && <MachinesSection />}
             {section === 'vault' && <VaultSection />}
             {section === 'team' && <TeamSection />}
-            {section === 'people' && <PeopleSection aba={sub === 'invites' ? 'invites' : 'people'} />}
+            {section === 'people' && <PeopleSection tab={sub === 'invites' ? 'invites' : 'people'} />}
             {section === 'roles' && <RolesSection />}
             {section === 'sso' && <SsoSection />}
             {section === 'history' && <HistorySection />}
@@ -257,16 +257,16 @@ const TIMEZONE_NAME: Record<string, Key> = {
 }
 
 function ColorChoice({
-  valor,
-  desativado,
-  muda,
+  value,
+  disabled,
+  onChange,
 }: {
-  valor: string | null
-  desativado: boolean
-  muda: (color: string | null) => void
+  value: string | null
+  disabled: boolean
+  onChange: (color: string | null) => void
 }) {
   const { t } = useT()
-  const current = valor ?? workspaceColors[0].hex
+  const current = value ?? workspaceColors[0].hex
   return (
     <div className="escolha-cor" role="radiogroup" aria-label={t('settings.identity.colorLabel')}>
       {workspaceColors.map((c, i) => {
@@ -280,12 +280,12 @@ function ColorChoice({
             aria-checked={marked}
             aria-label={i === 0 ? t('settings.identity.default', { nome: c.nome }) : c.nome}
             title={i === 0 ? t('settings.identity.default', { nome: c.nome }) : c.nome}
-            disabled={desativado}
+            disabled={disabled}
             className={`amostra-cor ${marked ? 'marcada' : ''}`}
             style={tinta(c.hex)}
-            onClick={() => !marked && muda(i === 0 ? null : c.hex)}
+            onClick={() => !marked && onChange(i === 0 ? null : c.hex)}
           >
-            {marked && <Icon nome="ok" tamanho={13} />}
+            {marked && <Icon name="ok" size={13} />}
           </button>
         )
       })}
@@ -331,7 +331,7 @@ function General() {
       <section className="grupo-ajustes">
         <h3>{t('settings.identity.section')}</h3>
         <div className="lista-ajustes">
-          <Line titulo={t('settings.identity.name.title')} texto={t('settings.identity.name.hint')}>
+          <Line title={t('settings.identity.name.title')} text={t('settings.identity.name.hint')}>
             <form
               className="linha"
               onSubmit={(e) => {
@@ -352,9 +352,9 @@ function General() {
               )}
             </form>
           </Line>
-          <Line titulo={t('settings.identity.logo.title')} texto={t('settings.identity.logo.hint')}>
+          <Line title={t('settings.identity.logo.title')} text={t('settings.identity.logo.hint')}>
             <span className="linha">
-              <WorkspaceMark id={ws.id} simbolo={ws.ajustes.simbolo} logo={ws.ajustes.logo} tamanho={40} />
+              <WorkspaceMark id={ws.id} symbol={ws.ajustes.simbolo} logo={ws.ajustes.logo} size={40} />
               {can && (
                 <label className="botao botao-secundario botao-p arquivo-escolhe">
                   {ws.ajustes.logo ? t('settings.identity.logo.replace') : t('settings.identity.logo.upload')}
@@ -392,11 +392,11 @@ function General() {
             </span>
           </Line>
           <Line
-            titulo={t('settings.identity.symbol.title')}
-            texto={ws.ajustes.logo ? t('settings.identity.symbol.kept') : t('settings.identity.symbol.shown')}
+            title={t('settings.identity.symbol.title')}
+            text={ws.ajustes.logo ? t('settings.identity.symbol.kept') : t('settings.identity.symbol.shown')}
           >
             <span className="linha">
-              <WorkspaceMark id={ws.id} simbolo={ws.ajustes.simbolo} tamanho={40} />
+              <WorkspaceMark id={ws.id} symbol={ws.ajustes.simbolo} size={40} />
               {can && (
                 <Button pequeno onClick={() => setChoosingSymbol(true)}>
                   {t('settings.identity.symbol.replace')}
@@ -406,11 +406,11 @@ function General() {
           </Line>
           {choosingSymbol && (
             <ChooseIcon
-              titulo={t('settings.identity.symbol.pick')}
-              atual={readProfile(ws.ajustes.simbolo) ?? symbolOfId(ws.id)}
-              formas={WORKSPACE_SHAPES}
-              fecha={() => setChoosingSymbol(false)}
-              salva={(i) => {
+              title={t('settings.identity.symbol.pick')}
+              current={readProfile(ws.ajustes.simbolo) ?? symbolOfId(ws.id)}
+              shapes={WORKSPACE_SHAPES}
+              onClose={() => setChoosingSymbol(false)}
+              onSave={(i) => {
                 setChoosingSymbol(false)
                 adjust({ ajustes: { simbolo: profileCode(i) } }, t('settings.identity.symbol.changed'), {
                   ajustes: { simbolo: ws.ajustes.simbolo ?? null },
@@ -418,23 +418,23 @@ function General() {
               }}
             />
           )}
-          <Line titulo={t('settings.identity.color.title')} texto={t('settings.identity.color.hint')}>
+          <Line title={t('settings.identity.color.title')} text={t('settings.identity.color.hint')}>
             <ColorChoice
-              valor={ws.ajustes.cor ?? null}
-              desativado={!can}
-              muda={(color) =>
+              value={ws.ajustes.cor ?? null}
+              disabled={!can}
+              onChange={(color) =>
                 adjust({ ajustes: { cor: color } }, t('settings.identity.color.changed'), {
                   ajustes: { cor: ws.ajustes.cor ?? null },
                 })
               }
             />
           </Line>
-          <Line titulo={t('settings.identity.tz.title')} texto={t('settings.identity.tz.hint')}>
+          <Line title={t('settings.identity.tz.title')} text={t('settings.identity.tz.hint')}>
             <Choice
-              rotulo={t('settings.identity.tz.title')}
-              desativado={!can}
-              valor={ws.ajustes.fuso}
-              opcoes={[
+              label={t('settings.identity.tz.title')}
+              disabled={!can}
+              value={ws.ajustes.fuso}
+              options={[
                 'America/Sao_Paulo',
                 'America/Maceio',
                 'America/Manaus',
@@ -446,7 +446,7 @@ function General() {
                 'Europe/Lisbon',
                 'UTC',
               ].map((f) => ({ valor: f, rotulo: timezoneName(f) }))}
-              muda={(f) =>
+              onChange={(f) =>
                 adjust(
                   { ajustes: { fuso: f } },
                   t('settings.identity.tz.changed', { fuso: timezoneName(f) }),
@@ -463,7 +463,7 @@ function General() {
   )
 }
 
-export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
+export function Usage({ withoutTop = false }: { withoutTop?: boolean } = {}) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
@@ -536,18 +536,18 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
 
   return (
     <>
-      <header className={semTopo ? 'uso-controles' : 'ajustes-topo'}>
-        {semTopo ? <span className="espaco" /> : <h2>{t('settings.usage.title')}</h2>}
+      <header className={withoutTop ? 'uso-controles' : 'ajustes-topo'}>
+        {withoutTop ? <span className="espaco" /> : <h2>{t('settings.usage.title')}</h2>}
         <span className="linha">
           <Segmented
-            rotulo={t('settings.usage.period')}
-            valor={String(days)}
-            opcoes={[
+            label={t('settings.usage.period')}
+            value={String(days)}
+            options={[
               { valor: '1', texto: t('settings.usage.today') },
               { valor: '7', texto: t('settings.usage.days7') },
               { valor: '30', texto: t('settings.usage.days30') },
             ]}
-            muda={(v) => setDays(Number(v))}
+            onChange={(v) => setDays(Number(v))}
           />
           <Button
             pequeno
@@ -577,13 +577,9 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
       </header>
       <MonthCeiling />
       {state === 'failed' ? (
-        <Failure
-          nivel="h3"
-          titulo={t('settings.usage.loadFailed')}
-          aoTentar={() => setAttempt((n) => n + 1)}
-        />
+        <Failure level="h3" title={t('settings.usage.loadFailed')} onTry={() => setAttempt((n) => n + 1)} />
       ) : state === 'loading' ? (
-        <Skeleton rotulo={t('settings.usage.loading')} linhas={3} alturaMinima={140} />
+        <Skeleton label={t('settings.usage.loading')} lines={3} minHeight={140} />
       ) : (
         <>
           <div className="grade-numeros tres">
@@ -659,11 +655,11 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
                     <div className="linha">
                       {a && (
                         <Broto
-                          cor={a.cor}
-                          agenteId={a.id}
-                          estado={a.estado}
-                          expressao={a.expressao}
-                          tamanho={36}
+                          color={a.cor}
+                          agentId={a.id}
+                          state={a.estado}
+                          expression={a.expressao}
+                          size={36}
                         />
                       )}
                       <span className="item-textos">

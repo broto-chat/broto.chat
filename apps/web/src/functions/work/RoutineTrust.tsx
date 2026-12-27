@@ -45,10 +45,10 @@ export function RoutineTrust({
         <span>{t('work.routines.trust.option')}</span>
         <span className="espaco" />
         <Interruptor
-          rotulo={t('work.routines.trust.option')}
-          ligado={trusted}
-          desligado={!allowed || saving}
-          muda={(v) => (v ? setAsking(true) : save(false))}
+          label={t('work.routines.trust.option')}
+          enabled={trusted}
+          disabled={!allowed || saving}
+          onChange={(v) => (v ? setAsking(true) : save(false))}
         />
       </div>
       <p className="discreto pequeno">
@@ -64,13 +64,13 @@ export function RoutineTrust({
       )}
       {asking && (
         <Modal
-          titulo={t('work.routines.trust.question', { routine: r.nome })}
-          texto={[
+          title={t('work.routines.trust.question', { routine: r.nome })}
+          text={[
             t('work.routines.trust.confirmText', { agent: agent.nome }),
             ...(repo ? [t('work.routines.trust.githubWarning', { repo })] : []),
           ].join(' ')}
-          fecha={() => setAsking(false)}
-          rodape={
+          onClose={() => setAsking(false)}
+          footer={
             <>
               <Button tipo="fantasma" onClick={() => setAsking(false)}>
                 {t('work.routines.cancel')}

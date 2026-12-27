@@ -13,13 +13,13 @@ import { CommonReturn, Point, type Seen } from './common'
 const DEADLINE_DAYS = ['30', '90', '120', '180']
 
 export function Regras({
-  regras,
-  notas,
-  abre,
+  rules,
+  notes,
+  onOpen,
 }: {
-  regras: BrainRules
-  notas: WikiPage[]
-  abre: (p: WikiPage | Seen | null) => void
+  rules: BrainRules
+  notes: WikiPage[]
+  onOpen: (p: WikiPage | Seen | null) => void
 }) {
   const { t } = useT()
   const deadlines = [
@@ -32,7 +32,7 @@ export function Regras({
   const canImport = can('wiki.editar')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [forbidden, setForbidden] = useState(regras.nuncaGuardar.join('\n'))
+  const [forbidden, setForbidden] = useState(rules.nuncaGuardar.join('\n'))
   const [fresh, setNew] = useState('')
   const files = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
@@ -40,19 +40,19 @@ export function Regras({
   const save = async (d: Partial<BrainRules>) => {
     setError('')
     try {
-      await api.ajusta(ws, { ajustes: { cerebro: { ...regras, ...d } } })
+      await api.ajusta(ws, { ajustes: { cerebro: { ...rules, ...d } } })
       await reload()
     } catch (x) {
       setError((x as Error).message)
     }
   }
   const changeType = (id: string, d: Partial<NoteType>) =>
-    save({ tipos: regras.tipos.map((tp) => (tp.id === id ? { ...tp, ...d } : tp)) })
+    save({ tipos: rules.tipos.map((tp) => (tp.id === id ? { ...tp, ...d } : tp)) })
   const apply = (model: string) => {
     const m = BRAIN_MODELS[model]
     if (!m) return
-    const novos = m.tipos.filter((tp) => !regras.tipos.some((x) => x.id === tp.id))
-    save({ tipos: [...regras.tipos, ...novos], modelos: [...new Set([...regras.modelos, model])] })
+    const novos = m.tipos.filter((tp) => !rules.tipos.some((x) => x.id === tp.id))
+    save({ tipos: [...rules.tipos, ...novos], modelos: [...new Set([...rules.modelos, model])] })
   }
   const createType = () => {
     const nome = fresh.trim()
@@ -62,11 +62,11 @@ export function Regras({
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-    if (!id || regras.tipos.some((tp) => tp.id === id)) return setError(t('library.rules.exists'))
+    if (!id || rules.tipos.some((tp) => tp.id === id)) return setError(t('library.rules.exists'))
     setNew('')
     save({
       tipos: [
-        ...regras.tipos,
+        ...rules.tipos,
         {
           id,
           nome,
@@ -116,11 +116,11 @@ export function Regras({
       setError((x as Error).message)
     }
   }
-  const used = (id: string) => notas.filter((n) => n.tipo === id).length
+  const used = (id: string) => notes.filter((n) => n.tipo === id).length
 
   return (
     <div className="cerebro-vista cerebro-regras">
-      <CommonReturn abre={abre} />
+      <CommonReturn onOpen={onOpen} />
       <h2>{t('library.brain.rules')}</h2>
       <p className="discreto">{t('library.rules.hint')}</p>
       {!canChange && <p className="discreto pequeno">{t('library.rules.adminOnly')}</p>}
@@ -133,14 +133,14 @@ export function Regras({
       <h3>{t('library.rules.templates')}</h3>
       <div className="cerebro-modelos">
         {Object.entries(BRAIN_MODELS).map(([k, m]) => {
-          const already = regras.modelos.includes(k)
+          const already = rules.modelos.includes(k)
           return (
             <div key={k} className={`cerebro-modelo-cartao ${already ? 'ja' : ''}`}>
               <div className="linha">
                 <b>{m.nome}</b>
                 <span className="espaco" />
                 {already ? (
-                  <Label papel="pronto" icone="ok">
+                  <Label kind="pronto" icon="ok">
                     {t('library.rules.applied')}
                   </Label>
                 ) : (
@@ -153,7 +153,7 @@ export function Regras({
               <div className="filtros">
                 {m.tipos.map((tp) => (
                   <span key={tp.id} className="pilula pequena">
-                    <Point cor={tp.cor} /> {tp.nome}
+                    <Point color={tp.cor} /> {tp.nome}
                   </span>
                 ))}
               </div>
@@ -164,10 +164,10 @@ export function Regras({
 
       <h3>{t('library.rules.types')}</h3>
       <ul className="cerebro-tipos">
-        {regras.tipos.map((tp) => (
+        {rules.tipos.map((tp) => (
           <li key={tp.id}>
             <div className="cerebro-tipo-nome">
-              <Point cor={tp.cor} />
+              <Point color={tp.cor} />
               <span>
                 <b>{tp.nome}</b>
                 <span className="discreto pequeno">
@@ -189,22 +189,22 @@ export function Regras({
             </div>
             <div className="cerebro-tipo-controles">
               <Segmented
-                rotulo={t('library.rules.whoWrites', { name: tp.nome })}
-                valor={tp.escrita}
-                muda={(v) => canChange && changeType(tp.id, { escrita: v })}
-                opcoes={[
+                label={t('library.rules.whoWrites', { name: tp.nome })}
+                value={tp.escrita}
+                onChange={(v) => canChange && changeType(tp.id, { escrita: v })}
+                options={[
                   { valor: 'livre', texto: t('library.rules.agentWrites') },
                   { valor: 'revisao', texto: t('library.rules.agentProposes') },
                   { valor: 'pessoas', texto: t('library.rules.onlyPeople') },
                 ]}
               />
               <Choice
-                valor={tp.revisarDias === null ? 'nunca' : String(tp.revisarDias)}
-                opcoes={deadlines}
-                muda={(v) => changeType(tp.id, { revisarDias: v === 'nunca' ? null : Number(v) })}
-                rotulo={t('library.rules.reviewOf', { name: tp.nome })}
-                tamanho="p"
-                desativado={!canChange}
+                value={tp.revisarDias === null ? 'nunca' : String(tp.revisarDias)}
+                options={deadlines}
+                onChange={(v) => changeType(tp.id, { revisarDias: v === 'nunca' ? null : Number(v) })}
+                label={t('library.rules.reviewOf', { name: tp.nome })}
+                size="p"
+                disabled={!canChange}
               />
               <button
                 type="button"
@@ -212,9 +212,9 @@ export function Regras({
                 aria-label={t('library.rules.removeType', { name: tp.nome })}
                 title={used(tp.id) ? t('library.rules.removeTypeNotes') : t('library.rules.removeTypeTitle')}
                 disabled={!canChange}
-                onClick={() => save({ tipos: regras.tipos.filter((x) => x.id !== tp.id) })}
+                onClick={() => save({ tipos: rules.tipos.filter((x) => x.id !== tp.id) })}
               >
-                <Icon nome="x" tamanho={14} />
+                <Icon name="x" size={14} />
               </button>
             </div>
           </li>
@@ -250,9 +250,9 @@ export function Regras({
           </span>
           <span className="espaco" />
           <Interruptor
-            rotulo={t('library.rules.searchFirst')}
-            ligado={regras.lerAntes}
-            muda={(v) => canChange && save({ lerAntes: v })}
+            label={t('library.rules.searchFirst')}
+            enabled={rules.lerAntes}
+            onChange={(v) => canChange && save({ lerAntes: v })}
           />
         </div>
         <div className="linha">
@@ -263,9 +263,9 @@ export function Regras({
           </span>
           <span className="espaco" />
           <Interruptor
-            rotulo={t('library.rules.recordAfter')}
-            ligado={regras.escreverDepois}
-            muda={(v) => canChange && save({ escreverDepois: v })}
+            label={t('library.rules.recordAfter')}
+            enabled={rules.escreverDepois}
+            onChange={(v) => canChange && save({ escreverDepois: v })}
           />
         </div>
         <div className="linha">
@@ -276,10 +276,10 @@ export function Regras({
           </span>
           <span className="espaco" />
           <Segmented
-            rotulo={t('library.rules.readSizeLabel')}
-            valor={String(regras.orcamento)}
-            muda={(v) => canChange && save({ orcamento: Number(v) })}
-            opcoes={[
+            label={t('library.rules.readSizeLabel')}
+            value={String(rules.orcamento)}
+            onChange={(v) => canChange && save({ orcamento: Number(v) })}
+            options={[
               { valor: '2000', texto: t('library.rules.read.small') },
               { valor: '6000', texto: t('library.rules.read.medium') },
               { valor: '12000', texto: t('library.rules.read.large') },
@@ -305,7 +305,7 @@ export function Regras({
                 .filter(Boolean),
             ),
           ].slice(0, 100)
-          if (list.join('\n') !== regras.nuncaGuardar.join('\n')) save({ nuncaGuardar: list })
+          if (list.join('\n') !== rules.nuncaGuardar.join('\n')) save({ nuncaGuardar: list })
         }}
         placeholder={t('library.rules.neverPlaceholder')}
         aria-label={t('library.rules.neverLabel')}

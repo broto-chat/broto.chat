@@ -158,11 +158,11 @@ export function InboxPanel() {
     const agentEntry = agentOf(i)
     return agentEntry ? (
       <Broto
-        cor={agentEntry.cor}
-        estado={agentEntry.estado}
-        expressao={agentEntry.expressao}
-        agenteId={agentEntry.id}
-        tamanho={size}
+        color={agentEntry.cor}
+        state={agentEntry.estado}
+        expression={agentEntry.expressao}
+        agentId={agentEntry.id}
+        size={size}
       />
     ) : (
       <span className="avatar-pessoa">{initial(i.autor)}</span>
@@ -197,7 +197,7 @@ export function InboxPanel() {
             disabled={!can}
             onClick={() => mark(i)}
           >
-            <span aria-hidden="true">{marked.includes(i.chave) && <Icon nome="ok" tamanho={11} />}</span>
+            <span aria-hidden="true">{marked.includes(i.chave) && <Icon name="ok" size={11} />}</span>
           </button>
         )}
         <button
@@ -211,7 +211,7 @@ export function InboxPanel() {
             <span className="cxa-titulo">
               {isProblem(i) && (
                 <span className="cxa-perigo">
-                  <Icon nome="aviso" tamanho={14} />
+                  <Icon name="aviso" size={14} />
                 </span>
               )}
               <span>
@@ -248,9 +248,9 @@ export function InboxPanel() {
           <span className="cxa-pedido-titulo">{i.titulo}</span>
           {approval && approval.ferramenta !== 'ask' && <span className="cxa-pedido-sub">{i.texto}</span>}
         </button>
-        {i.acao && <InboxAction acao={i.acao} />}
+        {i.acao && <InboxAction action={i.acao} />}
         {approval && approval.ferramenta !== 'ask' && approval.ferramenta !== 'ask_help_on_screen' ? (
-          <Approve id={approval.id} sempre />
+          <Approve id={approval.id} always />
         ) : i.acao ? null : (
           <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>
             {i.tipo === 'proposta'
@@ -278,7 +278,7 @@ export function InboxPanel() {
           <span className="cxa-sub">
             {isProblem(i) && (
               <span className="cxa-perigo">
-                <Icon nome="aviso" tamanho={14} />
+                <Icon name="aviso" size={14} />
               </span>
             )}
             <span>{i.texto}</span>
@@ -295,7 +295,7 @@ export function InboxPanel() {
       className="cxa-botao fantasma cxa-arquiva-resto"
       onClick={() => arquiva(rest.flatMap((i) => i.chaves))}
     >
-      <Icon nome="arquivar" tamanho={16} />
+      <Icon name="arquivar" size={16} />
       {t('inbox.archiveRest')}
     </button>
   )
@@ -342,7 +342,7 @@ export function InboxPanel() {
         <div className="cxa-vazio">
           <Petals />
           <div>
-            <Broto cor="ouro" estado="idle" tamanho={132} seguir interativo />
+            <Broto color="ouro" state="idle" size={132} follow interactive />
             <h2>{t('inbox.allCaughtUp')}</h2>
             <p>{filter === 'tudo' ? t('inbox.empty.all') : t('inbox.empty.filtered')}</p>
             <button type="button" className="cxa-botao neutro" onClick={() => go(`/w/${ws}/work/operation`)}>
@@ -415,8 +415,8 @@ export function InboxPanel() {
             <Preview
               item={open}
               selecionando={selecionando}
-              abre={() => abre(open)}
-              arquiva={() => archive(open)}
+              onOpen={() => abre(open)}
+              onArchive={() => archive(open)}
             />
           )}
         </div>

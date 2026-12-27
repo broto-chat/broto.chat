@@ -14,9 +14,9 @@ describe('server panel on login', () => {
   test('online shows version, page address and the public one separately', () => {
     const h = renderToStaticMarkup(
       <ServerPanelView
-        estado={{ tipo: 'ok', info: info({ publico: 'https://x.dev' }) }}
-        endereco="localhost:3000"
-        noApp={false}
+        state={{ tipo: 'ok', info: info({ publico: 'https://x.dev' }) }}
+        address="localhost:3000"
+        inApp={false}
       />,
     )
     expect(h).toContain('broto.chat 0.2.0')
@@ -30,9 +30,9 @@ describe('server panel on login', () => {
   test('public equal to the page address is not repeated', () => {
     const h = renderToStaticMarkup(
       <ServerPanelView
-        estado={{ tipo: 'ok', info: info({ publico: 'https://x.dev/' }) }}
-        endereco="x.dev"
-        noApp={false}
+        state={{ tipo: 'ok', info: info({ publico: 'https://x.dev/' }) }}
+        address="x.dev"
+        inApp={false}
       />,
     )
     expect(h).not.toContain('Public')
@@ -40,7 +40,7 @@ describe('server panel on login', () => {
 
   test('null public shows only the page address', () => {
     const h = renderToStaticMarkup(
-      <ServerPanelView estado={{ tipo: 'ok', info: info() }} endereco="localhost:3000" noApp={false} />,
+      <ServerPanelView state={{ tipo: 'ok', info: info() }} address="localhost:3000" inApp={false} />,
     )
     expect(h).toContain('Online')
     expect(h).toContain('localhost:3000')
@@ -49,7 +49,7 @@ describe('server panel on login', () => {
   })
 
   test('checking, without address, shows This computer', () => {
-    const h = renderToStaticMarkup(<ServerPanelView estado={{ tipo: 'carregando' }} endereco="" noApp />)
+    const h = renderToStaticMarkup(<ServerPanelView state={{ tipo: 'carregando' }} address="" inApp />)
     expect(h).toContain('Checking…')
     expect(h).not.toContain('Online')
     expect(h).toContain('endereco suave')
@@ -58,7 +58,7 @@ describe('server panel on login', () => {
 
   test('no answer and in the app', () => {
     const h = renderToStaticMarkup(
-      <ServerPanelView estado={{ tipo: 'fora' }} endereco="localhost:3000" noApp />,
+      <ServerPanelView state={{ tipo: 'fora' }} address="localhost:3000" inApp />,
     )
     expect(h).toContain('No answer')
     expect(h).toContain('localhost:3000')
@@ -68,7 +68,7 @@ describe('server panel on login', () => {
   test('answer without app (proxy with HTML) does not become Online', () => {
     const trash = { ok: true } as unknown as ReturnType<typeof info>
     const h = renderToStaticMarkup(
-      <ServerPanelView estado={{ tipo: 'ok', info: trash }} endereco="x.dev" noApp={false} />,
+      <ServerPanelView state={{ tipo: 'ok', info: trash }} address="x.dev" inApp={false} />,
     )
     expect(h).toContain('No answer')
     expect(h).not.toContain('Online')

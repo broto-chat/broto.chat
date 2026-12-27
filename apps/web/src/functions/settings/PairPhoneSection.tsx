@@ -8,20 +8,20 @@ import { useInterval } from '../../hooks/teamPackage'
 import { Button } from '../../primitives/base'
 import { qrMatrix } from './qr'
 
-export function QrSvg({ texto, rotulo }: { texto: string; rotulo: string }) {
+export function QrSvg({ text, label }: { text: string; label: string }) {
   const path = useMemo(() => {
-    const m = qrMatrix(texto)
+    const m = qrMatrix(text)
     let d = ''
     for (let y = 0; y < m.length; y++)
       for (let x = 0; x < m.length; x++) if (m[y]?.[x]) d += `M${x + 4} ${y + 4}h1v1h-1z`
     return { d, lado: m.length + 8 }
-  }, [texto])
+  }, [text])
   return (
     <svg
       className="qr-celular"
       viewBox={`0 0 ${path.lado} ${path.lado}`}
       role="img"
-      aria-label={rotulo}
+      aria-label={label}
       shapeRendering="crispEdges"
     >
       <rect width={path.lado} height={path.lado} fill="#fff" />
@@ -39,7 +39,7 @@ export const onlyInThisComputer = (url: string) => {
   }
 }
 
-export function PairPhoneSection({ semTitulo = false }: { semTitulo?: boolean } = {}) {
+export function PairPhoneSection({ withoutTitle = false }: { withoutTitle?: boolean } = {}) {
   const { t } = useT()
   const [qr, setQr] = useState<{ url: string; ate: number } | null>(null)
   const [remaining, setRemaining] = useState(0)
@@ -78,11 +78,11 @@ export function PairPhoneSection({ semTitulo = false }: { semTitulo?: boolean } 
 
   return (
     <section className="grupo-ajustes">
-      {!semTitulo && <h3>{t('settings.pairPhone.title')}</h3>}
+      {!withoutTitle && <h3>{t('settings.pairPhone.title')}</h3>}
       <p className="discreto pequeno">{t('settings.pairPhone.hint')}</p>
       {qr ? (
         <div className="parear-qr">
-          <QrSvg texto={qr.url} rotulo={t('settings.pairPhone.qrLabel')} />
+          <QrSvg text={qr.url} label={t('settings.pairPhone.qrLabel')} />
           <p className="discreto pequeno" role="status">
             {t('settings.pairPhone.validFor', { tempo: count(remaining) })}
           </p>

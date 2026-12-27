@@ -56,10 +56,10 @@ export function ResumoDeVolta() {
   }
   return (
     <RollbackSummaryView
-      resumo={summary}
-      aoAbrir={(i) => void doOpen(i.chave)}
-      aoVerCaixa={() => go(`/w/${ws}`)}
-      aoDispensar={close}
+      summary={summary}
+      onOpen={(i) => void doOpen(i.chave)}
+      onOpenInbox={() => go(`/w/${ws}`)}
+      onDismiss={close}
     />
   )
 }

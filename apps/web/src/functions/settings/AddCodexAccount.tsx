@@ -12,16 +12,16 @@ type Mode = 'chatgpt' | 'chave'
 
 export function AddCodexAccount({
   ws,
-  fecha,
-  pronta,
+  onClose,
+  onReady,
   reentra,
-  volta,
+  onBack,
 }: {
   ws: string
-  fecha: () => void
-  pronta: (c: AiAccount) => void
+  onClose: () => void
+  onReady: (c: AiAccount) => void
   reentra?: AiAccount | undefined
-  volta?: (() => void) | undefined
+  onBack?: (() => void) | undefined
 }) {
   const { t } = useT()
   const [mode, setMode] = useState<Mode>('chatgpt')
@@ -82,7 +82,7 @@ export function AddCodexAccount({
         account = await codex.conclui(ws, input.id, nickname.trim() || undefined)
         openItem.current = null
       }
-      pronta(account)
+      onReady(account)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -93,16 +93,16 @@ export function AddCodexAccount({
   const canSend = mode === 'chave' ? Boolean(key.trim()) : entered
   return (
     <Modal
-      titulo={
+      title={
         reentra ? t('settings.codex.signInAgain', { apelido: reentra.apelido }) : t('settings.codex.title')
       }
-      texto={reentra ? undefined : t('settings.codex.hint')}
-      fecha={fecha}
-      largura="medio"
-      rodape={
+      text={reentra ? undefined : t('settings.codex.hint')}
+      onClose={onClose}
+      width="medio"
+      footer={
         <>
-          <Button tipo="fantasma" onClick={volta ?? fecha}>
-            {volta ? t('settings.codex.back') : t('settings.codex.cancel')}
+          <Button tipo="fantasma" onClick={onBack ?? onClose}>
+            {onBack ? t('settings.codex.back') : t('settings.codex.cancel')}
           </Button>
           <Button tipo="principal" type="submit" form="adiciona-codex" disabled={!canSend || busy}>
             {busy ? t('settings.codex.checking') : t('settings.codex.connect')}
@@ -113,20 +113,20 @@ export function AddCodexAccount({
       <form id="adiciona-codex" className="pilha" onSubmit={send}>
         {!reentra && (
           <Segmented
-            rotulo={t('settings.codex.how')}
-            valor={mode}
-            opcoes={[
+            label={t('settings.codex.how')}
+            value={mode}
+            options={[
               { valor: 'chatgpt', texto: t('settings.codex.mode.chatgpt') },
               { valor: 'chave', texto: t('settings.codex.mode.key') },
             ]}
-            muda={(v) => {
+            onChange={(v) => {
               setMode(v)
               setError('')
             }}
           />
         )}
         {!reentra && (
-          <Field rotulo={t('settings.codex.name')} dica={t('settings.codex.name.hint')}>
+          <Field label={t('settings.codex.name')} hint={t('settings.codex.name.hint')}>
             <input
               value={nickname}
               maxLength={80}
@@ -136,7 +136,7 @@ export function AddCodexAccount({
           </Field>
         )}
         {mode === 'chave' ? (
-          <Field rotulo={t('settings.codex.mode.key')} dica={t('settings.codex.key.hint')}>
+          <Field label={t('settings.codex.mode.key')} hint={t('settings.codex.key.hint')}>
             <input
               type="password"
               value={key}
@@ -171,7 +171,7 @@ export function AddCodexAccount({
               <li role="status">
                 {entered ? (
                   <span>
-                    <Icon nome="ok" tamanho={14} /> {t('settings.codex.signedIn')}
+                    <Icon name="ok" size={14} /> {t('settings.codex.signedIn')}
                   </span>
                 ) : (
                   <span className="discreto">
@@ -183,7 +183,7 @@ export function AddCodexAccount({
           </ol>
         )}
         <p className="discreto pequeno">
-          <Icon nome="cadeado" tamanho={12} /> {t('settings.codex.privacy')}
+          <Icon name="cadeado" size={12} /> {t('settings.codex.privacy')}
         </p>
         {error && (
           <p className="erro-texto pequeno" role="alert">

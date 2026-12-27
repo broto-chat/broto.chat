@@ -24,82 +24,82 @@ type Sub = 'raiz' | 'computador'
 const DETAILS_BUTTON = '.conversa-topo-detalhes[aria-pressed]'
 
 function Line({
-  icone,
-  rotulo,
-  valor,
+  icon,
+  label,
+  value,
   onClick,
 }: {
-  icone: string
-  rotulo: string
-  valor: ReactNode
+  icon: string
+  label: string
+  value: ReactNode
   onClick: () => void
 }) {
   return (
     <button type="button" className="painel-linha" onClick={onClick}>
-      <Icon nome={icone} tamanho={16} />
-      <span className="linha-rotulo">{rotulo}</span>
+      <Icon name={icon} size={16} />
+      <span className="linha-rotulo">{label}</span>
       <span className="espaco" />
-      <span className="linha-valor">{valor}</span>
-      <Icon nome="direita" tamanho={14} />
+      <span className="linha-valor">{value}</span>
+      <Icon name="direita" size={14} />
     </button>
   )
 }
 
-function PanelTop({ titulo, fecha, volta }: { titulo: string; fecha: () => void; volta?: () => void }) {
+function PanelTop({ title, onClose, onBack }: { title: string; onClose: () => void; onBack?: () => void }) {
   const { t } = useT()
   return (
     <header className="painel-topo">
-      {volta && (
+      {onBack && (
         <button
           type="button"
           className="conversa-topo-botao"
           aria-label={t('chat.panel.back')}
-          onClick={volta}
+          onClick={onBack}
         >
-          <Icon nome="esquerda" tamanho={16} />
+          <Icon name="esquerda" size={16} />
         </button>
       )}
       <h2 className="painel-titulo" tabIndex={-1}>
-        {titulo}
+        {title}
       </h2>
       <button
         type="button"
         className="conversa-topo-botao"
         aria-label={t('chat.panel.close')}
-        onClick={fecha}
+        onClick={onClose}
       >
-        <Icon nome="x" tamanho={16} />
+        <Icon name="x" size={16} />
       </button>
     </header>
   )
 }
 
 export function AgentPanel({
-  agenteId,
-  fecha,
-  naTela = false,
+  agentId,
+  onClose,
+  onScreen = false,
   entra,
 }: {
-  agenteId: string
-  fecha: () => void
-  naTela?: boolean
+  agentId: string
+  onClose: () => void
+  onScreen?: boolean
   entra: boolean
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
-  const agent = panel?.agentes.find((a) => a.id === agenteId)
+  const agent = panel?.agentes.find((a) => a.id === agentId)
   const [sub, setSub] = useState<Sub>('raiz')
-  useAfter(() => react(agenteId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agenteId])
+  useAfter(() => react(agentId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agentId])
   const [detail, setDetail] = useState<string | null>(null)
 
-  const profileData = useFetched(() => api.agente(ws, agenteId), [ws, agenteId], {
+  const profileData = useFetched(() => api.agente(ws, agentId), [ws, agentId], {
     aviso: (a) =>
-      (a.tipo === 'rotina' && a.rotina.agenteId === agenteId) ||
-      (a.tipo === 'execucao' && a.execucao.agenteId === agenteId && a.execucao.estado === 'ready'),
+      (a.tipo === 'rotina' && a.rotina.agenteId === agentId) ||
+      (a.tipo === 'execucao' && a.execucao.agenteId === agentId && a.execucao.estado === 'ready'),
   })
-  const memoryList = useFetched(() => api.memorias(ws, agenteId), [ws, agenteId], {
-    aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agenteId,
+  const memoryList = useFetched(() => api.memorias(ws, agentId), [ws, agentId], {
+    aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agentId,
   })
   const routines = profileData.data?.rotinas
   const recent = profileData.data?.execucoes.slice(0, 5) ?? []
@@ -114,27 +114,33 @@ export function AgentPanel({
   const machine = panel.maquinas.find((m) => m.id === agentMachine(agent, panel.workspace))
 
   return (
-    <SidePanel label={agent.nome} onClose={fecha} enter={entra} focus=".painel-titulo" back={DETAILS_BUTTON}>
+    <SidePanel
+      label={agent.nome}
+      onClose={onClose}
+      enter={entra}
+      focus=".painel-titulo"
+      back={DETAILS_BUTTON}
+    >
       {(close) => (
         <>
           <PanelTop
-            titulo={sub === 'raiz' ? t('chat.header.details') : t('chat.panel.computer')}
-            fecha={close}
-            {...(sub !== 'raiz' ? { volta: () => setSub('raiz') } : {})}
+            title={sub === 'raiz' ? t('chat.header.details') : t('chat.panel.computer')}
+            onClose={close}
+            {...(sub !== 'raiz' ? { onBack: () => setSub('raiz') } : {})}
           />
 
           <div className={`painel-rolagem ${sub !== 'raiz' ? 'painel-sub' : ''}`}>
             {sub === 'raiz' && (
               <>
-                <CardWithPointer agente={agent} className="painel-quem">
+                <CardWithPointer agent={agent} className="painel-quem">
                   <Broto
-                    cor={agent.cor}
-                    estado={agent.estado}
-                    expressao={agent.expressao}
-                    agenteId={agent.id}
-                    tamanho={64}
-                    seguir
-                    interativo
+                    color={agent.cor}
+                    state={agent.estado}
+                    expression={agent.expressao}
+                    agentId={agent.id}
+                    size={64}
+                    follow
+                    interactive
                   />
                   <span className="painel-quem-textos">
                     <strong>{agent.nome}</strong>
@@ -147,7 +153,7 @@ export function AgentPanel({
                     title={t('chat.panel.edit')}
                     onClick={() => profile('appearance')}
                   >
-                    <Icon nome="lapis" tamanho={16} />
+                    <Icon name="lapis" size={16} />
                   </button>
                 </CardWithPointer>
                 {agent.instrucoes && <p className="painel-sobre">{agent.instrucoes}</p>}
@@ -155,9 +161,9 @@ export function AgentPanel({
                   <p className="painel-atividade">{agent.atividade}</p>
                 )}
 
-                <ScreenThumbnail agente={agent} abre={() => setSub('computador')} />
+                <ScreenThumbnail agent={agent} onOpen={() => setSub('computador')} />
 
-                {detail && <RunDetail id={detail} fecha={() => setDetail(null)} />}
+                {detail && <RunDetail id={detail} onClose={() => setDetail(null)} />}
                 {recent.length > 0 && (
                   <section className="painel-secao">
                     <header>
@@ -177,8 +183,8 @@ export function AgentPanel({
                           >
                             {e.estado !== 'ready' && (
                               <Icon
-                                nome={e.estado === 'failed' ? 'failed' : 'relogio'}
-                                tamanho={15}
+                                name={e.estado === 'failed' ? 'failed' : 'relogio'}
+                                size={15}
                                 className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'waiting' ? 'atencao' : 'neutro'}`}
                               />
                             )}
@@ -197,27 +203,27 @@ export function AgentPanel({
                   </header>
                   <div className="painel-grupo">
                     <Line
-                      icone="chip"
-                      rotulo={t('chat.panel.brain')}
-                      valor={modelName(agent.provedor, agent.modelo)}
+                      icon="chip"
+                      label={t('chat.panel.brain')}
+                      value={modelName(agent.provedor, agent.modelo)}
                       onClick={() => profile('brain')}
                     />
                     <Line
-                      icone="escudo"
-                      rotulo={t('chat.panel.access')}
-                      valor={t('chat.panel.accessValue', { n: released, total: panel.grupos.length })}
+                      icon="escudo"
+                      label={t('chat.panel.access')}
+                      value={t('chat.panel.accessValue', { n: released, total: panel.grupos.length })}
                       onClick={() => profile('access')}
                     />
                     <Line
-                      icone="computador"
-                      rotulo={t('chat.panel.computer')}
-                      valor={machine ? machine.nome : t('chat.panel.folderOnly')}
+                      icon="computador"
+                      label={t('chat.panel.computer')}
+                      value={machine ? machine.nome : t('chat.panel.folderOnly')}
                       onClick={() => profile('computer')}
                     />
                     <Line
-                      icone="memoria"
-                      rotulo={t('chat.panel.memory')}
-                      valor={
+                      icon="memoria"
+                      label={t('chat.panel.memory')}
+                      value={
                         memories === undefined
                           ? pending(memoryList.failed)
                           : memories || t('chat.panel.memoryEmpty')
@@ -225,9 +231,9 @@ export function AgentPanel({
                       onClick={() => profile('memory')}
                     />
                     <Line
-                      icone="relogio"
-                      rotulo={t('chat.panel.routines')}
-                      valor={
+                      icon="relogio"
+                      label={t('chat.panel.routines')}
+                      value={
                         routines
                           ? routines.length || t('chat.panel.routinesNone')
                           : pending(profileData.failed)
@@ -247,9 +253,9 @@ export function AgentPanel({
             )}
             {sub === 'computador' && (
               <>
-                <AgentComputer agente={agent} />
+                <AgentComputer agent={agent} />
                 <p className="painel-grupo-titulo">{t('chat.panel.files')}</p>
-                <Computador agente={agent} />
+                <Computador agent={agent} />
               </>
             )}
           </div>
@@ -260,15 +266,15 @@ export function AgentPanel({
 }
 
 export function ChannelPanel({
-  conversa,
-  participantes,
+  conversation,
+  participants,
   entra,
-  fecha,
+  onClose,
 }: {
-  conversa: Conv
-  participantes: Participant[]
+  conversation: Conv
+  participants: Participant[]
   entra: boolean
-  fecha: () => void
+  onClose: () => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -277,11 +283,11 @@ export function ChannelPanel({
   const [take, setTake] = useState<string | null>(null)
   const [permissions, setPermissions] = useState(false)
   if (!panel) return null
-  const agents = participantes
+  const agents = participants
     .filter((p) => p.tipo === 'agent')
     .map((p) => panel.agentes.find((a) => a.id === p.id))
     .filter((a) => a !== undefined)
-  const people = participantes
+  const people = participants
     .filter((p) => p.tipo === 'person')
     .map((p) => panel.membros.find((m) => m.id === p.id))
     .filter((m) => m !== undefined)
@@ -289,27 +295,27 @@ export function ChannelPanel({
   return (
     <SidePanel
       label={t('chat.panel.channelDetails')}
-      onClose={fecha}
+      onClose={onClose}
       enter={entra}
       focus=".painel-titulo"
       back={DETAILS_BUTTON}
     >
       {(close) => (
         <>
-          <PanelTop titulo={t('chat.header.details')} fecha={close} />
+          <PanelTop title={t('chat.header.details')} onClose={close} />
           <div className="painel-rolagem">
             <div className="painel-identidade">
               <span className="canal-icone enorme">
-                <Icon nome="hash" tamanho={30} />
+                <Icon name="hash" size={30} />
               </span>
-              <h2 className="painel-nome">#{conversa.nome}</h2>
-              <p className="discreto centro">{conversa.descricao || t('chat.panel.noDescription')}</p>
+              <h2 className="painel-nome">#{conversation.nome}</h2>
+              <p className="discreto centro">{conversation.descricao || t('chat.panel.noDescription')}</p>
             </div>
             <p className="painel-grupo-titulo">{t('chat.panel.agents', { n: agents.length })}</p>
             <div className="painel-grupo">
               {agents.map((a) => (
                 <div key={a.id} className="painel-linha">
-                  <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={30} />
+                  <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={30} />
                   <span className="linha-rotulo">{a.nome}</span>
                   <span className={`linha-valor papel-texto-${INFO_STATE[a.estado].papel}`}>
                     {INFO_STATE[a.estado].texto}
@@ -329,10 +335,10 @@ export function ChannelPanel({
                         setTimeout(() => setTake((x) => (x === a.id ? null : x)), 3000)
                         return
                       }
-                      api.participante(ws, conversa.id, { tipo: 'agent', id: a.id, remover: true })
+                      api.participante(ws, conversation.id, { tipo: 'agent', id: a.id, remover: true })
                     }}
                   >
-                    <Icon nome="x" tamanho={14} />
+                    <Icon name="x" size={14} />
                   </button>
                 </div>
               ))}
@@ -344,14 +350,14 @@ export function ChannelPanel({
                       type="button"
                       className="painel-linha"
                       onClick={() => {
-                        api.participante(ws, conversa.id, { tipo: 'agent', id: a.id })
+                        api.participante(ws, conversation.id, { tipo: 'agent', id: a.id })
                         setAdd(false)
                       }}
                     >
-                      <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
+                      <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={22} />
                       <span className="linha-rotulo">{a.nome}</span>
                       <span className="espaco" />
-                      <Icon nome="mais" tamanho={14} />
+                      <Icon name="mais" size={14} />
                     </button>
                   ))
                 ) : (
@@ -359,7 +365,7 @@ export function ChannelPanel({
                 )
               ) : (
                 <button type="button" className="painel-linha" onClick={() => setAdd(true)}>
-                  <Icon nome="mais" tamanho={16} />
+                  <Icon name="mais" size={16} />
                   <span className="linha-rotulo">{t('chat.panel.addAgent')}</span>
                 </button>
               )}
@@ -367,10 +373,10 @@ export function ChannelPanel({
             <p className="painel-grupo-titulo">{t('chat.panel.permissions')}</p>
             <div className="painel-grupo">
               <button type="button" className="painel-linha" onClick={() => setPermissions(true)}>
-                <Icon nome="escudo" tamanho={16} />
+                <Icon name="escudo" size={16} />
                 <span className="linha-rotulo">{t('chat.panel.advancedPermissions')}</span>
-                <span className="linha-valor">{permissionSummary(conversa)}</span>
-                <Icon nome="direita" tamanho={14} />
+                <span className="linha-valor">{permissionSummary(conversation)}</span>
+                <Icon name="direita" size={14} />
               </button>
             </div>
             <p className="painel-grupo-titulo">{t('chat.panel.people', { n: people.length })}</p>
@@ -384,7 +390,9 @@ export function ChannelPanel({
               ))}
             </div>
           </div>
-          {permissions && <ChannelPermissions conversa={conversa} fecha={() => setPermissions(false)} />}
+          {permissions && (
+            <ChannelPermissions conversation={conversation} onClose={() => setPermissions(false)} />
+          )}
         </>
       )}
     </SidePanel>

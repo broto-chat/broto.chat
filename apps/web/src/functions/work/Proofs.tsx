@@ -3,12 +3,12 @@ import { api } from '../../client/api'
 import { useT } from '../../common/i18n'
 import { Icon } from '../../primitives/Icon'
 
-export function Proofs({ ws, provas }: { ws: string; provas: TaskProof[] }) {
+export function Proofs({ ws, proofs }: { ws: string; proofs: TaskProof[] }) {
   const { t } = useT()
-  if (!provas.length) return <p className="discreto pequeno">{t('work.proofs.none')}</p>
+  if (!proofs.length) return <p className="discreto pequeno">{t('work.proofs.none')}</p>
   return (
     <div className="provas">
-      {provas.map((p) => (
+      {proofs.map((p) => (
         <figure key={p.id} className={`prova prova-${p.tipo}`}>
           {p.tipo === 'imagem' && p.entregaId && (
             <a href={api.urlEntrega(ws, p.entregaId)} target="_blank" rel="noreferrer">
@@ -20,7 +20,7 @@ export function Proofs({ ws, provas }: { ws: string; provas: TaskProof[] }) {
               <track kind="captions" />
             </video>
           )}
-          {p.tipo === 'estados' && <States texto={p.texto ?? ''} />}
+          {p.tipo === 'estados' && <States text={p.texto ?? ''} />}
           {p.tipo === 'saida' && <pre>{p.texto}</pre>}
           <figcaption>
             {p.titulo}
@@ -32,15 +32,15 @@ export function Proofs({ ws, provas }: { ws: string; provas: TaskProof[] }) {
   )
 }
 
-function States({ texto }: { texto: string }) {
+function States({ text }: { text: string }) {
   const { t } = useT()
-  const { transicoes } = readStates(texto)
+  const { transicoes } = readStates(text)
   return (
     <ol className="prova-estados" aria-label={t('work.proofs.diagram')}>
       {transicoes.map((tr) => (
         <li key={`${tr.de}>${tr.para}:${tr.acao}`}>
           <span className="prova-estado">{tr.de}</span>
-          <Icon nome="direita" tamanho={12} />
+          <Icon name="direita" size={12} />
           <span className="prova-estado">{tr.para}</span>
           {tr.acao && <small className="discreto">{tr.acao}</small>}
         </li>

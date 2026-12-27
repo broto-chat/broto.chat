@@ -63,11 +63,11 @@ const LABEL: Record<ActionDecision, string> = {
 }
 const ICON: Record<ActionDecision, string> = { permitir: 'ok', perguntar: 'cadeado', negar: 'x' }
 
-export function Effect({ camadas, compacto }: { camadas: AutonomyLayers; compacto?: boolean }) {
-  const lines = CATEGORIES.map((c) => ({ c, v: decideCategory(c.id, camadas) }))
+export function Effect({ layers, compact }: { layers: AutonomyLayers; compact?: boolean }) {
+  const lines = CATEGORIES.map((c) => ({ c, v: decideCategory(c.id, layers) }))
   const account = (d: ActionDecision) => lines.filter((l) => l.v.decisao === d).length
   return (
-    <div className={`efeito ${compacto ? 'compacto' : ''}`}>
+    <div className={`efeito ${compact ? 'compacto' : ''}`}>
       <p className="efeito-placar">
         <span className="ef-permitir">{translate('ui.autonomy.alone', { n: account('permitir') })}</span>
         <span className="ef-perguntar">{translate('ui.autonomy.withOk', { n: account('perguntar') })}</span>
@@ -79,12 +79,12 @@ export function Effect({ camadas, compacto }: { camadas: AutonomyLayers; compact
         {lines.map(({ c, v }) => (
           <li key={c.id} title={v.motivo}>
             <span className={`ef-${v.decisao}`}>
-              <Icon nome={ICON[v.decisao]} tamanho={12} />
+              <Icon name={ICON[v.decisao]} size={12} />
             </span>
-            <span className="efeito-nome">{compacto ? c.nome : exampleText(c.id)}</span>
+            <span className="efeito-nome">{compact ? c.nome : exampleText(c.id)}</span>
             <span className="espaco" />
             <span className={`efeito-decisao ef-${v.decisao}`}>{LABEL[v.decisao]}</span>
-            {!compacto && <span className="efeito-motivo">{v.motivo}</span>}
+            {!compact && <span className="efeito-motivo">{v.motivo}</span>}
           </li>
         ))}
       </ul>
@@ -93,47 +93,47 @@ export function Effect({ camadas, compacto }: { camadas: AutonomyLayers; compact
 }
 
 export function ChooseMode({
-  valor,
-  muda,
-  herdado,
-  teto,
-  desativado,
+  value,
+  onChange,
+  inherited,
+  ceiling,
+  disabled,
 }: {
-  valor: AutonomyMode | null
-  muda: (m: AutonomyMode | null) => void
-  herdado?: { modo: AutonomyMode; de: string } | null
-  teto?: AutonomyMode
-  desativado?: boolean
+  value: AutonomyMode | null
+  onChange: (m: AutonomyMode | null) => void
+  inherited?: { modo: AutonomyMode; de: string } | null
+  ceiling?: AutonomyMode
+  disabled?: boolean
 }) {
   return (
     <fieldset className="modos" aria-label={translate('ui.autonomy.mode')}>
-      {herdado !== undefined && (
+      {inherited !== undefined && (
         <button
           type="button"
-          aria-pressed={valor === null}
-          className={`modo ${valor === null ? 'sel' : ''}`}
-          disabled={desativado}
-          onClick={() => muda(null)}
+          aria-pressed={value === null}
+          className={`modo ${value === null ? 'sel' : ''}`}
+          disabled={disabled}
+          onClick={() => onChange(null)}
         >
           <span className="modo-nome">{translate('ui.autonomy.inherit')}</span>
           <span className="modo-sub">
-            {herdado
-              ? translate('ui.autonomy.inherited', { mode: modeName(herdado.modo), from: herdado.de })
+            {inherited
+              ? translate('ui.autonomy.inherited', { mode: modeName(inherited.modo), from: inherited.de })
               : translate('ui.autonomy.fromWorkspace')}
           </span>
         </button>
       )}
       {MODES.map((m) => {
-        const above = teto !== undefined && modeOrder(m.id) > modeOrder(teto)
+        const above = ceiling !== undefined && modeOrder(m.id) > modeOrder(ceiling)
         return (
           <button
             key={m.id}
             type="button"
-            aria-pressed={valor === m.id}
-            className={`modo modo-${m.id} ${valor === m.id ? 'sel' : ''}`}
-            disabled={desativado || above}
+            aria-pressed={value === m.id}
+            className={`modo modo-${m.id} ${value === m.id ? 'sel' : ''}`}
+            disabled={disabled || above}
             title={above ? translate('ui.autonomy.aboveCapLong') : m.descricao}
-            onClick={() => muda(m.id)}
+            onClick={() => onChange(m.id)}
           >
             <span className="modo-barras" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
@@ -150,34 +150,34 @@ export function ChooseMode({
 }
 
 export function Rules({
-  politica,
-  muda,
-  herdadas,
-  desativado,
-  categorias,
+  policy,
+  onChange,
+  inherited,
+  disabled,
+  categories,
 }: {
-  politica: AutonomyPolicy
-  muda: (p: AutonomyPolicy) => void
-  categorias?: readonly ActionCategory[]
-  herdadas?: { alvo: string; decisao: ActionDecision; de: string }[]
-  desativado?: boolean
+  policy: AutonomyPolicy
+  onChange: (p: AutonomyPolicy) => void
+  categories?: readonly ActionCategory[]
+  inherited?: { alvo: string; decisao: ActionDecision; de: string }[]
+  disabled?: boolean
 }) {
-  const value = (c: ActionCategory) => politica.regras.find((r) => r.alvo === `cat:${c}`)?.decisao ?? ''
+  const value = (c: ActionCategory) => policy.regras.find((r) => r.alvo === `cat:${c}`)?.decisao ?? ''
   const put = (c: ActionCategory, d: ActionDecision | '') =>
-    muda({
-      ...politica,
+    onChange({
+      ...policy,
       regras: [
-        ...politica.regras.filter((r) => r.alvo !== `cat:${c}`),
+        ...policy.regras.filter((r) => r.alvo !== `cat:${c}`),
         ...(d ? [{ alvo: `cat:${c}` as const, decisao: d }] : []),
       ],
     })
-  const tools = politica.regras.filter((r) => r.alvo.startsWith('ferramenta:'))
+  const tools = policy.regras.filter((r) => r.alvo.startsWith('ferramenta:'))
   return (
     <div className="regras-auto">
       <ul>
-        {CATEGORIES.filter((c) => !categorias || categorias.includes(c.id)).map((c) => {
+        {CATEGORIES.filter((c) => !categories || categories.includes(c.id)).map((c) => {
           const v = value(c.id)
-          const up = herdadas?.find((h) => h.alvo === `cat:${c.id}`)
+          const up = inherited?.find((h) => h.alvo === `cat:${c.id}`)
           return (
             <li key={c.id}>
               <span className="regra-textos">
@@ -198,7 +198,7 @@ export function Rules({
               <fieldset
                 className="segmentado regra-seg"
                 aria-label={translate('ui.autonomy.ruleFor', { name: c.nome })}
-                disabled={desativado}
+                disabled={disabled}
               >
                 {(
                   [
@@ -223,22 +223,22 @@ export function Rules({
           )
         })}
       </ul>
-      {!categorias && tools.length > 0 && (
+      {!categories && tools.length > 0 && (
         <div className="regras-ferramentas">
           <p className="secao-titulo">{translate('ui.autonomy.specificTools')}</p>
           {tools.map((r) => (
             <span key={r.alvo} className={`pilula ef-${r.decisao}`}>
               <code>{r.alvo.slice('ferramenta:'.length)}</code> {LABEL[r.decisao]}
-              {!desativado && (
+              {!disabled && (
                 <button
                   type="button"
                   className="botao-icone"
                   aria-label={translate('ui.autonomy.removeRule')}
                   onClick={() =>
-                    muda({ ...politica, regras: politica.regras.filter((x) => x.alvo !== r.alvo) })
+                    onChange({ ...policy, regras: policy.regras.filter((x) => x.alvo !== r.alvo) })
                   }
                 >
-                  <Icon nome="x" tamanho={12} />
+                  <Icon name="x" size={12} />
                 </button>
               )}
             </span>
@@ -250,30 +250,30 @@ export function Rules({
 }
 
 export function Temporary({
-  politica,
-  muda,
-  teto,
-  desativado,
-  somenteLer,
+  policy,
+  onChange,
+  ceiling,
+  disabled,
+  onlyRead,
 }: {
-  politica: AutonomyPolicy
-  muda: (p: AutonomyPolicy) => void
-  teto?: AutonomyMode
-  desativado?: boolean
-  somenteLer?: boolean
+  policy: AutonomyPolicy
+  onChange: (p: AutonomyPolicy) => void
+  ceiling?: AutonomyMode
+  disabled?: boolean
+  onlyRead?: boolean
 }) {
   const now = Date.now()
-  const active = politica.temporario && politica.temporario.ate > now ? politica.temporario : null
+  const active = policy.temporario && policy.temporario.ate > now ? policy.temporario : null
   const dayEnd = new Date()
   dayEnd.setHours(23, 59, 0, 0)
-  const mode: AutonomyMode = teto && modeOrder(teto) < modeOrder('autonomo') ? teto : 'autonomo'
-  const put = (until: number) => muda({ ...politica, temporario: { modo: mode, ate: until } })
+  const mode: AutonomyMode = ceiling && modeOrder(ceiling) < modeOrder('autonomo') ? ceiling : 'autonomo'
+  const put = (until: number) => onChange({ ...policy, temporario: { modo: mode, ate: until } })
   return (
     <div className="temporario">
       {active ? (
         <>
           <span className="pilula ef-permitir">
-            <Icon nome="relogio" tamanho={12} />{' '}
+            <Icon name="relogio" size={12} />{' '}
             {translate('ui.autonomy.until', {
               mode: modeName(active.modo),
               time: new Date(active.ate).toLocaleTimeString(screenLocale(), {
@@ -282,12 +282,12 @@ export function Temporary({
               }),
             })}
           </span>
-          {!somenteLer && (
+          {!onlyRead && (
             <button
               type="button"
               className="link-botao pequeno"
-              disabled={desativado}
-              onClick={() => muda({ ...politica, temporario: null })}
+              disabled={disabled}
+              onClick={() => onChange({ ...policy, temporario: null })}
             >
               {translate('ui.autonomy.backToNormal')}
             </button>
@@ -298,23 +298,18 @@ export function Temporary({
           <span className="discreto pequeno">
             {translate('ui.autonomy.allowFor', { mode: modeName(mode).toLowerCase() })}
           </span>
-          <button type="button" className="pilula" disabled={desativado} onClick={() => put(now + 3_600_000)}>
+          <button type="button" className="pilula" disabled={disabled} onClick={() => put(now + 3_600_000)}>
             {translate('ui.autonomy.oneHour')}
           </button>
           <button
             type="button"
             className="pilula"
-            disabled={desativado}
+            disabled={disabled}
             onClick={() => put(now + 4 * 3_600_000)}
           >
             {translate('ui.autonomy.fourHours')}
           </button>
-          <button
-            type="button"
-            className="pilula"
-            disabled={desativado}
-            onClick={() => put(dayEnd.getTime())}
-          >
+          <button type="button" className="pilula" disabled={disabled} onClick={() => put(dayEnd.getTime())}>
             {translate('ui.autonomy.endOfDay')}
           </button>
         </>

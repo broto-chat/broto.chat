@@ -24,7 +24,7 @@ const EFFECT: Record<Effect['estado'], { texto: Key; papel: 'pronto' | 'erro' | 
   doing: { texto: 'common.run.effect.uncertain', papel: 'atencao' },
 }
 
-export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
+export function RunDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
@@ -42,10 +42,10 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
   const tools = e ? footerTools(e.passos) : null
   return (
     <Modal
-      titulo={e?.titulo || t('common.run.title')}
-      texto={e ? `${when(e.criadoEm)} · ${e.estado}` : ''}
-      fecha={fecha}
-      largura="medio"
+      title={e?.titulo || t('common.run.title')}
+      text={e ? `${when(e.criadoEm)} · ${e.estado}` : ''}
+      onClose={onClose}
+      width="medio"
     >
       {error && <p className="erro-texto">{error}</p>}
       {!d || !e ? (
@@ -56,14 +56,14 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
             <h3>{t('common.run.why')}</h3>
             {d.origem ? (
               <p>
-                <Icon nome="bot" tamanho={14} />{' '}
+                <Icon name="bot" size={14} />{' '}
                 {t('common.run.asked', { name: nome(d.origem.deAgenteId), request: d.origem.pedido })}
               </p>
             ) : d.eventos.length ? (
               <ul className="traco-lista">
                 {d.eventos.map((ev) => (
                   <li key={ev.id}>
-                    <Label papel="neutro">{t(ORIGIN[ev.tipo])}</Label>
+                    <Label kind="neutro">{t(ORIGIN[ev.tipo])}</Label>
                     <span className="traco-texto">{ev.texto}</span>
                     <span className="discreto pequeno">{baseHour(ev.criadoEm)}</span>
                   </li>
@@ -83,12 +83,12 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
               <ol className="traco-lista">
                 {steps.map((p, i) =>
                   p.busca && p.estado === 'feito' ? (
-                    <SearchStep key={`${p.em}-${i}`} passo={p} busca={p.busca} />
+                    <SearchStep key={`${p.em}-${i}`} step={p} search={p.busca} />
                   ) : (
                     <li key={`${p.em}-${i}`}>
                       <Icon
-                        nome={p.estado === 'feito' ? 'feito' : p.estado === 'falhou' ? 'falhou' : 'relogio'}
-                        tamanho={14}
+                        name={p.estado === 'feito' ? 'feito' : p.estado === 'falhou' ? 'falhou' : 'relogio'}
+                        size={14}
                         className={p.estado === 'falhou' ? 'papel-texto-erro' : ''}
                       />
                       <span className="traco-texto">{p.texto}</span>
@@ -108,7 +108,7 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
               <ul className="traco-lista">
                 {d.efeitos.map((ef) => (
                   <li key={ef.id}>
-                    <Label papel={EFFECT[ef.estado].papel}>{t(EFFECT[ef.estado].texto)}</Label>
+                    <Label kind={EFFECT[ef.estado].papel}>{t(EFFECT[ef.estado].texto)}</Label>
                     <code className="traco-ferramenta">{ef.ferramenta}</code>
                     <span className="traco-texto discreto">{ef.resultado.slice(0, 160)}</span>
                   </li>
@@ -126,7 +126,7 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
               <ul className="traco-lista">
                 {d.delegacoes.map((x) => (
                   <li key={x.id}>
-                    <Label papel="neutro">{x.estado}</Label>
+                    <Label kind="neutro">{x.estado}</Label>
                     <span className="traco-texto">
                       {nome(x.paraAgenteId)}: {x.pedido}
                     </span>
@@ -155,7 +155,7 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
   )
 }
 
-export function SearchStep({ passo, busca }: { passo: Step; busca: NonNullable<Step['busca']> }) {
+export function SearchStep({ step, search: busca }: { step: Step; search: NonNullable<Step['busca']> }) {
   const { t, plural } = useT()
   const [all, setAll] = useState(false)
   const idList = useId()
@@ -165,7 +165,7 @@ export function SearchStep({ passo, busca }: { passo: Step; busca: NonNullable<S
   const rest = order.length - shown.length
   return (
     <li>
-      <Icon nome={vazio ? 'busca' : 'feito'} tamanho={14} className={vazio ? 'discreto' : ''} />
+      <Icon name={vazio ? 'busca' : 'feito'} size={14} className={vazio ? 'discreto' : ''} />
       <div className="traco-busca">
         <span className="traco-texto">
           {texto} · <span className={vazio ? 'discreto' : ''}>{resultado}</span>
@@ -199,7 +199,7 @@ export function SearchStep({ passo, busca }: { passo: Step; busca: NonNullable<S
           </ul>
         )}
       </div>
-      <span className="discreto pequeno">{baseHour(passo.em)}</span>
+      <span className="discreto pequeno">{baseHour(step.em)}</span>
     </li>
   )
 }

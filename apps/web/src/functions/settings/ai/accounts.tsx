@@ -28,22 +28,22 @@ export function accountDetail(c: AiAccount): string {
   return [type, c.plano, emailMask(c.email), where, c.modelo].filter(Boolean).join(' · ')
 }
 
-export function AccountBadge({ conta }: { conta: AiAccount }) {
+export function AccountBadge({ account }: { account: AiAccount }) {
   const { t } = useT()
-  if (conta.estado === 'limit')
+  if (account.estado === 'limit')
     return (
-      <Label papel="atencao" icone="aviso">
-        {conta.limiteAte
-          ? t('settings.ai.badge.limitUntil', { quando: when(conta.limiteAte) })
+      <Label kind="atencao" icon="aviso">
+        {account.limiteAte
+          ? t('settings.ai.badge.limitUntil', { quando: when(account.limiteAte) })
           : t('settings.ai.badge.limit')}
       </Label>
     )
-  if (conta.estado === 'invalid')
+  if (account.estado === 'invalid')
     return (
-      <Label papel="erro" icone="aviso">
+      <Label kind="erro" icon="aviso">
         {t('settings.ai.badge.refused')}
       </Label>
     )
-  if (conta.estado === 'disabled') return <Label papel="neutro">{t('settings.ai.badge.paused')}</Label>
+  if (account.estado === 'disabled') return <Label kind="neutro">{t('settings.ai.badge.paused')}</Label>
   return null
 }

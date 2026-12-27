@@ -5,10 +5,10 @@ import { MachinePermissionCard } from './MachinePermission'
 const card = (permissao: 'acessibilidade' | 'tela') =>
   renderToStaticMarkup(
     <MachinePermissionCard
-      pedido={{ permissao, agenteId: 'a1', comando: 'mouse clicar' }}
+      request={{ permissao, agenteId: 'a1', comando: 'mouse clicar' }}
       liberar={() => {}}
-      conferir={async () => true}
-      fecha={() => {}}
+      onCheck={async () => true}
+      onClose={() => {}}
     />,
   )
 

@@ -29,7 +29,7 @@ export function Activity({ e }: { e: ComputerState }) {
     <ul className="atividade-pc">
       {e.atividade.map((a) => (
         <li key={`${a.em}-${a.texto}`} className={a.tipo === 'erro' ? 'erro' : ''}>
-          <Icon nome={ACTIVITY_ICON[a.tipo] ?? 'historico'} tamanho={14} />
+          <Icon name={ACTIVITY_ICON[a.tipo] ?? 'historico'} size={14} />
           <span>
             {a.agente && <strong>{name(a.agente)} </strong>}
             {a.texto}
@@ -83,8 +83,8 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Bridge }) {
         <div className="lista-ajustes">
           <InstalledVersion e={e} />
           <Line
-            titulo={t('settings.localServer.updates.title')}
-            texto={
+            title={t('settings.localServer.updates.title')}
+            text={
               e.atualizacao.disponivel
                 ? t('settings.localServer.versionReady', { versao: e.atualizacao.disponivel })
                 : e.atualizacao.ultimaVerificacao
@@ -106,35 +106,35 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Bridge }) {
               )}
             </span>
           </Line>
-          <Line titulo={t('settings.localServer.auto.title')} texto={t('settings.localServer.auto.hint')}>
+          <Line title={t('settings.localServer.auto.title')} text={t('settings.localServer.auto.hint')}>
             <Interruptor
-              rotulo={t('settings.localServer.auto.label')}
-              ligado={e.atualizacao.automatica}
-              muda={(v) => pc.muda({ atualizacao: { automatica: v } })}
+              label={t('settings.localServer.auto.label')}
+              enabled={e.atualizacao.automatica}
+              onChange={(v) => pc.muda({ atualizacao: { automatica: v } })}
             />
           </Line>
           <Line
-            titulo={t('settings.localServer.channel.title')}
-            texto={
+            title={t('settings.localServer.channel.title')}
+            text={
               (e.atualizacao.canal ?? 'estavel') === 'beta'
                 ? t('settings.localServer.channel.beta')
                 : t('settings.localServer.channel.stable')
             }
           >
             <Segmented
-              rotulo={t('settings.localServer.channel.title')}
-              valor={e.atualizacao.canal ?? 'estavel'}
-              opcoes={[
+              label={t('settings.localServer.channel.title')}
+              value={e.atualizacao.canal ?? 'estavel'}
+              options={[
                 { valor: 'estavel', texto: t('settings.localServer.channel.optStable') },
                 { valor: 'beta', texto: t('settings.localServer.channel.optBeta') },
               ]}
-              muda={(v) => pc.muda({ atualizacao: { canal: v } })}
+              onChange={(v) => pc.muda({ atualizacao: { canal: v } })}
             />
           </Line>
           {undone && (
             <Line
-              titulo={t('settings.localServer.undone.title', { de: undone.de })}
-              texto={t('settings.localServer.undone.hint', { para: undone.para })}
+              title={t('settings.localServer.undone.title', { de: undone.de })}
+              text={t('settings.localServer.undone.hint', { para: undone.para })}
             >
               {pc.tentaAtualizacaoDeNovo && (
                 <Button pequeno onClick={retry}>
@@ -154,14 +154,14 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Bridge }) {
         <h3>{t('settings.localServer.where.title')}</h3>
         <div className="lista-ajustes">
           <Line
-            titulo={
+            title={
               e.modo === 'local'
                 ? t('settings.localServer.where.local')
                 : e.modo === 'nuvem'
                   ? t('settings.localServer.where.cloud')
                   : t('settings.localServer.where.server')
             }
-            texto={e.modo === 'local' ? t('settings.localServer.where.localHint') : e.endereco}
+            text={e.modo === 'local' ? t('settings.localServer.where.localHint') : e.endereco}
           >
             <Button pequeno onClick={() => pc.trocaModo()}>
               {t('settings.localServer.where.switch')}

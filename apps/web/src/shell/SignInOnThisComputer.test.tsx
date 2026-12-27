@@ -4,13 +4,13 @@ import { requestTicket, SignInOnThisComputer, SignInOnThisComputerButton } from 
 
 describe('sign in on this computer', () => {
   test('button with text', () => {
-    const h = renderToStaticMarkup(<SignInOnThisComputerButton ocupado={false} erro="" aoClicar={() => {}} />)
+    const h = renderToStaticMarkup(<SignInOnThisComputerButton busy={false} error="" onClick={() => {}} />)
     expect(h).toContain('Sign in on this computer')
     expect(h).not.toContain('role="alert"')
   })
   test('busy disables and the error is announced', () => {
     const h = renderToStaticMarkup(
-      <SignInOnThisComputerButton ocupado erro="Invalid or expired ticket." aoClicar={() => {}} />,
+      <SignInOnThisComputerButton busy error="Invalid or expired ticket." onClick={() => {}} />,
     )
     expect(h).toContain('Signing in…')
     expect(h).toContain('disabled')
@@ -18,6 +18,6 @@ describe('sign in on this computer', () => {
   })
   test('without the flag or outside the app, nothing shows', () => {
     expect(requestTicket).toBeDefined()
-    expect(renderToStaticMarkup(<SignInOnThisComputer aoEntrar={() => {}} />)).toBe('')
+    expect(renderToStaticMarkup(<SignInOnThisComputer onSignIn={() => {}} />)).toBe('')
   })
 })

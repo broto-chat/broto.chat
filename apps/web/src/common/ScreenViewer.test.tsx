@@ -13,13 +13,13 @@ const run = {
 
 describe('screen viewer side panel', () => {
   it('lists the latest steps first', () => {
-    const h = renderToStaticMarkup(<DoingBody nome="Teo" run={run} />)
+    const h = renderToStaticMarkup(<DoingBody name="Teo" run={run} />)
     expect(h).toContain('What Teo is doing')
     expect(h).toContain('2 steps')
     expect(h.indexOf('Ran the tests')).toBeLessThan(h.indexOf('Read the page'))
   })
 
   it('says when the agent is not working', () => {
-    expect(renderToStaticMarkup(<DoingBody nome="Teo" />)).toContain('Teo is not working right now.')
+    expect(renderToStaticMarkup(<DoingBody name="Teo" />)).toContain('Teo is not working right now.')
   })
 })

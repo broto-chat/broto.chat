@@ -25,7 +25,7 @@ function putInField(el: HTMLTextAreaElement, text: string) {
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-export function DraftField({ chave, anuncia, envia, ref, ...resto }: Props) {
+export function DraftField({ chave, anuncia, onSend, ref, ...resto }: Props) {
   const { t } = useT()
   const k = keyOf(chave)
   const inbox = useRef<HTMLDivElement>(null)
@@ -125,7 +125,7 @@ export function DraftField({ chave, anuncia, envia, ref, ...resto }: Props) {
     },
   }))
 
-  const schedule = resto.agenda
+  const schedule = resto.schedule
   const scheduled = schedule
     ? async (t: string, when: number) => {
         const c = current.current
@@ -140,7 +140,7 @@ export function DraftField({ chave, anuncia, envia, ref, ...resto }: Props) {
     const c = current.current
     setFailed(false)
     try {
-      await envia(text, attachments, voice)
+      await onSend(text, attachments, voice)
     } catch {
       forget()
       drafts.guarda(c, last.current || text)
@@ -179,7 +179,7 @@ export function DraftField({ chave, anuncia, envia, ref, ...resto }: Props) {
 
   return (
     <div ref={inbox} style={{ display: 'contents' }}>
-      <MessageField key={k} {...resto} envia={sent} {...(scheduled ? { agenda: scheduled } : {})} />
+      <MessageField key={k} {...resto} onSend={sent} {...(scheduled ? { schedule: scheduled } : {})} />
       {hasLine && (
         <p id={idLine} className={`rascunho-linha ${failed ? 'falhou' : ''}`}>
           {failed ? (

@@ -21,17 +21,17 @@ function useAgentPointer<T extends HTMLElement>(agent: PointedAgent, quick: bool
 }
 
 export function ButtonWithPointer({
-  agente,
+  agent,
   className,
   onClick,
   children,
 }: {
-  agente: PointedAgent
+  agent: PointedAgent
   className?: string
   onClick: () => void
   children: ReactNode
 }) {
-  const ref = useAgentPointer<HTMLButtonElement>(agente, true)
+  const ref = useAgentPointer<HTMLButtonElement>(agent, true)
   return (
     <button ref={ref} type="button" className={className} onClick={onClick}>
       {children}
@@ -40,17 +40,17 @@ export function ButtonWithPointer({
 }
 
 export function CardWithPointer({
-  agente,
+  agent,
   className,
-  rapido = true,
+  quick = true,
   children,
 }: {
-  agente: PointedAgent
+  agent: PointedAgent
   className?: string
-  rapido?: boolean
+  quick?: boolean
   children: ReactNode
 }) {
-  const ref = useAgentPointer<HTMLDivElement>(agente, rapido)
+  const ref = useAgentPointer<HTMLDivElement>(agent, quick)
   return (
     <div ref={ref} className={className}>
       {children}

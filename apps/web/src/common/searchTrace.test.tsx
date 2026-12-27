@@ -54,7 +54,7 @@ describe('PassoBusca', () => {
   test('up to 6 tags and the +N with a label for screen readers', () => {
     const released = Array.from({ length: 11 }, (_, i) => f(`t${i}`, i < 6 ? 'Drive' : 'Sheets'))
     const search = { consulta: 'spreadsheet', liberadas: released }
-    const h = renderToString(<SearchStep passo={step({ busca: search })} busca={search} />)
+    const h = renderToString(<SearchStep step={step({ busca: search })} search={search} />)
     expect(h.match(/class="traco-etiqueta"/g)?.length).toBe(6)
     expect(h).toContain('aria-label="Show 5 more tools"')
     expect(h).toContain('+<!-- -->5')
@@ -66,13 +66,13 @@ describe('PassoBusca', () => {
       consulta: 'issue',
       liberadas: [f('criar_issue', 'GitHub'), f('listar_issues', 'GitHub')],
     }
-    const h = renderToString(<SearchStep passo={step({ busca: search })} busca={search} />)
+    const h = renderToString(<SearchStep step={step({ busca: search })} search={search} />)
     expect(h).toContain('unlocked 2 from GitHub')
     expect(h).not.toContain('<span>GitHub</span>')
   })
   test('none found has no tags', () => {
     const search = { consulta: 'fax', liberadas: [] }
-    const h = renderToString(<SearchStep passo={step({ busca: search })} busca={search} />)
+    const h = renderToString(<SearchStep step={step({ busca: search })} search={search} />)
     expect(h).toContain('none found')
     expect(h).not.toContain('traco-etiqueta')
   })

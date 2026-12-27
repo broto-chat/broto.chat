@@ -7,7 +7,7 @@ import { Button } from '../primitives/base'
 import { missFor } from '../primitives/missFor'
 import { useT } from './i18n'
 
-export function InboxAction({ acao }: { acao: NonNullable<InboxItem['acao']> }) {
+export function InboxAction({ action: acao }: { action: NonNullable<InboxItem['acao']> }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [marked, setMarked] = useState<number[]>([])
@@ -72,15 +72,21 @@ export function InboxAction({ acao }: { acao: NonNullable<InboxItem['acao']> }) 
   )
 }
 
-export function OtherPlaceQuestions({ agenteId, conversaId }: { agenteId: string; conversaId: string }) {
+export function OtherPlaceQuestions({
+  agentId,
+  conversationId,
+}: {
+  agentId: string
+  conversationId: string
+}) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const items = (useAppState((e) => e.caixa?.itens) ?? []).filter(
     (i) =>
       i.pendente &&
       i.acao &&
-      i.agenteId === agenteId &&
-      !(i.alvo.tela === 'conversa' && i.alvo.conversaId === conversaId),
+      i.agenteId === agentId &&
+      !(i.alvo.tela === 'conversa' && i.alvo.conversaId === conversationId),
   )
   if (!items.length) return null
   return (
@@ -96,7 +102,7 @@ export function OtherPlaceQuestions({ agenteId, conversaId }: { agenteId: string
             </span>
           </header>
           <h2 className="precisa-titulo">{i.titulo}</h2>
-          {i.acao && <InboxAction acao={i.acao} />}
+          {i.acao && <InboxAction action={i.acao} />}
           {i.alvo.tela === 'conversa' && (
             <button
               type="button"

@@ -6,9 +6,9 @@ const variation = (now: number, before: number) => {
   return `${d > 0 ? '+' : ''}${d} em 30 dias`
 }
 
-export function ContractRules({ projeto }: { projeto: OperationProject }) {
-  if (projeto.regras === null) return null
-  const serieses = projeto.evolucaoDasRegras
+export function ContractRules({ project }: { project: OperationProject }) {
+  if (project.regras === null) return null
+  const serieses = project.evolucaoDasRegras
   const largest = Math.max(1, ...serieses.map((x) => x.regras))
   return (
     <span className="operacao-regras">
@@ -24,10 +24,10 @@ export function ContractRules({ projeto }: { projeto: OperationProject }) {
         </span>
       )}
       <span>
-        {projeto.regras} regras
+        {project.regras} regras
         <span className="discreto">
           {' '}
-          · {variation(projeto.regras, projeto.regrasNoInicio ?? projeto.regras)}
+          · {variation(project.regras, project.regrasNoInicio ?? project.regras)}
         </span>
       </span>
     </span>

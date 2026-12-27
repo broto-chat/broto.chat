@@ -27,12 +27,12 @@ export function News() {
   const several = n.versoes.length > 1
   return (
     <Modal
-      titulo={
+      title={
         several ? t('settings.server.news.titleMany') : t('settings.server.news.title', { versao: n.versao })
       }
-      {...(n.desde ? { texto: t('settings.server.news.fromTo', { desde: n.desde, versao: n.versao }) } : {})}
-      fecha={understood}
-      rodape={
+      {...(n.desde ? { text: t('settings.server.news.fromTo', { desde: n.desde, versao: n.versao }) } : {})}
+      onClose={understood}
+      footer={
         <>
           <span className="espaco" />
           <Button tipo="principal" onClick={understood}>
@@ -44,7 +44,7 @@ export function News() {
       {n.passos.length > 0 && (
         <section className="novidades-passos" aria-label={t('settings.server.news.afterUpdate')}>
           <h3>
-            <Icon nome="aviso" tamanho={14} />
+            <Icon name="aviso" size={14} />
             {t('settings.server.news.afterUpdate')}
           </h3>
           <ul>

@@ -6,8 +6,8 @@ const screen: FunctionRoute['tela'] = (p: RouteParams, shell) => (
     key={p.id}
     id={p.id as string}
     thread={p.thread ?? null}
-    painel={shell.painelAberto}
-    alternaPainel={shell.alternaPainel}
+    panel={shell.painelAberto}
+    onTogglePanel={shell.alternaPainel}
   />
 )
 

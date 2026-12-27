@@ -78,7 +78,7 @@ export function TelegramSection() {
           >
             <p className="discreto">{t('settings.apps.telegram.setup')}</p>
             <div className="linha">
-              <Field rotulo={t('settings.apps.telegram.tokenLabel')}>
+              <Field label={t('settings.apps.telegram.tokenLabel')}>
                 <input
                   type="password"
                   autoComplete="off"
@@ -100,11 +100,11 @@ export function TelegramSection() {
           <div className="linha telegram-ligar">
             <span className="discreto">{t('settings.apps.telegram.talkTo')}</span>
             <Choice
-              rotulo={t('settings.apps.telegram.agent')}
-              valor={who}
-              opcoes={active.map((a) => agentOption(a))}
-              muda={setAgentId}
-              tamanho="p"
+              label={t('settings.apps.telegram.agent')}
+              value={who}
+              options={active.map((a) => agentOption(a))}
+              onChange={setAgentId}
+              size="p"
             />
             <Button
               pequeno
@@ -137,7 +137,7 @@ export function TelegramSection() {
               {state.chats.map((c) => (
                 <li key={c.id} className="linha-conta">
                   <span className="icone-app" style={{ width: 34, height: 34 }} aria-hidden="true">
-                    <Icon nome="conversa" tamanho={17} />
+                    <Icon name="conversa" size={17} />
                   </span>
                   <span className="item-textos">
                     <span className="item-nome">

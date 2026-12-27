@@ -45,7 +45,7 @@ export function ToReview({
           <li key={h.id}>
             <div className="habilidade-topo">
               <span className="habilidade-caixa" aria-hidden="true">
-                <Icon nome="raio" tamanho={16} />
+                <Icon name="raio" size={16} />
               </span>
               <div>
                 <h3>{h.titulo}</h3>
@@ -63,7 +63,7 @@ export function ToReview({
               </Button>
             </div>
             {h.descricao && <p>{h.descricao}</p>}
-            {h.origem && <SkillOriginLink origem={h.origem} />}
+            {h.origem && <SkillOriginLink origin={h.origem} />}
             {open === h.id && (
               <Reading
                 key={h.atualizadoEm}

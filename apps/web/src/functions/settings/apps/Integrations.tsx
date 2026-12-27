@@ -63,12 +63,12 @@ export function Integrations() {
       </section>
 
       {failed ? (
-        <Failure nivel="h3" titulo={t('settings.apps.integrations.loadFailed')} aoTentar={load} />
+        <Failure level="h3" title={t('settings.apps.integrations.loadFailed')} onTry={load} />
       ) : !list ? (
-        <Skeleton rotulo={t('settings.apps.integrations.loading')} linhas={2} alturaMinima={100} />
+        <Skeleton label={t('settings.apps.integrations.loading')} lines={2} minHeight={100} />
       ) : list.length === 0 ? (
         <div className="vazio-integracoes">
-          <Broto cor="bleu" tamanho={72} estado="idle" />
+          <Broto color="bleu" size={72} state="idle" />
           <h3>{t('settings.apps.integrations.emptyTitle')}</h3>
           <p className="discreto">{t('settings.apps.integrations.emptyHint')}</p>
           <Button tipo="principal" icone="mais" onClick={() => setNew(true)}>
@@ -88,7 +88,7 @@ export function Integrations() {
             {list.map((i) => (
               <li key={i.id} className="linha-conta">
                 <span className="icone-app" style={{ width: 34, height: 34 }} aria-hidden="true">
-                  <Icon nome="tomada" tamanho={17} />
+                  <Icon name="tomada" size={17} />
                 </span>
                 <span className="item-textos">
                   <span className="item-nome">{i.nome}</span>
@@ -111,8 +111,8 @@ export function Integrations() {
                   </span>
                 </span>
                 <Menu
-                  rotulo={t('settings.apps.integrations.actionsOf', { nome: i.nome })}
-                  itens={[
+                  label={t('settings.apps.integrations.actionsOf', { nome: i.nome })}
+                  items={[
                     {
                       rotulo: t('settings.apps.integrations.channels'),
                       icone: 'hash',
@@ -153,10 +153,10 @@ export function Integrations() {
       {(fresh || editing) && (
         <IntegrationWindow
           ws={ws}
-          canais={channels.map((c) => ({ id: c.id, nome: c.nome }))}
-          endereco={address}
-          {...(editing ? { editando: editing } : {})}
-          fecha={() => {
+          channels={channels.map((c) => ({ id: c.id, nome: c.nome }))}
+          address={address}
+          {...(editing ? { editing } : {})}
+          onClose={() => {
             setNew(false)
             setEditing(null)
             load()
@@ -169,20 +169,20 @@ export function Integrations() {
 
 function IntegrationWindow({
   ws,
-  canais,
-  endereco,
-  editando,
-  fecha,
+  channels,
+  address,
+  editing,
+  onClose,
 }: {
   ws: string
-  canais: { id: string; nome: string }[]
-  endereco: string
-  editando?: Integration
-  fecha: () => void
+  channels: { id: string; nome: string }[]
+  address: string
+  editing?: Integration
+  onClose: () => void
 }) {
   const { t } = useT()
-  const [nome, setName] = useState(editando?.nome ?? '')
-  const [chosen, setChosen] = useState<string[]>(editando?.canais ?? [])
+  const [nome, setName] = useState(editing?.nome ?? '')
+  const [chosen, setChosen] = useState<string[]>(editing?.canais ?? [])
   const [token, setToken] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -190,9 +190,9 @@ function IntegrationWindow({
     setError('')
     setBusy(true)
     try {
-      if (editando) {
-        await api.mudaIntegracao(ws, editando.id, { nome: nome.trim(), canais: chosen })
-        fecha()
+      if (editing) {
+        await api.mudaIntegracao(ws, editing.id, { nome: nome.trim(), canais: chosen })
+        onClose()
       } else {
         const r = await api.criaIntegracao(ws, { nome: nome.trim(), canais: chosen })
         setToken(r.token)
@@ -205,28 +205,28 @@ function IntegrationWindow({
   }
   return (
     <Modal
-      titulo={
+      title={
         token
           ? t('settings.apps.integrations.modal.connected', { nome })
-          : editando
-            ? t('settings.apps.integrations.modal.channelsOf', { nome: editando.nome })
+          : editing
+            ? t('settings.apps.integrations.modal.channelsOf', { nome: editing.nome })
             : t('settings.apps.integrations.connectOne')
       }
-      {...(token ? {} : { texto: t('settings.apps.integrations.modal.hint') })}
-      fecha={fecha}
-      largura="medio"
-      rodape={
+      {...(token ? {} : { text: t('settings.apps.integrations.modal.hint') })}
+      onClose={onClose}
+      width="medio"
+      footer={
         token ? (
-          <Button tipo="principal" onClick={fecha}>
+          <Button tipo="principal" onClick={onClose}>
             {t('settings.apps.integrations.modal.done')}
           </Button>
         ) : (
           <>
-            <Button tipo="fantasma" onClick={fecha}>
+            <Button tipo="fantasma" onClick={onClose}>
               {t('settings.apps.integrations.modal.cancel')}
             </Button>
             <Button tipo="principal" disabled={!nome.trim() || busy} onClick={save}>
-              {editando
+              {editing
                 ? t('settings.apps.integrations.modal.save')
                 : t('settings.apps.integrations.modal.createToken')}
             </Button>
@@ -245,14 +245,16 @@ function IntegrationWindow({
               onClick={() => copy(token, t('settings.apps.integrations.modal.tokenCopied'))}
             />
           </div>
-          <p className="discreto pequeno">{t('settings.apps.integrations.modal.address', { endereco })}</p>
+          <p className="discreto pequeno">
+            {t('settings.apps.integrations.modal.address', { endereco: address })}
+          </p>
         </div>
       ) : (
         <div className="pilha">
-          {!editando && (
+          {!editing && (
             <Field
-              rotulo={t('settings.apps.integrations.modal.name')}
-              dica={t('settings.apps.integrations.modal.nameHint')}
+              label={t('settings.apps.integrations.modal.name')}
+              hint={t('settings.apps.integrations.modal.nameHint')}
             >
               <input
                 value={nome}
@@ -264,11 +266,11 @@ function IntegrationWindow({
           )}
           <div>
             <p className="campo-rotulo">{t('settings.apps.integrations.modal.channelsLabel')}</p>
-            {canais.length === 0 ? (
+            {channels.length === 0 ? (
               <p className="discreto pequeno">{t('settings.apps.integrations.modal.createChannel')}</p>
             ) : (
               <div className="filtros">
-                {canais.map((c) => {
+                {channels.map((c) => {
                   const sel = chosen.includes(c.id)
                   return (
                     <button

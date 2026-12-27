@@ -112,7 +112,7 @@ export function GeneralView() {
             {steps.map((p) => (
               <li key={p.id} className={p.feito ? 'feito' : ''}>
                 <span className="passo-marca" aria-hidden="true">
-                  {p.feito ? <Icon nome="ok" tamanho={13} /> : null}
+                  {p.feito ? <Icon name="ok" size={13} /> : null}
                 </span>
                 <span className="passo-texto">
                   <strong>{p.titulo}</strong>

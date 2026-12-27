@@ -44,6 +44,15 @@ describe('explorador', () => {
     for (const t of ['Abrir detalhe', 'Ver mais', 'Filtros']) expect(DO_NOT_CLICK.test(t)).toBe(false)
   })
 
+  test('the explorer script sent to the machine stays small, with no code of the repository bundled in', async () => {
+    const r = await Bun.build({
+      entrypoints: [join(import.meta.dir, 'explorer.ts')],
+      target: 'node',
+      format: 'esm',
+    })
+    expect((await r.outputs[0]?.text())?.length).toBeLessThan(40_000)
+  })
+
   test('broto.json commands only run after showing up, identical, in the request', async () => {
     const dir = join(folder, 'app2')
     mkdirSync(dir, { recursive: true })

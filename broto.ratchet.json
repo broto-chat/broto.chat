@@ -1,11 +1,6 @@
 {
-  "erro-vira-lista-vazia": {
-    "apps/web/src/functions/library/Files.tsx": 1,
-    "apps/web/src/functions/settings/TeamSection.tsx": 1,
-    "apps/web/src/shell/SignIn.tsx": 1
-  },
-  "mascara-segredo-so-por-funcao": {},
-  "env-so-no-config": {
+  "secret-mask-only-by-function": {},
+  "env-only-in-config": {
     "apps/broto/src/main.ts": 12,
     "apps/desktop/scripts/empacota.ts": 6,
     "apps/desktop/scripts/notarizaMac.ts": 1,
@@ -23,10 +18,10 @@
     "packages/engine/src/tools/common.ts": 1,
     "packages/engine/src/tools/processes.ts": 1
   },
-  "depuracao-sem-porta": {},
-  "hora-no-fuso": {},
-  "caminho-de-url-decodificado": {},
-  "cor-so-por-token": {
+  "debugging-without-port": {},
+  "time-in-timezone": {},
+  "decoded-url-path": {},
+  "color-only-by-token": {
     "apps/web/src/demo/install.ts": 13,
     "apps/web/src/entry.css": 3,
     "apps/web/src/frame.css": 24,
@@ -36,20 +31,20 @@
     "apps/web/src/shared.css": 2,
     "apps/web/src/style.css": 9
   },
-  "movimento-so-por-token": {
+  "motion-only-by-token": {
     "apps/web/src/entry.css": 2,
     "apps/web/src/frame.css": 40,
     "apps/web/src/shared.css": 6,
     "apps/web/src/style.css": 16
   },
-  "controle-nativo": {
+  "native-control": {
     "apps/web/src/common/WithWho.tsx": 3,
     "apps/web/src/functions/settings/Computer.tsx": 5,
     "apps/web/src/functions/settings/Roles.tsx": 1,
     "apps/web/src/functions/team/List.tsx": 1,
     "apps/web/src/functions/team/PeopleList.tsx": 2
   },
-  "sem-travessao": {
+  "no-em-dash": {
     "apps/web/src/common/Management.tsx": 1,
     "apps/web/src/functions/settings/Computer.tsx": 1,
     "apps/web/src/functions/team/Governance.tsx": 3,
@@ -62,13 +57,13 @@
     "packages/engine/src/tools/management.ts": 1,
     "packages/engine/src/tools/wiki.ts": 1
   },
-  "nome-antigo-do-repositorio": {},
-  "teste-do-banco-com-prazo": {},
-  "timer-zero": {
+  "old-repository-name": {},
+  "database-test-with-timeout": {},
+  "zero-timer": {
     "apps/desktop/src/main/notch/notchEvents.test.ts": 1
   },
-  "console-solto": {},
-  "checagem-desligada": {
+  "loose-console": {},
+  "check-disabled": {
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/client/deviceDraft.ts": 1,
     "apps/web/src/functions/conversation/AgentComputer.tsx": 1,
@@ -93,19 +88,19 @@
     "apps/web/src/shell/Workspaces.tsx": 1,
     "packages/engine/src/outsideContent.ts": 2
   },
-  "sem-any": {},
-  "markdown-fora-de-docs": {
+  "no-any": {},
+  "markdown-outside-docs": {
     ".github/PULL_REQUEST_TEMPLATE.md": 1,
     "apps/desktop/README.md": 1,
     "apps/desktop/notch/README.md": 1
   },
-  "adr-citado-no-codigo": {},
-  "seletor-instavel": {},
-  "sem-useeffect": {},
+  "adr-cited-in-code": {},
+  "unstable-selector": {},
+  "no-use-effect": {},
   "generic-hook-only-in-hooks": {},
-  "rota-fora-da-pasta": {},
-  "todo-sem-dono": {},
-  "sem-comentario": {
+  "route-outside-folder": {},
+  "todo-without-owner": {},
+  "no-comment": {
     "apps/mobile/expo-env.d.ts": 1,
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/client/deviceDraft.ts": 1,
@@ -144,21 +139,26 @@
     "packages/mascot/src/engine/reactions.ts": 29,
     "packages/mascot/src/engine/shape.ts": 15
   },
-  "remendo-de-ordem": {
+  "order-patch": {
     "apps/web/src/common/DictateButton.tsx": 1,
     "apps/web/src/functions/library/brain/Editor.tsx": 1,
     "apps/web/src/functions/settings/apps/ConnectionDetail.tsx": 1,
     "apps/web/src/primitives/Menu.tsx": 1
   },
-  "alocacao-no-quadro": {},
-  "arquivo-grande": {
+  "frame-allocation": {},
+  "large-file": {
     "apps/desktop/src/main/start/main.ts": 1133,
     "packages/db/src/migrations.ts": 1039,
     "packages/mascot/src/engine/reactions.ts": 997
   },
-  "temporaria-de-teste": {},
-  "fora-da-estrutura": {},
-  "texto-solto": {
+  "test-temporary": {},
+  "outside-structure": {},
+  "error-becomes-empty-list": {
+    "apps/web/src/functions/library/Files.tsx": 1,
+    "apps/web/src/functions/settings/TeamSection.tsx": 1,
+    "apps/web/src/shell/SignIn.tsx": 1
+  },
+  "loose-text": {
     "apps/web/src/functions/settings/SecuritySection.tsx": 2,
     "apps/web/src/functions/settings/SsoSection.tsx": 2
   }

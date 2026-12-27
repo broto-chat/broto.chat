@@ -25,8 +25,8 @@ reviews:
       - enrick-dev
   path_filters:
     - '!bun.lock'
-    - '!broto.catraca.json'
-    - '!broto.fronteiras.json'
+    - '!broto.ratchet.json'
+    - '!broto.boundaries.json'
     - '!docs/renames/**'
     - '!packages/mascot/src/engine/**'
   path_instructions:

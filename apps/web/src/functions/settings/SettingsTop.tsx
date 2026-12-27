@@ -3,42 +3,42 @@ import { go } from '../../client/route'
 import { useAppState } from '../../client/store'
 
 export function SettingsTop({
-  titulo,
-  texto,
+  title,
+  text,
   children,
 }: {
-  titulo: string
-  texto?: string
+  title: string
+  text?: string
   children?: ReactNode
 }) {
   return (
     <header className="ajustes-topo">
-      <h2>{titulo}</h2>
-      {texto && <p>{texto}</p>}
+      <h2>{title}</h2>
+      {text && <p>{text}</p>}
       {children && <div className="ajustes-topo-acoes">{children}</div>}
     </header>
   )
 }
 
 export function SettingsTabs({
-  rotulo,
-  abas,
-  atual,
+  label,
+  tabs,
+  current,
 }: {
-  rotulo: string
-  abas: { chave: string; nome: string; rota: string; contador?: number | undefined }[]
-  atual: string
+  label: string
+  tabs: { chave: string; nome: string; rota: string; contador?: number | undefined }[]
+  current: string
 }) {
   const ws = useAppState((e) => e.ws)
-  if (abas.length < 2) return null
+  if (tabs.length < 2) return null
   return (
-    <nav className="ajustes-abas" aria-label={rotulo}>
-      {abas.map((a) => (
+    <nav className="ajustes-abas" aria-label={label}>
+      {tabs.map((a) => (
         <button
           key={a.chave}
           type="button"
-          className={atual === a.chave ? 'sel' : ''}
-          aria-current={atual === a.chave ? 'page' : undefined}
+          className={current === a.chave ? 'sel' : ''}
+          aria-current={current === a.chave ? 'page' : undefined}
           onClick={() => go(`/w/${ws}/settings/${a.rota}`)}
         >
           {a.nome}

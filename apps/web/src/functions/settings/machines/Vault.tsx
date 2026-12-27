@@ -76,18 +76,18 @@ export function VaultSection() {
 
   return (
     <>
-      <SettingsTop titulo={t('settings.vault.title')} texto={t('settings.vault.intro')}>
+      <SettingsTop title={t('settings.vault.title')} text={t('settings.vault.intro')}>
         {can && (
           <Menu
-            rotulo={t('settings.vault.save')}
-            classeBase="botao botao-principal botao-p"
-            gatilho={
+            label={t('settings.vault.save')}
+            baseClass="botao botao-principal botao-p"
+            trigger={
               <>
                 {t('settings.vault.save')}
-                <Icon nome="baixo" tamanho={14} />
+                <Icon name="baixo" size={14} />
               </>
             }
-            itens={[
+            items={[
               { rotulo: t('settings.vault.saveLogin'), icone: 'cadeado', faz: () => setType('login') },
               { rotulo: t('settings.vault.saveKey'), icone: 'chave', faz: () => setType('chave') },
             ]}
@@ -96,7 +96,7 @@ export function VaultSection() {
       </SettingsTop>
       {!can && (
         <p className="aviso-faixa">
-          <Icon nome="cadeado" tamanho={15} /> {t('settings.vault.readOnly')}
+          <Icon name="cadeado" size={15} /> {t('settings.vault.readOnly')}
         </p>
       )}
       <section className="grupo-ajustes">
@@ -119,7 +119,7 @@ export function VaultSection() {
                         onClick={() => setOpen(open === it.id ? null : it.id)}
                       >
                         <span className="maquina-icone">
-                          <Icon nome={it.tipo === 'login' ? 'cadeado' : 'chave'} tamanho={17} />
+                          <Icon name={it.tipo === 'login' ? 'cadeado' : 'chave'} size={17} />
                         </span>
                         <div className="item-textos">
                           <span className="item-nome">
@@ -138,19 +138,19 @@ export function VaultSection() {
                           </span>
                         </div>
                         {expired ? (
-                          <Label papel="erro" icone="aviso">
+                          <Label kind="erro" icon="aviso">
                             {t('settings.vault.expired')}
                           </Label>
                         ) : expireNear && it.expiraEm ? (
-                          <Label papel="atencao">
+                          <Label kind="atencao">
                             {t('settings.vault.expires', { quando: when(it.expiraEm) })}
                           </Label>
                         ) : (
                           <span className="valor-escondido">{'••••••••'}</span>
                         )}
-                        <Icon nome={open === it.id ? 'cima' : 'baixo'} tamanho={14} />
+                        <Icon name={open === it.id ? 'cima' : 'baixo'} size={14} />
                       </button>
-                      {open === it.id && <VaultDetail item={it} pode={can} />}
+                      {open === it.id && <VaultDetail item={it} can={can} />}
                     </div>
                   )
                 })}
@@ -239,10 +239,10 @@ export function VaultSection() {
             <div className="campo-painel campo-vence">
               <span>{t('settings.vault.expiresOptional')}</span>
               <DateChoice
-                rotulo={t('settings.vault.expiresOn')}
-                vazio={t('settings.vault.neverExpires')}
-                valor={expire}
-                muda={setExpire}
+                label={t('settings.vault.expiresOn')}
+                empty={t('settings.vault.neverExpires')}
+                value={expire}
+                onChange={setExpire}
               />
             </div>
             <div className="quem-usa">
@@ -268,7 +268,7 @@ export function VaultSection() {
                       })
                     }
                   >
-                    <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={16} /> {a.nome}
+                    <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={16} /> {a.nome}
                   </button>
                 )
               })}
@@ -291,7 +291,7 @@ export function VaultSection() {
   )
 }
 
-function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
+function VaultDetail({ item: it, can }: { item: VaultItem; can: boolean }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
@@ -327,7 +327,7 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
         <span className="discreto pequeno">{t('settings.vault.whoCanUse')}</span>
         <button
           type="button"
-          disabled={!pode}
+          disabled={!can}
           className={`pilula ${it.agentes === null ? 'sel' : ''}`}
           onClick={() => change({ agentes: null })}
         >
@@ -339,20 +339,20 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
             <button
               key={a.id}
               type="button"
-              disabled={!pode}
+              disabled={!can}
               className={`pilula ${sel ? 'sel' : ''}`}
               onClick={() => {
                 const current = it.agentes ?? []
                 change({ agentes: sel ? current.filter((x) => x !== a.id) : [...current, a.id] })
               }}
             >
-              <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={16} /> {a.nome}
+              <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={16} /> {a.nome}
             </button>
           )
         })}
       </div>
       {it.agentes?.length === 0 && <p className="discreto pequeno">{t('settings.vault.nobodyNow')}</p>}
-      {pode && it.tipo === 'chave' && (
+      {can && it.tipo === 'chave' && (
         <>
           <form
             className="linha cofre-campos"
@@ -374,7 +374,7 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
           <p className="discreto pequeno">{t('settings.vault.keySiteHint')}</p>
         </>
       )}
-      {pode && (
+      {can && (
         <div className="linha cofre-campos">
           <form
             className="linha"
@@ -402,11 +402,11 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
           <span className="linha pequeno">
             {t('settings.vault.expiresOn')}
             <DateChoice
-              rotulo={t('settings.vault.expiryDate')}
-              vazio={t('settings.vault.neverExpires')}
-              tamanho="p"
-              valor={day(it.expiraEm)}
-              muda={(v) => change({ expiraEm: v ? new Date(`${v}T23:59:00`).getTime() : null })}
+              label={t('settings.vault.expiryDate')}
+              empty={t('settings.vault.neverExpires')}
+              size="p"
+              value={day(it.expiraEm)}
+              onChange={(v) => change({ expiraEm: v ? new Date(`${v}T23:59:00`).getTime() : null })}
             />
           </span>
         </div>
@@ -425,7 +425,7 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
             <ul className="historico-rotina">
               {historico.slice(0, 12).map((e) => (
                 <li key={e.id}>
-                  <Icon nome={e.tipo === 'cofre.usado' ? 'chave' : 'historico'} tamanho={14} />
+                  <Icon name={e.tipo === 'cofre.usado' ? 'chave' : 'historico'} size={14} />
                   <span className="item-textos">
                     <span className="item-nome">{e.resumo}</span>
                     <span className="item-sub">
@@ -438,7 +438,7 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
           )
         }
       </Loaded>
-      {pode && (
+      {can && (
         <div className="linha">
           <span className="espaco" />
           <Button

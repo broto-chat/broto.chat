@@ -6,14 +6,14 @@ import { WorkspaceMark } from './WorkspaceMark'
 describe('marca do workspace', () => {
   test('the logo comes before the symbol', () => {
     const h = renderToStaticMarkup(
-      <WorkspaceMark id="x" simbolo="icone:estrela:bleu" logo="data:image/png;base64,abc" />,
+      <WorkspaceMark id="x" symbol="icone:estrela:bleu" logo="data:image/png;base64,abc" />,
     )
     expect(h).toContain('<img')
     expect(h).not.toContain('agente-bleu')
   })
 
   test('without a logo, the chosen symbol', () => {
-    expect(renderToStaticMarkup(<WorkspaceMark id="x" simbolo="icone:estrela:bleu" />)).toContain(
+    expect(renderToStaticMarkup(<WorkspaceMark id="x" symbol="icone:estrela:bleu" />)).toContain(
       '--cor-perfil:var(--agente-bleu)',
     )
   })
@@ -21,6 +21,6 @@ describe('marca do workspace', () => {
   test('without a symbol, or with the Broto, the one derived from the id', () => {
     const fromId = `--cor-perfil:var(--agente-${symbolOfId('x').cor})`
     expect(renderToStaticMarkup(<WorkspaceMark id="x" />)).toContain(fromId)
-    expect(renderToStaticMarkup(<WorkspaceMark id="x" simbolo="icone:mascote:ouro" />)).toContain(fromId)
+    expect(renderToStaticMarkup(<WorkspaceMark id="x" symbol="icone:mascote:ouro" />)).toContain(fromId)
   })
 })

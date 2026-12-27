@@ -9,28 +9,28 @@ import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { Loaded } from '../../primitives/Loaded'
 
-export function MemoryTab({ agente, review, organize }: { agente: Ag; review: boolean; organize: boolean }) {
+export function MemoryTab({ agent, review, organize }: { agent: Ag; review: boolean; organize: boolean }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
   const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
-  const mayChange = (m: Memory) => review && !!panel && maintains(panel, me, m, agente)
+  const mayChange = (m: Memory) => review && !!panel && maintains(panel, me, m, agent)
   const [fresh, setNew] = useState('')
   const [editing, setEditing] = useState<{ id: string; texto: string } | null>(null)
   const [error, setError] = useState('')
   const [organizing, setOrganizing] = useState(false)
   const [notice, setNotice] = useState('')
-  const memories = useFetched(() => api.memorias(ws, agente.id), [ws, agente.id], {
-    aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agente.id,
+  const memories = useFetched(() => api.memorias(ws, agent.id), [ws, agent.id], {
+    aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agent.id,
   })
   const list = memories.data
-  const withoutAccess = (agente.acessos.memory ?? 'none') === 'none'
+  const withoutAccess = (agent.acessos.memory ?? 'none') === 'none'
   const add = async () => {
     const content = fresh.trim()
     if (!content) return
     setError('')
     try {
-      await api.criaMemoria(ws, agente.id, content)
+      await api.criaMemoria(ws, agent.id, content)
       setNew('')
     } catch (x) {
       setError((x as Error).message)
@@ -58,7 +58,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
           <span>{m.texto}</span>
           <small>
             {m.origem === 'agent'
-              ? t('agent.memory.learned', { name: agente.nome })
+              ? t('agent.memory.learned', { name: agent.nome })
               : t(m.createdBy === me ? 'agent.memory.taught' : 'agent.memory.taughtInTeam')}{' '}
             · {when(m.criadoEm)}
           </small>
@@ -83,7 +83,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
             title={t('agent.memory.edit')}
             onClick={() => setEditing({ id: m.id, texto: m.texto })}
           >
-            <Icon nome="lapis" tamanho={15} />
+            <Icon name="lapis" size={15} />
           </button>
           <button
             type="button"
@@ -92,7 +92,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
             title={t('agent.memory.forget')}
             onClick={() => api.apagaMemoria(ws, m.id)}
           >
-            <Icon nome="x" tamanho={15} />
+            <Icon name="x" size={15} />
           </button>
         </span>
       )}
@@ -111,7 +111,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
           <input
             value={fresh}
             onChange={(e) => setNew(e.target.value)}
-            placeholder={t('agent.memory.placeholder', { name: agente.nome })}
+            placeholder={t('agent.memory.placeholder', { name: agent.nome })}
             aria-label={t('agent.memory.newLabel')}
             maxLength={500}
           />
@@ -122,12 +122,12 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
       )}
       {error && <p className="erro-texto">{error}</p>}
       {withoutAccess && (
-        <p className="papel-texto-risco pequeno">{t('agent.memory.off', { name: agente.nome })}</p>
+        <p className="papel-texto-risco pequeno">{t('agent.memory.off', { name: agent.nome })}</p>
       )}
       <section className="pf-secao">
         <div className="pf-titulo">
-          <h2 title={`${t('agent.memory.how.one', { name: agente.nome })} ${t('agent.memory.how.two')}`}>
-            {t('agent.memory.title', { name: agente.nome })}
+          <h2 title={`${t('agent.memory.how.one', { name: agent.nome })} ${t('agent.memory.how.two')}`}>
+            {t('agent.memory.title', { name: agent.nome })}
           </h2>
           {list && <span className="pf-fraco">{plural('agent.memory.items', list.length)}</span>}
           {organize && list && list.length > 1 && !withoutAccess && (
@@ -140,13 +140,13 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
                 setOrganizing(true)
                 setError('')
                 try {
-                  const r = await api.organizaMemoria(ws, agente.id)
+                  const r = await api.organizaMemoria(ws, agent.id)
                   setNotice(
                     r.antes === r.depois
                       ? t('agent.memory.nothingToOrganize')
                       : plural('agent.memory.organized', r.depois, { before: r.antes }),
                   )
-                  const next = await api.memorias(ws, agente.id)
+                  const next = await api.memorias(ws, agent.id)
                   memories.change(() => next)
                 } catch (x) {
                   setError((x as Error).message)
@@ -163,7 +163,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
         <Loaded work={memories}>
           {(items) =>
             items.length === 0 ? (
-              <p className="pf-fraco">{t('agent.memory.empty', { name: agente.nome })}</p>
+              <p className="pf-fraco">{t('agent.memory.empty', { name: agent.nome })}</p>
             ) : (
               <ul className="pf-lista">{items.map(line)}</ul>
             )

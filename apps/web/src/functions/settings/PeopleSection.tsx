@@ -23,7 +23,7 @@ export const ROLES: Record<Role, Key> = {
   member: 'settings.people.role.member',
 }
 
-export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }) {
+export function PeopleSection({ tab = 'people' }: { tab?: 'people' | 'invites' }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
@@ -48,14 +48,14 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
   const can = myRole !== 'member'
   const top = (
     <>
-      <SettingsTop titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
-        {can && aba === 'people' && (
+      <SettingsTop title={t('settings.nav.people')} text={t('settings.people.intro')}>
+        {can && tab === 'people' && (
           <Button tipo="principal" onClick={() => go(`/w/${ws}/settings/people/invites`)}>
             {t('settings.people.invite.button')}
           </Button>
         )}
       </SettingsTop>
-      <PeopleTabs atual={aba} convites={data?.convites.length ?? 0} />
+      <PeopleTabs current={tab} invites={data?.convites.length ?? 0} />
     </>
   )
   if (!data)
@@ -93,7 +93,7 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
   return (
     <>
       {top}
-      {can && aba === 'invites' && (
+      {can && tab === 'invites' && (
         <section className="grupo-ajustes">
           <h3>{t('settings.people.invite.title')}</h3>
           <form className="linha convite-form" onSubmit={invite}>
@@ -112,9 +112,9 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
             <div className="campo-convite">
               <span aria-hidden="true">{t('settings.people.invite.role')}</span>
               <Choice<'member' | 'admin'>
-                rotulo={t('settings.people.invite.role')}
-                valor={role}
-                opcoes={[
+                label={t('settings.people.invite.role')}
+                value={role}
+                options={[
                   {
                     valor: 'member',
                     rotulo: t(ROLES.member),
@@ -126,7 +126,7 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
                     sub: t('settings.people.invite.adminHint'),
                   },
                 ]}
-                muda={setRole}
+                onChange={setRole}
               />
             </div>
             <Button tipo="principal" pequeno type="submit" disabled={!email.trim()}>
@@ -160,8 +160,8 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
           <p className="discreto pequeno">{t('settings.people.invite.roles')}</p>
         </section>
       )}
-      {aba === 'people' && error && <p className="erro-texto pequeno">{error}</p>}
-      {aba === 'people' && (
+      {tab === 'people' && error && <p className="erro-texto pequeno">{error}</p>}
+      {tab === 'people' && (
         <section className="grupo-ajustes">
           <div className="linha">
             <h3>{t('settings.people.team', { n: data.membros.length })}</h3>
@@ -188,7 +188,7 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
                 const souEu = m.id === eu.id
                 return (
                   <div key={m.id} className="linha-ajuste linha-pessoa">
-                    <PersonAvatar nome={m.nome} foto={souEu ? eu.foto : null} />
+                    <PersonAvatar name={m.nome} photo={souEu ? eu.foto : null} />
                     <div className="item-textos">
                       <span className="item-nome">
                         {m.nome} {souEu && <span className="discreto">{t('settings.people.you')}</span>}
@@ -202,19 +202,19 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
                       title={t('settings.people.seesTitle')}
                       onClick={() => setView(m)}
                     >
-                      <Icon nome="olho" tamanho={13} />
+                      <Icon name="olho" size={13} />
                       {viewText(t, m, panel.workspace.ajustes.visibilidade, panel.setores)}
                     </button>
                     {myRole === 'owner' && !souEu ? (
                       <Choice<Role>
-                        rotulo={t('settings.people.roleOf', { nome: m.nome })}
-                        tamanho="p"
-                        valor={m.cargo}
-                        opcoes={(Object.entries(ROLES) as [Role, Key][]).map(([k, v]) => ({
+                        label={t('settings.people.roleOf', { nome: m.nome })}
+                        size="p"
+                        value={m.cargo}
+                        options={(Object.entries(ROLES) as [Role, Key][]).map(([k, v]) => ({
                           valor: k,
                           rotulo: t(v),
                         }))}
-                        muda={async (v) => {
+                        onChange={async (v) => {
                           setError('')
                           try {
                             await api.mudaCargo(ws, m.id, v)
@@ -225,7 +225,7 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
                         }}
                       />
                     ) : (
-                      <Label papel={m.cargo === 'owner' ? 'ia' : 'neutro'}>{t(ROLES[m.cargo])}</Label>
+                      <Label kind={m.cargo === 'owner' ? 'ia' : 'neutro'}>{t(ROLES[m.cargo])}</Label>
                     )}
                     {(souEu || (can && m.cargo !== 'owner') || myRole === 'owner') && (
                       <button
@@ -237,7 +237,7 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
                         title={souEu ? t('settings.people.leave') : t('settings.people.removeShort')}
                         onClick={() => setTake(m.id)}
                       >
-                        <Icon nome={souEu ? 'sair' : 'x'} tamanho={15} />
+                        <Icon name={souEu ? 'sair' : 'x'} size={15} />
                       </button>
                     )}
                   </div>
@@ -246,15 +246,15 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
           </div>
         </section>
       )}
-      {aba === 'people' && (
+      {tab === 'people' && (
         <section className="grupo-ajustes">
           <div className="lista-ajustes">
-            <Line titulo={t('settings.people.sees.title')} texto={t('settings.people.sees.hint')}>
+            <Line title={t('settings.people.sees.title')} text={t('settings.people.sees.hint')}>
               <Segmented
-                rotulo={t('settings.people.sees.label')}
-                valor={panel.workspace.ajustes.visibilidade}
-                desligado={!panel.permissoes.includes('workspace.ajustes')}
-                muda={async (v) => {
+                label={t('settings.people.sees.label')}
+                value={panel.workspace.ajustes.visibilidade}
+                disabled={!panel.permissoes.includes('workspace.ajustes')}
+                onChange={async (v) => {
                   setError('')
                   try {
                     await api.ajusta(ws, { ajustes: { visibilidade: v } })
@@ -263,7 +263,7 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
                     setError((x as Error).message)
                   }
                 }}
-                opcoes={SCOPES.map((e) => ({ valor: e.id, texto: e.nome }))}
+                options={SCOPES.map((e) => ({ valor: e.id, texto: e.nome }))}
               />
             </Line>
           </div>
@@ -271,20 +271,20 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
       )}
       {view && (
         <PersonView
-          membro={view}
-          fecha={() => {
+          member={view}
+          onClose={() => {
             setView(null)
             load()
           }}
         />
       )}
-      {can && aba === 'invites' && data.convites.length > 0 && (
+      {can && tab === 'invites' && data.convites.length > 0 && (
         <section className="grupo-ajustes">
           <h3>{t('settings.people.open.title')}</h3>
           <div className="lista-ajustes">
             {data.convites.map((c) => (
               <div key={c.id} className="linha-ajuste">
-                <Icon nome="envelope" tamanho={18} />
+                <Icon name="envelope" size={18} />
                 <div className="item-textos">
                   <span className="item-nome">{c.email}</span>
                   <span className="item-sub">
@@ -333,17 +333,17 @@ export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }
           const souEu = m.id === eu.id
           return (
             <Confirm
-              titulo={
+              title={
                 souEu
                   ? t('settings.people.leaveTitle', { workspace: panel.workspace.nome })
                   : t('settings.people.removeTitle', { nome: m.nome })
               }
-              texto={
+              text={
                 souEu ? t('settings.people.leaveText') : t('settings.people.removeText', { nome: m.nome })
               }
-              acao={souEu ? t('settings.people.leave') : t('settings.people.removeShort')}
-              fecha={() => setTake(null)}
-              confirma={async () => {
+              action={souEu ? t('settings.people.leave') : t('settings.people.removeShort')}
+              onClose={() => setTake(null)}
+              onConfirm={async () => {
                 setError('')
                 try {
                   await api.tiraDoTime(ws, m.id)
@@ -382,7 +382,7 @@ function viewText(
   return m.escopo ? scopeName(e) : t('settings.people.view.default', { escopo: scopeName(e) })
 }
 
-function PersonView({ membro: m, fecha }: { membro: Member; fecha: () => void }) {
+function PersonView({ member: m, onClose }: { member: Member; onClose: () => void }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
@@ -394,7 +394,7 @@ function PersonView({ membro: m, fecha }: { membro: Member; fecha: () => void })
     setError('')
     try {
       await api.mudaVisao(ws, m.id, { escopo: scope === 'padrao' ? null : scope, setores: departments })
-      fecha()
+      onClose()
     } catch (x) {
       setError((x as Error).message)
     }
@@ -402,13 +402,13 @@ function PersonView({ membro: m, fecha }: { membro: Member; fecha: () => void })
   const defaultValue = panel.workspace.ajustes.visibilidade
   return (
     <Modal
-      titulo={t('settings.people.view.title', { nome: m.nome.split(' ')[0] ?? m.nome })}
-      texto={m.cargo !== 'member' ? t('settings.people.view.adminHint') : undefined}
-      fecha={fecha}
-      largura="medio"
-      rodape={
+      title={t('settings.people.view.title', { nome: m.nome.split(' ')[0] ?? m.nome })}
+      text={m.cargo !== 'member' ? t('settings.people.view.adminHint') : undefined}
+      onClose={onClose}
+      width="medio"
+      footer={
         <>
-          <Button tipo="fantasma" onClick={fecha}>
+          <Button tipo="fantasma" onClick={onClose}>
             {t('settings.people.view.cancel')}
           </Button>
           <Button tipo="principal" onClick={save}>
@@ -418,11 +418,11 @@ function PersonView({ membro: m, fecha }: { membro: Member; fecha: () => void })
       }
     >
       <Choice<Scope | 'padrao'>
-        rotulo={t('settings.people.view.scope')}
-        cheia
-        valor={scope}
-        muda={setScope}
-        opcoes={[
+        label={t('settings.people.view.scope')}
+        full
+        value={scope}
+        onChange={setScope}
+        options={[
           {
             valor: 'padrao',
             rotulo: t('settings.people.view.workspaceDefault', {
@@ -449,7 +449,7 @@ function PersonView({ membro: m, fecha }: { membro: Member; fecha: () => void })
                   setDepartments(has ? departments.filter((x) => x !== s.id) : [...departments, s.id])
                 }
               >
-                {has && <Icon nome="ok" tamanho={12} />} {s.nome}
+                {has && <Icon name="ok" size={12} />} {s.nome}
               </button>
             )
           })}

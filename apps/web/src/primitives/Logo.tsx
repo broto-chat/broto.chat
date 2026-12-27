@@ -55,7 +55,7 @@ export const logoColor = (id: string) => {
   return m && !dark(m.hex) ? `#${m.hex}` : null
 }
 
-export function Logo({ id, tamanho = 18, inherit }: { id: string; tamanho?: number; inherit?: boolean }) {
+export function Logo({ id, size = 18, inherit }: { id: string; size?: number; inherit?: boolean }) {
   const m = MARKS[id]
   if (!m) return null
   return (
@@ -63,8 +63,8 @@ export function Logo({ id, tamanho = 18, inherit }: { id: string; tamanho?: numb
       role="img"
       aria-hidden="true"
       viewBox="0 0 24 24"
-      width={tamanho}
-      height={tamanho}
+      width={size}
+      height={size}
       fill={inherit ? 'currentColor' : (logoColor(id) ?? 'currentColor')}
     >
       <path d={m.path} />

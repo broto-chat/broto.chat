@@ -15,7 +15,7 @@ describe('agent card with pointer', () => {
 
   test('keeps the card class and content', () => {
     const h = renderToStaticMarkup(
-      <CardWithPointer agente={{ id: 'a1', estado: 'idle' }} className="te-linha marcada">
+      <CardWithPointer agent={{ id: 'a1', estado: 'idle' }} className="te-linha marcada">
         <span>Bia</span>
       </CardWithPointer>,
     )
@@ -24,7 +24,7 @@ describe('agent card with pointer', () => {
 
   test('a card that is a button stays a button', () => {
     const h = renderToStaticMarkup(
-      <ButtonWithPointer agente={{ id: 'a1' }} className="tm-cartao" onClick={() => {}}>
+      <ButtonWithPointer agent={{ id: 'a1' }} className="tm-cartao" onClick={() => {}}>
         <span>Bia</span>
       </ButtonWithPointer>,
     )
@@ -33,15 +33,15 @@ describe('agent card with pointer', () => {
 
   test('wired into the Team gallery, list, the agent panel and the conversation opening', () => {
     const read = (f: string) => readFileSync(join(import.meta.dir, f), 'utf8')
-    expect(read('../functions/team/Galeria.tsx')).toMatch(/<ButtonWithPointer\s[^>]*agente=\{a\}/)
+    expect(read('../functions/team/Galeria.tsx')).toMatch(/<ButtonWithPointer\s[^>]*agent=\{a\}/)
     expect(read('../functions/team/List.tsx')).toMatch(
-      /<CardWithPointer\s+agente=\{a\}\s+rapido=\{false\}\s+className=\{`te-linha/,
+      /<CardWithPointer\s+agent=\{a\}\s+quick=\{false\}\s+className=\{`te-linha/,
     )
     expect(read('../functions/conversation/AgentPanel.tsx')).toContain(
-      '<CardWithPointer agente={agent} className="painel-quem">',
+      '<CardWithPointer agent={agent} className="painel-quem">',
     )
     expect(read('../functions/conversation/EmptyConversation.tsx')).toContain(
-      '<CardWithPointer agente={agente} className="vazio-agente">',
+      '<CardWithPointer agent={agent} className="vazio-agente">',
     )
   })
 })

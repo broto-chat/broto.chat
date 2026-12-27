@@ -14,13 +14,13 @@ describe('Esqueleto', () => {
 
 describe('Falha', () => {
   test('is an alert and has the try again button', () => {
-    const h = renderToString(<Failure aoTentar={() => {}} />)
+    const h = renderToString(<Failure onTry={() => {}} />)
     expect(h).toContain('role="alert"')
     expect(h).toContain('Try again')
   })
 
   test('uses its own classes and lets the title level be chosen', () => {
-    const h = renderToString(<Failure aoTentar={() => {}} nivel="h3" />)
+    const h = renderToString(<Failure onTry={() => {}} level="h3" />)
     expect(h).toContain('<h3 class="falha-titulo">')
     expect(h).toContain('class="falha-texto"')
   })

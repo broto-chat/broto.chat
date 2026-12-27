@@ -1,7 +1,7 @@
 import type { AppFunction, FunctionRoute } from '../appFunction'
 import { NewAgent } from './NewAgent'
 
-const screen: FunctionRoute['tela'] = (p) => <NewAgent key={p.modelo ?? ''} modeloInicial={p.modelo} />
+const screen: FunctionRoute['tela'] = (p) => <NewAgent key={p.modelo ?? ''} initialModel={p.modelo} />
 
 export const appFunction: AppFunction = {
   ids: ['new-agent'],

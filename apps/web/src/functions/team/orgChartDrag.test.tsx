@@ -99,14 +99,14 @@ afterAll(() => {
 const card = (all: Handlers[]) => all.find((p) => p.className?.includes('org-agente ')) as Handlers
 
 test('dropping an agent on another person changes who it answers to', () => {
-  const all = elements(() => <ByPerson organiza={() => {}} />)
+  const all = elements(() => <ByPerson onOrganize={() => {}} />)
   const people = all.filter((p) => p.className?.includes('org-pessoa'))
   drag(card(all), people[1] as Handlers)
   expect(sent).toEqual([{ id: 'a1', responsavelId: 'u2' }])
 })
 
 test('dropping an agent on another department moves it there', () => {
-  const all = elements(() => <ByDepartment organiza={() => {}} />)
+  const all = elements(() => <ByDepartment onOrganize={() => {}} />)
   const departments = all.filter((p) => p.className?.includes('org-setor '))
   drag(card(all), departments[1] as Handlers)
   expect(sent).toEqual([{ id: 'a1', setorId: 's2' }])

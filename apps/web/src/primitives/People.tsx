@@ -24,19 +24,11 @@ export const ROLE_NAME: Record<Role, string> = {
   },
 }
 
-export function AvatarPerson({
-  nome,
-  tamanho = 24,
-  voce,
-}: {
-  nome: string
-  tamanho?: number
-  voce?: boolean
-}) {
+export function AvatarPerson({ name: nome, size = 24, you }: { name: string; size?: number; you?: boolean }) {
   return (
     <span
-      className={`avatar-pessoa ${voce ? 'voce' : ''}`}
-      style={{ width: tamanho, height: tamanho, fontSize: Math.max(9, Math.round(tamanho * 0.4)) }}
+      className={`avatar-pessoa ${you ? 'voce' : ''}`}
+      style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.4)) }}
       aria-hidden
     >
       {initial(nome)}
@@ -48,7 +40,7 @@ export const personOption = (m: Member, eu?: string, sub?: string): Option => ({
   valor: m.id,
   rotulo: m.id === eu ? translate('ui.people.you', { name: m.nome }) : m.nome,
   sub: sub ?? ROLE_NAME[m.cargo],
-  marca: <AvatarPerson nome={m.nome} tamanho={18} />,
+  marca: <AvatarPerson name={m.nome} size={18} />,
 })
 
 export const peopleOptions = (members: Member[], eu?: string, before: Option[] = []): Option[] => [
@@ -57,19 +49,19 @@ export const peopleOptions = (members: Member[], eu?: string, before: Option[] =
 ]
 
 export function DepartmentMark({
-  setor,
-  tamanho = 10,
+  department,
+  size = 10,
 }: {
-  setor: Pick<Department, 'cor'> | null
-  tamanho?: number
+  department: Pick<Department, 'cor'> | null
+  size?: number
 }) {
   return (
     <span
       className="marca-setor"
       style={{
-        width: tamanho,
-        height: tamanho,
-        background: setor ? (agentColor[setor.cor] ?? agentColor.violet) : undefined,
+        width: size,
+        height: size,
+        background: department ? (agentColor[department.cor] ?? agentColor.violet) : undefined,
       }}
       aria-hidden
     />
@@ -78,7 +70,7 @@ export function DepartmentMark({
 
 export const departmentOptions = (departments: Department[], before: Option[] = []): Option[] => [
   ...before,
-  ...departments.map((s) => ({ valor: s.id, rotulo: s.nome, marca: <DepartmentMark setor={s} /> })),
+  ...departments.map((s) => ({ valor: s.id, rotulo: s.nome, marca: <DepartmentMark department={s} /> })),
 ]
 
 export const miniAgentOptions = (agents: Agent[], before: Option[] = []): Option[] => [
@@ -87,7 +79,7 @@ export const miniAgentOptions = (agents: Agent[], before: Option[] = []): Option
     valor: a.id,
     rotulo: a.nome,
     ...(a.funcao ? { sub: a.funcao } : {}),
-    marca: <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />,
+    marca: <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} />,
   })),
 ]
 

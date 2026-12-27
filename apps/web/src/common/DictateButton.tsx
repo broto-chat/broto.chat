@@ -91,17 +91,22 @@ export function useFieldDictation(o: {
 
 export function DictateButton({
   ws,
-  campo,
-  texto,
-  muda,
+  field,
+  text,
+  onChange,
 }: {
   ws: string
-  campo: RefObject<Field | null>
-  texto: string
-  muda: (t: string) => void
+  field: RefObject<Field | null>
+  text: string
+  onChange: (t: string) => void
 }) {
   const { t } = useT()
-  const d = useFieldDictation({ campo, texto, muda, aoErro: (m) => noticesNotify(m, { erro: true }) })
+  const d = useFieldDictation({
+    campo: field,
+    texto: text,
+    muda: onChange,
+    aoErro: (m) => noticesNotify(m, { erro: true }),
+  })
 
   if (d.estado === 'terminando')
     return (

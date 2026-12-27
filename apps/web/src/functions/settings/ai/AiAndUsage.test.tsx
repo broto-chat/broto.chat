@@ -24,12 +24,16 @@ const account = (o: Partial<AiAccount> = {}): AiAccount => ({
 
 describe('AI and usage', () => {
   test('badge says the state with text; ready needs no badge', () => {
-    expect(renderToStaticMarkup(<AccountBadge conta={account()} />)).toBe('')
-    expect(renderToStaticMarkup(<AccountBadge conta={account({ estado: 'disabled' })} />)).toContain('Paused')
-    expect(renderToStaticMarkup(<AccountBadge conta={account({ estado: 'invalid' })} />)).toContain('refused')
+    expect(renderToStaticMarkup(<AccountBadge account={account()} />)).toBe('')
+    expect(renderToStaticMarkup(<AccountBadge account={account({ estado: 'disabled' })} />)).toContain(
+      'Paused',
+    )
+    expect(renderToStaticMarkup(<AccountBadge account={account({ estado: 'invalid' })} />)).toContain(
+      'refused',
+    )
     expect(
       renderToStaticMarkup(
-        <AccountBadge conta={account({ estado: 'limit', limiteAte: Date.now() + 3_600_000 })} />,
+        <AccountBadge account={account({ estado: 'limit', limiteAte: Date.now() + 3_600_000 })} />,
       ),
     ).toContain('Out of limit, back')
   })

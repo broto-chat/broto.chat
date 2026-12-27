@@ -50,7 +50,7 @@ export default function SignIn() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.tela} keyboardShouldPersistTaps="handled">
           <View style={styles.topo}>
-            <Broto tamanho={96} interativo reacao="pulinho" />
+            <Broto size={96} interactive reaction="pulinho" />
             <TextBlock estilo="tituloGrande" style={{ textAlign: 'center' }}>
               broto
             </TextBlock>
@@ -93,14 +93,14 @@ export default function SignIn() {
 
           {camera ? (
             <Button
-              rotulo={readingQr ? t('login.closeCamera') : t('login.readQr')}
-              tipo={readingQr ? 'tonal' : 'principal'}
-              icone={
+              label={readingQr ? t('login.closeCamera') : t('login.readQr')}
+              type={readingQr ? 'tonal' : 'principal'}
+              icon={
                 readingQr ? undefined : (
                   <Ionicons name="qr-code-outline" size={20} color={colors.sobrePrincipal} />
                 )
               }
-              aoTocar={() => {
+              onTouch={() => {
                 if (readingQr) setReadingQr(false)
                 else void requestPermission().then((p) => setReadingQr(p.granted))
               }}
@@ -124,11 +124,11 @@ export default function SignIn() {
               style={[styles.entrada, { color: colors.texto, backgroundColor: colors.superficie }]}
             />
             <Button
-              tipo={camera ? 'tonal' : 'principal'}
-              rotulo={t('login.submit')}
-              ocupado={entrando}
-              desligado={!link.trim()}
-              aoTocar={() => void attempt(link)}
+              type={camera ? 'tonal' : 'principal'}
+              label={t('login.submit')}
+              busy={entrando}
+              disabled={!link.trim()}
+              onTouch={() => void attempt(link)}
             />
             {error ? (
               <TextBlock estilo="subtitulo" tom="erro">

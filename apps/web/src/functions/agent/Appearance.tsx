@@ -18,9 +18,9 @@ function randomGesture(): string | undefined {
   return list?.length ? list[Math.floor(Math.random() * list.length)]?.id : undefined
 }
 
-export function Appearance({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+export function Appearance({ agent, readOnly }: { agent: Ag; readOnly: boolean }) {
   const { t } = useT()
-  const { salva, estado } = useSave(agente)
+  const { salva, estado } = useSave(agent)
   const el = useRef<BrotoPetElement | null>(null)
   const onMount = useCallback((e: BrotoPetElement | null) => {
     el.current = e
@@ -30,13 +30,13 @@ export function Appearance({ agente, readOnly }: { agente: Ag; readOnly: boolean
       <div className="pf-lado estreito previa">
         <div className="pf-palco">
           <Broto
-            cor={agente.cor}
-            expressao={agente.expressao}
-            agenteId={agente.id}
-            tamanho={132}
-            seguir
-            interativo
-            aoMontar={onMount}
+            color={agent.cor}
+            expression={agent.expressao}
+            agentId={agent.id}
+            size={132}
+            follow
+            interactive
+            onMount={onMount}
           />
         </div>
         <p className="pf-fraco">{t('agent.appearance.everywhere')}</p>
@@ -47,7 +47,7 @@ export function Appearance({ agente, readOnly }: { agente: Ag; readOnly: boolean
           <h2>{t('agent.appearance.colorTitle')}</h2>
           <fieldset className="pf-cores" aria-label={t('agent.appearance.color')} disabled={readOnly}>
             {BROTO_COLORS.map((c) => (
-              <button key={c} type="button" aria-pressed={agente.cor === c} onClick={() => salva({ cor: c })}>
+              <button key={c} type="button" aria-pressed={agent.cor === c} onClick={() => salva({ cor: c })}>
                 <i style={{ background: brotoColor[c as keyof typeof brotoColor] }} aria-hidden="true" />
                 <span>{t(`common.color.${c}`)}</span>
               </button>
@@ -58,18 +58,18 @@ export function Appearance({ agente, readOnly }: { agente: Ag; readOnly: boolean
           <h2>{t('agent.appearance.hat')}</h2>
           <div>
             <Segmented
-              rotulo={t('agent.appearance.hat')}
-              valor={agente.chapeu as BrotoHat}
-              opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
-              muda={(c) => salva({ chapeu: c })}
-              desligado={readOnly}
+              label={t('agent.appearance.hat')}
+              value={agent.chapeu as BrotoHat}
+              options={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
+              onChange={(c) => salva({ chapeu: c })}
+              disabled={readOnly}
             />
           </div>
         </section>
         <section className="pf-cartao">
           <div className="pf-titulo">
             <h2>{t('agent.appearance.gestures')}</h2>
-            <span className="pf-fraco">{t('agent.appearance.gesturesHint', { name: agente.nome })}</span>
+            <span className="pf-fraco">{t('agent.appearance.gesturesHint', { name: agent.nome })}</span>
           </div>
           <div className="pf-botoes">
             {GESTURES.map((g) => (

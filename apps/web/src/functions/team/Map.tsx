@@ -138,7 +138,7 @@ export function TeamMapView() {
                 onBlur={() => setHighlight(null)}
                 onClick={() => setHighlight((d) => (d === m.id ? null : m.id))}
               >
-                <AvatarPerson nome={m.nome} tamanho={22} voce={m.id === eu} />
+                <AvatarPerson name={m.nome} size={22} you={m.id === eu} />
                 <span>
                   <strong>{m.id === eu ? t('team.map.you') : m.nome.split(' ')[0]}</strong>
                   <span className="discreto pequeno"> · {plural('team.map.agents', n)}</span>
@@ -181,24 +181,24 @@ export function TeamMapView() {
           <ChannelColumn
             key={c.id}
             id={c.id}
-            nome={c.nome}
-            agentes={c.agentes
+            name={c.nome}
+            agents={c.agentes
               .map((id) => panel.agentes.find((a) => a.id === id))
               .filter((a): a is Agent => !!a)}
-            destaque={highlight}
+            highlight={highlight}
             move={move}
-            rotinas={routines.data}
-            abre={() => go(`/w/${ws}/c/${c.id}`)}
+            routines={routines.data}
+            onOpen={() => go(`/w/${ws}/c/${c.id}`)}
           />
         ))}
         {withoutChannel.length > 0 && (
           <ChannelColumn
             id={null}
-            nome={t('team.map.noChannel')}
-            agentes={withoutChannel}
-            destaque={highlight}
+            name={t('team.map.noChannel')}
+            agents={withoutChannel}
+            highlight={highlight}
             move={move}
-            rotinas={routines.data}
+            routines={routines.data}
           />
         )}
         {withAgents.length === 0 && withoutChannel.length === 0 && (
@@ -208,13 +208,13 @@ export function TeamMapView() {
       {withoutAgents.length > 0 && (
         <div className="mapa-outros">
           <button type="button" className="link-botao pequeno" onClick={() => setOther((v) => !v)}>
-            <Icon nome={other ? 'baixo' : 'direita'} tamanho={12} />{' '}
+            <Icon name={other ? 'baixo' : 'direita'} size={12} />{' '}
             {t('team.map.otherChannels', { n: withoutAgents.length })}
           </button>
           {other && (
             <div className="mapa-outros-lista">
               {withoutAgents.map((c) => (
-                <ChannelTarget key={c.id} id={c.id} nome={c.nome} move={move} />
+                <ChannelTarget key={c.id} id={c.id} name={c.nome} move={move} />
               ))}
             </div>
           )}
@@ -257,11 +257,11 @@ function useDrop(id: string | null, move: (a: string, from: string | null, targe
 
 function ChannelTarget({
   id,
-  nome,
+  name: nome,
   move,
 }: {
   id: string
-  nome: string
+  name: string
   move: (a: string, from: string | null, target: string | null) => void
 }) {
   const drop = useDrop(id, move)
@@ -274,20 +274,20 @@ function ChannelTarget({
 
 function ChannelColumn({
   id,
-  nome,
-  agentes,
-  destaque,
+  name: nome,
+  agents,
+  highlight,
   move,
-  abre,
-  rotinas,
+  onOpen,
+  routines,
 }: {
   id: string | null
-  nome: string
-  agentes: Agent[]
-  rotinas: RoutineDetail[] | undefined
-  destaque: string | null
+  name: string
+  agents: Agent[]
+  routines: RoutineDetail[] | undefined
+  highlight: string | null
   move: (a: string, from: string | null, target: string | null) => void
-  abre?: () => void
+  onOpen?: () => void
 }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
@@ -298,26 +298,26 @@ function ChannelColumn({
   return (
     <div className={`mapa-coluna ${drop.sobre ? 'alvo-drop' : ''} ${id ? '' : 'sem-canal'}`} {...drop.props}>
       <header className="mapa-coluna-topo">
-        {abre ? (
-          <button type="button" className="mapa-canal" onClick={abre}>
-            <Icon nome="hash" tamanho={14} /> {nome}
+        {onOpen ? (
+          <button type="button" className="mapa-canal" onClick={onOpen}>
+            <Icon name="hash" size={14} /> {nome}
           </button>
         ) : (
           <span className="mapa-canal discreto">{nome}</span>
         )}
-        <span className="discreto pequeno">{agentes.length}</span>
+        <span className="discreto pequeno">{agents.length}</span>
       </header>
       <div className="mapa-cartoes">
-        {agentes.map((a) => {
+        {agents.map((a) => {
           const ex = Object.values(runs).find((e) => e.agenteId === a.id && e.estado === 'running')
           const waiting = panel.aprovacoes.some((x) => x.agenteId === a.id)
-          const deleted = destaque && a.responsavelId !== destaque
+          const deleted = highlight && a.responsavelId !== highlight
           return (
             // biome-ignore lint/a11y/noStaticElementInteractions: drag between channels; by keyboard, the profile changes the channels
             <div
               key={a.id}
               data-agente={a.id}
-              className={`mapa-cartao ${deleted ? 'apagado' : ''} ${destaque && !deleted ? 'realcado' : ''}`}
+              className={`mapa-cartao ${deleted ? 'apagado' : ''} ${highlight && !deleted ? 'realcado' : ''}`}
               draggable
               onDragStart={(e) => {
                 e.dataTransfer.setData(TYPE, JSON.stringify({ agenteId: a.id, de: id }))
@@ -326,11 +326,11 @@ function ChannelColumn({
             >
               <button type="button" className="mapa-cartao-abre" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
                 <Broto
-                  cor={a.cor}
-                  agenteId={a.id}
-                  expressao={a.expressao}
-                  estado={a.pausado ? 'sleeping' : a.estado}
-                  tamanho={30}
+                  color={a.cor}
+                  agentId={a.id}
+                  expression={a.expressao}
+                  state={a.pausado ? 'sleeping' : a.estado}
+                  size={30}
                 />
                 <span className="mapa-cartao-textos">
                   <strong>{a.nome}</strong>
@@ -341,13 +341,13 @@ function ChannelColumn({
                 />
               </button>
               {(() => {
-                const r = (rotinas ?? []).filter((x) => x.agenteId === a.id && x.ativa)
+                const r = (routines ?? []).filter((x) => x.agenteId === a.id && x.ativa)
                 return r[0] ? (
                   <p
                     className="mapa-cartao-rotina pequeno discreto"
                     data-dica={r.map((x) => `${x.nome}: ${x.descricao}`).join('\n')}
                   >
-                    <Icon nome="relogio" tamanho={11} /> {r[0].descricao} · {r[0].nome}
+                    <Icon name="relogio" size={11} /> {r[0].descricao} · {r[0].nome}
                     {r.length > 1 ? ` · +${r.length - 1}` : ''}
                   </p>
                 ) : null
@@ -366,7 +366,7 @@ function ChannelColumn({
             </div>
           )
         })}
-        {agentes.length === 0 && <p className="discreto pequeno">{t('team.map.dropHere')}</p>}
+        {agents.length === 0 && <p className="discreto pequeno">{t('team.map.dropHere')}</p>}
       </div>
     </div>
   )

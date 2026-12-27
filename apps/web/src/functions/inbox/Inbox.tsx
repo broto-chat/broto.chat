@@ -145,20 +145,20 @@ export function InboxStart() {
         createPortal(
           <FirstUsage
             workspace={panel.workspace.nome}
-            mascote={{ nome: main.nome, cor: main.cor, agenteId: main.id }}
-            pronto={pronto}
-            segue={follow}
-            depois={() => setFirstUsage('fechado')}
+            mascot={{ nome: main.nome, cor: main.cor, agenteId: main.id }}
+            ready={pronto}
+            onFollow={follow}
+            onLater={() => setFirstUsage('fechado')}
           />,
           document.body,
         )}
       <div className="ini-coluna">
         <div className="ini-cabeca">
-          <Petals passo={56} />
+          <Petals step={56} />
           <header className="ini-saudacao">
             {main && (
               <span className="ini-mascote">
-                <Broto cor={main.cor} estado="idle" agenteId={main.id} tamanho={76} seguir />
+                <Broto color={main.cor} state="idle" agentId={main.id} size={76} follow />
               </span>
             )}
             <div>
@@ -174,7 +174,7 @@ export function InboxStart() {
         <LimitNotice />
         {withoutAccount && (
           <output className="aviso-limite perto">
-            <Icon nome="aviso" tamanho={16} />
+            <Icon name="aviso" size={16} />
             <span>
               <strong>{withoutAccount.titulo}</strong> {withoutAccount.texto}
             </span>
@@ -186,39 +186,39 @@ export function InboxStart() {
           </output>
         )}
         {waiting > 0 && (
-          <NeedsFromYou itens={request} aprovacoes={aprovacoes} abre={abre} reconnect={reconnect} />
+          <NeedsFromYou items={request} approvals={aprovacoes} onOpen={abre} reconnect={reconnect} />
         )}
         <div className="ini-dupla">
-          <WorkingNow ativas={active} />
-          <Today rotinas={data?.rotinas ?? []} />
+          <WorkingNow active={active} />
+          <Today routines={data?.rotinas ?? []} />
         </div>
-        {(data?.entregas.length ?? 0) > 0 && <Deliveries entregas={(data as DadosDoInicio).entregas} />}
+        {(data?.entregas.length ?? 0) > 0 && <Deliveries deliveries={(data as DadosDoInicio).entregas} />}
       </div>
     </div>
   )
 }
 
 function NeedsFromYou({
-  itens,
-  aprovacoes,
-  abre,
+  items,
+  approvals,
+  onOpen,
   reconnect,
 }: {
   reconnect: boolean
-  itens: GroupedItem[]
-  aprovacoes: ReturnType<typeof useInbox>['aprovacoes']
-  abre: (i: InboxItem) => void
+  items: GroupedItem[]
+  approvals: ReturnType<typeof useInbox>['aprovacoes']
+  onOpen: (i: InboxItem) => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
-  const first = itens.find((i) => approvalOf(i, aprovacoes))
+  const first = items.find((i) => approvalOf(i, approvals))
   const team = useAppState((e) => e.painel?.workspace.nome) ?? ''
   return (
     <section className="ini-secao" aria-label={t('inbox.filter.asks')}>
       <NeedsTitle
-        total={itens.length + (reconnect ? 1 : 0)}
-        inInbox={itens.length}
+        total={items.length + (reconnect ? 1 : 0)}
+        inInbox={items.length}
         openInbox={() => go(`/w/${ws}/inbox`)}
       />
       <ul className="ini-pede">
@@ -226,7 +226,7 @@ function NeedsFromYou({
           <li>
             <span className="ini-quem">
               <span className="avatar-pessoa">
-                <Icon nome="cadeado" tamanho={16} />
+                <Icon name="cadeado" size={16} />
               </span>
             </span>
             <span className="ini-textos">
@@ -244,26 +244,26 @@ function NeedsFromYou({
             </span>
           </li>
         )}
-        {itens.map((i) => {
+        {items.map((i) => {
           const agentEntry = agents.find((a) => a.id === i.agenteId)
-          const approval = approvalOf(i, aprovacoes)
+          const approval = approvalOf(i, approvals)
           const detail = i.tipo === 'pergunta' || i.tipo === 'enquete' ? i.onde : i.texto
           return (
             <li key={i.chave}>
               <span className="ini-quem">
                 {agentEntry ? (
                   <Broto
-                    cor={agentEntry.cor}
-                    estado={agentEntry.estado}
-                    expressao={agentEntry.expressao}
-                    agenteId={agentEntry.id}
-                    tamanho={40}
+                    color={agentEntry.cor}
+                    state={agentEntry.estado}
+                    expression={agentEntry.expressao}
+                    agentId={agentEntry.id}
+                    size={40}
                   />
                 ) : (
                   <span className="avatar-pessoa">{initial(i.autor)}</span>
                 )}
               </span>
-              <button type="button" className="ini-textos" onClick={() => abre(i)}>
+              <button type="button" className="ini-textos" onClick={() => onOpen(i)}>
                 <span className="ini-item-titulo">{i.titulo}</span>
                 <span className="ini-item-sub">
                   {[`${i.autor} ${phrase(i, approval)}`, detail, has(i.em)].filter(Boolean).join(' · ')}
@@ -271,9 +271,9 @@ function NeedsFromYou({
               </button>
               <span className="ini-acoes">
                 {approval && approval.ferramenta !== 'ask' && approval.ferramenta !== 'ask_help_on_screen' ? (
-                  <Approve id={approval.id} teclado={i === first} />
+                  <Approve id={approval.id} keyboard={i === first} />
                 ) : (
-                  <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>
+                  <button type="button" className="cxa-botao neutro" onClick={() => onOpen(i)}>
                     {i.tipo === 'proposta'
                       ? t('inbox.seeProposal')
                       : i.tipo === 'pergunta' || i.tipo === 'enquete' || approval
@@ -290,7 +290,7 @@ function NeedsFromYou({
   )
 }
 
-export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean; sempre?: boolean }) {
+export function Approve({ id, keyboard, always }: { id: string; keyboard?: boolean; always?: boolean }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const approval = useAppState((e) => e.painel?.aprovacoes.find((a) => a.id === id))
@@ -309,7 +309,7 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
   }
   const vault = approval?.ferramenta === 'cofre_pedir'
   const [shortcut] = useState(() => createShortcut())
-  const target = teclado && approval && !vault ? `${approval.id}:${approval.versao}` : null
+  const target = keyboard && approval && !vault ? `${approval.id}:${approval.versao}` : null
   useWhenChange([target], () => shortcut.aim(target))
   useEvent(
     'janela',
@@ -321,10 +321,10 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
     },
     { ligado: target !== null },
   )
-  if (approval && vault) return <FormSecret aprovacao={approval} compacto />
+  if (approval && vault) return <FormSecret approval={approval} compact />
   const recusar = (
     <button type="button" className="cxa-botao recusar" disabled={busy} onClick={() => decide('declined')}>
-      {teclado && (
+      {keyboard && (
         <span className="tecla" aria-hidden="true">
           R
         </span>
@@ -334,19 +334,19 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
   )
   const approve = (
     <ApproveButton
-      pequeno
+      small
       className="cxa-aprovar"
-      atalho={teclado ? 'A' : undefined}
-      irreversivel={approval?.irreversivel}
+      shortcut={keyboard ? 'A' : undefined}
+      irreversible={approval?.irreversivel}
       disabled={busy}
-      onAprova={(how) => decide('approved', how)}
+      onApprove={(how) => decide('approved', how)}
     />
   )
   return (
     <span className="cxa-decisao">
-      {sempre ? approve : recusar}
-      {sempre ? recusar : approve}
-      {sempre && approval?.liberavel && !approval.irreversivel && (
+      {always ? approve : recusar}
+      {always ? recusar : approve}
+      {always && approval?.liberavel && !approval.irreversivel && (
         <span className="cxa-sempre">
           <button
             type="button"
@@ -425,10 +425,10 @@ function QuickRequest() {
         }}
       >
         <Menu
-          rotulo={t('inbox.ask.add')}
-          gatilho={<Icon nome="mais" tamanho={18} />}
-          classeBase="ini-mais"
-          itens={[
+          label={t('inbox.ask.add')}
+          trigger={<Icon name="mais" size={18} />}
+          baseClass="ini-mais"
+          items={[
             {
               rotulo: t('inbox.ask.attach'),
               icone: 'arquivo',
@@ -462,16 +462,16 @@ function QuickRequest() {
         />
         <span className="ini-agente">
           <Choice
-            rotulo={t('inbox.ask.toWhich')}
-            variante="fantasma"
-            valor={alvo.id}
-            opcoes={agentOptions(agents)}
-            muda={setFor}
+            label={t('inbox.ask.toWhich')}
+            variant="fantasma"
+            value={alvo.id}
+            options={agentOptions(agents)}
+            onChange={setFor}
           />
         </span>
-        <DictateButton ws={ws} campo={requestField} texto={request} muda={setRequest} />
+        <DictateButton ws={ws} field={requestField} text={request} onChange={setRequest} />
         <button type="submit" className="ini-enviar" aria-label={t('inbox.send')} disabled={!canSend}>
-          <Icon nome="enviar" tamanho={18} />
+          <Icon name="enviar" size={18} />
         </button>
       </form>
       {(files.length > 0 || skills.length > 0) && (
@@ -484,7 +484,7 @@ function QuickRequest() {
               aria-label={t('inbox.ask.remove', { nome: f.name })}
               onClick={() => setFiles((a) => a.filter((_, i) => i !== n))}
             >
-              <Icon nome="arquivo" tamanho={12} /> {f.name} <Icon nome="x" tamanho={11} />
+              <Icon name="arquivo" size={12} /> {f.name} <Icon name="x" size={11} />
             </button>
           ))}
           {skills.slice(0, 3).map((x) => (
@@ -495,7 +495,7 @@ function QuickRequest() {
               onClick={() => send(`/${x.nome}`)}
               title={x.descricao}
             >
-              <Icon nome="raio" tamanho={12} /> {x.titulo}
+              <Icon name="raio" size={12} /> {x.titulo}
             </button>
           ))}
         </div>
@@ -509,14 +509,14 @@ function QuickRequest() {
   )
 }
 
-function WorkingNow({ ativas }: { ativas: Run[] }) {
+function WorkingNow({ active }: { active: Run[] }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
   const conversations = useAppState((e) => e.painel?.conversas) ?? []
   const [everything, setEverything] = useState(false)
-  const { lista, escondidas, naFila } = seenNow(ativas, everything)
-  const free = agents.filter((a) => !a.pausado && !ativas.some((e) => e.agenteId === a.id)).length
+  const { lista, escondidas, naFila } = seenNow(active, everything)
+  const free = agents.filter((a) => !a.pausado && !active.some((e) => e.agenteId === a.id)).length
   return (
     <section className="ini-secao" aria-label={t('inbox.now.label')}>
       <div className="ini-titulo">
@@ -536,7 +536,7 @@ function WorkingNow({ ativas }: { ativas: Run[] }) {
                 className="ini-agora-abre"
                 onClick={() => c && go(`/w/${ws}/c/${c}${e.threadId ? `/t/${e.threadId}` : ''}`)}
               >
-                <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={40} />
+                <Broto color={a.cor} state={a.estado} expression={a.expressao} agentId={a.id} size={40} />
                 <span className="ini-textos">
                   <span className="ini-item-titulo">{e.titulo}</span>
                   <span className="ini-item-sub">
@@ -564,8 +564,8 @@ function WorkingNow({ ativas }: { ativas: Run[] }) {
             </div>
           )
         })}
-        {!ativas.length && <p className="ini-vazio">{t('inbox.now.nobody')}</p>}
-        {(escondidas > 0 || everything) && ativas.length > SEEN_NOW && (
+        {!active.length && <p className="ini-vazio">{t('inbox.now.nobody')}</p>}
+        {(escondidas > 0 || everything) && active.length > SEEN_NOW && (
           <button
             type="button"
             className="ini-agora-rodape"
@@ -584,19 +584,19 @@ function WorkingNow({ ativas }: { ativas: Run[] }) {
               .join(', ')}
           </span>
           {t('inbox.now.operation')}
-          <Icon nome="direita" tamanho={14} />
+          <Icon name="direita" size={14} />
         </button>
       </div>
     </section>
   )
 }
 
-function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
+function Today({ routines }: { routines: RoutineDetail[] }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
   const today = new Date().setHours(0, 0, 0, 0)
-  const lines = rotinas
+  const lines = routines
     .map((r) => {
       const ran = (r.ultimaEm ?? 0) >= today
       const at = (ran ? r.ultimaEm : r.proximaEm) ?? 0
@@ -629,7 +629,7 @@ function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
                 <span className={`ini-nome ${estado === 'done' ? 'feito' : ''}`}>{r.nome}</span>
                 {a && (
                   <span role="img" aria-label={a.nome} className="ini-mini">
-                    <Broto cor={a.cor} estado="idle" agenteId={a.id} tamanho={18} />
+                    <Broto color={a.cor} state="idle" agentId={a.id} size={18} />
                   </span>
                 )}
                 <span className={`ini-estado ${estado}`}>{t(`inbox.today.${estado}`)}</span>
@@ -643,7 +643,7 @@ function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
   )
 }
 
-function Deliveries({ entregas }: { entregas: Delivery[] }) {
+function Deliveries({ deliveries }: { deliveries: Delivery[] }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
@@ -656,7 +656,7 @@ function Deliveries({ entregas }: { entregas: Delivery[] }) {
         </button>
       </div>
       <div className="ini-entregas">
-        {entregas.slice(0, 3).map((e) => (
+        {deliveries.slice(0, 3).map((e) => (
           <a key={e.id} href={api.urlEntrega(ws, e.id)} target="_blank" rel="noreferrer">
             <span className="ini-formato">{e.formato.toUpperCase()}</span>
             <span className="ini-textos">
@@ -684,7 +684,7 @@ function LimitNotice() {
     `US$ ${x.toLocaleString(currentLanguage(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return (
     <output className={`aviso-limite ${inIn ? 'no' : 'perto'}`}>
-      <Icon nome="aviso" tamanho={16} />
+      <Icon name="aviso" size={16} />
       <span>
         <strong>{inIn ? t('inbox.limit.reached') : t('inbox.limit.near')}</strong>{' '}
         {t('inbox.limit.of', { gasto: v(usage.gasto), limite: v(usage.limite) })}{' '}

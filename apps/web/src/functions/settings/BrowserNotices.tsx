@@ -179,10 +179,10 @@ export function BrowserNotices() {
           <div className="cartao-avisos">
             <div className="cartao-avisos-topo">
               <h3>{t('settings.notifications.push.title')}</h3>
-              <Label papel={badge.papel}>{t(badge.texto)}</Label>
+              <Label kind={badge.papel}>{t(badge.texto)}</Label>
             </div>
             {state === 'carregando' ? (
-              <Skeleton rotulo={t('settings.notifications.push.loading')} linhas={2} />
+              <Skeleton label={t('settings.notifications.push.loading')} lines={2} />
             ) : (
               <p className="discreto">{t(DESCRIPTION[state])}</p>
             )}
@@ -218,7 +218,7 @@ export function BrowserNotices() {
           <p className="discreto">{t('settings.notifications.push.blockedOthers')}</p>
         )}
         {state === 'carregando' ? (
-          <Skeleton rotulo={t('settings.notifications.push.loadingDevices')} linhas={2} />
+          <Skeleton label={t('settings.notifications.push.loadingDevices')} lines={2} />
         ) : failedList ? (
           <div className="cartao-avisos" role="alert">
             <p className="discreto">{t('settings.notifications.push.devicesFailed')}</p>
@@ -240,7 +240,7 @@ export function BrowserNotices() {
                     <span className="item-nome">
                       {a.nome || t('settings.notifications.push.browser')}
                       {a.id === current && (
-                        <Label papel="neutro">{t('settings.notifications.push.thisDevice')}</Label>
+                        <Label kind="neutro">{t('settings.notifications.push.thisDevice')}</Label>
                       )}
                     </span>
                     <span className="item-sub">

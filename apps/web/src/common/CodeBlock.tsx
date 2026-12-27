@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { useT } from './i18n'
 
-export function CodeBlock({ linguagem, codigo }: { linguagem: string; codigo: string }) {
+export function CodeBlock({ language, code }: { language: string; code: string }) {
   const { t } = useT()
   const [copied, setCopied] = useState(false)
   return (
     <div className="bloco-codigo">
       <div className="bloco-codigo-topo">
-        <span>{linguagem || t('common.code.label')}</span>
+        <span>{language || t('common.code.label')}</span>
         <button
           type="button"
           onClick={() =>
-            navigator.clipboard?.writeText(codigo).then(() => {
+            navigator.clipboard?.writeText(code).then(() => {
               setCopied(true)
               setTimeout(() => setCopied(false), 1600)
             })
@@ -21,7 +21,7 @@ export function CodeBlock({ linguagem, codigo }: { linguagem: string; codigo: st
         </button>
       </div>
       <pre className="codigo">
-        <code>{codigo}</code>
+        <code>{code}</code>
       </pre>
     </div>
   )

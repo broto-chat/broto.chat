@@ -17,15 +17,15 @@ interface Line {
   detalhe: string
 }
 
-export function WaitingResponses({ ativas }: { ativas: Run[] }) {
+export function WaitingResponses({ active }: { active: Run[] }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
   const timezone = useAppState((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
   const [open, setOpen] = useState(false)
-  if (!ativas.length) return null
+  if (!active.length) return null
   const now = Date.now()
-  const lines: Line[] = ativas.map((run) => {
+  const lines: Line[] = active.map((run) => {
     const pause = Boolean(paused(run, now))
     return {
       run,
@@ -54,11 +54,11 @@ export function WaitingResponses({ ativas }: { ativas: Run[] }) {
     l.agente && (
       <Broto
         key={l.run.id}
-        cor={l.agente.cor}
-        agenteId={l.agente.id}
-        estado={l.agente.estado}
-        expressao={l.agente.expressao}
-        tamanho={size}
+        color={l.agente.cor}
+        agentId={l.agente.id}
+        state={l.agente.estado}
+        expression={l.agente.expressao}
+        size={size}
       />
     )
   const [single] = lines
@@ -102,7 +102,7 @@ export function WaitingResponses({ ativas }: { ativas: Run[] }) {
           {working.length > 0 && <Reticencias />}
         </strong>
         <span className="vivo-nomes">{names}</span>
-        <Icon nome={open ? 'baixo' : 'cima'} tamanho={14} />
+        <Icon name={open ? 'baixo' : 'cima'} size={14} />
       </button>
       {open && (
         <ul className="vivo-detalhes">

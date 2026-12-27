@@ -40,7 +40,7 @@ export default function AgentDetailScreen() {
     >
       <Stack.Screen options={{ title: '' }} />
       <View style={styles.topo}>
-        <AgentBroto agente={agent} tamanho={112} interativo />
+        <AgentBroto agent={agent} size={112} interactive />
         <TextBlock estilo="titulo1">{agent.nome}</TextBlock>
         <TextBlock estilo="corpo" tom="textoSuave" style={{ textAlign: 'center' }}>
           {agent.funcao}
@@ -56,9 +56,9 @@ export default function AgentDetailScreen() {
         {conversation ? (
           <Button
             flex
-            rotulo={t('agent.chat')}
-            icone={<Ionicons name="chatbubble" size={18} color={colors.sobrePrincipal} />}
-            aoTocar={() =>
+            label={t('agent.chat')}
+            icon={<Ionicons name="chatbubble" size={18} color={colors.sobrePrincipal} />}
+            onTouch={() =>
               router.replace({ pathname: '/conversation/[id]', params: { id: conversation.id } })
             }
           />
@@ -66,16 +66,16 @@ export default function AgentDetailScreen() {
         {agent.maquinaId ? (
           <Button
             flex
-            tipo="tonal"
-            rotulo={t('agent.viewScreen')}
-            icone={<Ionicons name="desktop-outline" size={18} color={colors.texto} />}
-            aoTocar={() => router.replace({ pathname: '/screen/[agent]', params: { agent: agent.id } })}
+            type="tonal"
+            label={t('agent.viewScreen')}
+            icon={<Ionicons name="desktop-outline" size={18} color={colors.texto} />}
+            onTouch={() => router.replace({ pathname: '/screen/[agent]', params: { agent: agent.id } })}
           />
         ) : null}
       </View>
-      <Section titulo={t('agent.recent')}>
+      <Section title={t('agent.recent')}>
         {runs === null ? (
-          <GroupedLine rotulo={t('common.loading')} />
+          <GroupedLine label={t('common.loading')} />
         ) : runs.length ? (
           runs.slice(0, 12).map((x) => {
             const st = runState(x.estado)
@@ -92,7 +92,7 @@ export default function AgentDetailScreen() {
             )
           })
         ) : (
-          <GroupedLine rotulo={t('agent.noWork')} />
+          <GroupedLine label={t('agent.noWork')} />
         )}
       </Section>
     </ScrollView>

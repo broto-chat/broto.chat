@@ -2,7 +2,7 @@ import type { AppFunction, FunctionRoute } from '../appFunction'
 import { Work } from './Work'
 
 const screen: FunctionRoute['tela'] = (p) => (
-  <Work aba={['routines', 'operation', 'organization'].includes(p.aba ?? '') ? (p.aba as string) : 'tasks'} />
+  <Work tab={['routines', 'operation', 'organization'].includes(p.aba ?? '') ? (p.aba as string) : 'tasks'} />
 )
 
 export const appFunction: AppFunction = {

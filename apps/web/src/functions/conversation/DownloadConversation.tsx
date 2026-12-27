@@ -5,27 +5,27 @@ import { Icon } from '../../primitives/Icon'
 
 export function DownloadConversation({
   ws,
-  conversaId,
+  conversationId,
   threadId,
-  vazia,
+  empty,
   className,
-  rotulo,
-  tamanho = 15,
-  comTexto = false,
+  label,
+  size = 15,
+  withText = false,
 }: {
   ws: string
-  conversaId: string
+  conversationId: string
   threadId: string | null
-  vazia: boolean
+  empty: boolean
   className: string
-  rotulo: string
-  tamanho?: number
-  comTexto?: boolean
+  label: string
+  size?: number
+  withText?: boolean
 }) {
   const { t } = useT()
   const [failed, setFailed] = useState(false)
   const [downloading, setDownloading] = useState(false)
-  const hint = vazia ? t('chat.download.empty') : rotulo
+  const hint = empty ? t('chat.download.empty') : label
   return (
     <>
       <button
@@ -33,17 +33,17 @@ export function DownloadConversation({
         className={className}
         aria-label={hint}
         title={hint}
-        disabled={vazia || downloading}
+        disabled={empty || downloading}
         onClick={() => {
           setFailed(false)
           setDownloading(true)
           api
-            .baixaConversa(ws, conversaId, threadId ?? undefined)
+            .baixaConversa(ws, conversationId, threadId ?? undefined)
             .catch(() => setFailed(true))
             .finally(() => setDownloading(false))
         }}
       >
-        {comTexto ? <span>{rotulo}</span> : <Icon nome="download" tamanho={tamanho} />}
+        {withText ? <span>{label}</span> : <Icon name="download" size={size} />}
       </button>
       {failed && (
         <span className="exporta-erro" role="alert">

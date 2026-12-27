@@ -2,7 +2,7 @@ import type { AppFunction, FunctionRoute } from '../appFunction'
 import { Agent } from './Agent'
 
 const screen: FunctionRoute['tela'] = (p) => (
-  <Agent key={p.id} id={p.id as string} aba={p.aba ?? 'overview'} />
+  <Agent key={p.id} id={p.id as string} tab={p.aba ?? 'overview'} />
 )
 
 export const appFunction: AppFunction = {

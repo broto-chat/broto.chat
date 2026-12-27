@@ -20,7 +20,7 @@ export function DemoMoved({ ws, moved, account }: { ws: string; moved: MovedAgen
       : new Intl.ListFormat(t('settings.ai.demo.locale'), { type: 'conjunction' }).format(names)
   return (
     <output className="aviso-limite">
-      <Icon nome="ok" tamanho={16} />
+      <Icon name="ok" size={16} />
       <span>
         {more > 0
           ? t('settings.ai.demo.movedMore', { names: list, n: more, account })
@@ -57,7 +57,7 @@ export function DemoMissingBanner({
   const model = models.length ? (models.includes(picked) ? picked : (models[0] as string)) : picked.trim()
   return (
     <div className="aviso-limite perto" role="status">
-      <Icon nome="aviso" tamanho={16} />
+      <Icon name="aviso" size={16} />
       <span>
         {demoMissingText(t, pending)}
         {failed && missing === 'model' && (
@@ -76,11 +76,11 @@ export function DemoMissingBanner({
         >
           {models.length ? (
             <Choice
-              tamanho="p"
-              rotulo={t('settings.ai.demo.model')}
-              valor={model}
-              opcoes={models.map((m) => ({ valor: m, rotulo: m }))}
-              muda={setPicked}
+              size="p"
+              label={t('settings.ai.demo.model')}
+              value={model}
+              options={models.map((m) => ({ valor: m, rotulo: m }))}
+              onChange={setPicked}
             />
           ) : (
             <input

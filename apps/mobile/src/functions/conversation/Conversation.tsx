@@ -153,7 +153,7 @@ export default function ConversationScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View pointerEvents="box-none" style={[styles.barra, { paddingTop: insets.top + SPACE.s }]}>
-        <RoundButton icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
+        <RoundButton icon="chevron-back" label={t('common.back')} onTouch={() => router.back()} />
         <PressableView
           accessibilityRole="button"
           accessibilityLabel={agent ? t('chat.profile', { name: agent.nome }) : title}
@@ -165,7 +165,7 @@ export default function ConversationScreen() {
         >
           <Glass style={styles.pilula}>
             {agent ? (
-              <AgentBroto agente={agent} tamanho={30} interativo />
+              <AgentBroto agent={agent} size={30} interactive />
             ) : (
               <TextBlock estilo="destaque" tom="textoSuave">
                 #
@@ -186,15 +186,13 @@ export default function ConversationScreen() {
           </Glass>
         </PressableView>
         <View style={{ width: TOUCH }}>
-          {agent ? (
-            <RoundButton icone="ellipsis-horizontal" rotulo={t('chat.more')} aoTocar={profile} />
-          ) : null}
+          {agent ? <RoundButton icon="ellipsis-horizontal" label={t('chat.more')} onTouch={profile} /> : null}
         </View>
       </View>
 
       {loading && !messages.length ? (
         <View style={{ paddingTop: insets.top + 80 }}>
-          <ListSkeleton linhas={4} />
+          <ListSkeleton lines={4} />
         </View>
       ) : null}
       <Animated.FlatList
@@ -210,8 +208,8 @@ export default function ConversationScreen() {
         ListFooterComponent={
           !loading && !messages.length ? (
             <Empty
-              titulo={agent ? t('chat.sayHi', { name: agent.nome }) : t('chat.none')}
-              texto={agent?.funcao}
+              title={agent ? t('chat.sayHi', { name: agent.nome }) : t('chat.none')}
+              text={agent?.funcao}
             />
           ) : undefined
         }
@@ -257,7 +255,7 @@ export default function ConversationScreen() {
               <View style={[styles.coluna, my && { alignItems: 'flex-end' }]}>
                 {!my && i.primeira && conversation?.tipo === 'channel' && agentEntry ? (
                   <View style={styles.quem}>
-                    <AgentBroto agente={agentEntry} tamanho={20} />
+                    <AgentBroto agent={agentEntry} size={20} />
                     <TextBlock estilo="nota" peso="600" style={{ color: nameColor }}>
                       {agentEntry.nome}
                     </TextBlock>

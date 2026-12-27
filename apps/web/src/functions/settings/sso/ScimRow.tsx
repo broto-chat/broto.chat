@@ -8,7 +8,15 @@ import { Icon } from '../../../primitives/Icon'
 import { Line } from '../../../primitives/Line'
 import { Recolhivel } from '../../../primitives/Recolhivel'
 
-export function ScimRow({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v: boolean) => void }) {
+export function ScimRow({
+  ws,
+  enabled,
+  onChange,
+}: {
+  ws: string
+  enabled: boolean
+  onChange: (v: boolean) => void
+}) {
   const { t } = useT()
   const [info, setInfo] = useState<Awaited<ReturnType<typeof api.scim>> | null>(null)
   const [fresh, setNew] = useState('')
@@ -24,21 +32,21 @@ export function ScimRow({ ws, ligado, muda }: { ws: string; ligado: boolean; mud
     new Date(ms).toLocaleString(screenLocale(), { dateStyle: 'short', timeStyle: 'short' })
   return (
     <Recolhivel
-      titulo={t('settings.scim.title')}
-      resumo={t(ligado ? 'settings.scim.on' : 'settings.scim.off')}
+      title={t('settings.scim.title')}
+      summary={t(enabled ? 'settings.scim.on' : 'settings.scim.off')}
     >
       <div className="lista-ajustes">
-        <Line titulo={t('settings.scim.label')} texto={t('settings.scim.hint')}>
-          <Interruptor rotulo={t('settings.scim.label')} ligado={ligado} muda={muda} />
+        <Line title={t('settings.scim.label')} text={t('settings.scim.hint')}>
+          <Interruptor label={t('settings.scim.label')} enabled={enabled} onChange={onChange} />
         </Line>
         {info && (
-          <Line titulo={t('settings.scim.address.title')} texto={t('settings.scim.address.hint')}>
+          <Line title={t('settings.scim.address.title')} text={t('settings.scim.address.hint')}>
             <code className="sso-url">{info.url}</code>
           </Line>
         )}
         <Line
-          titulo={t('settings.scim.token.title')}
-          texto={
+          title={t('settings.scim.token.title')}
+          text={
             info?.token
               ? t('settings.scim.token.created', { quando: when(info.token.criadoEm) }) +
                 (info.token.usadoEm
@@ -85,7 +93,7 @@ export function ScimRow({ ws, ligado, muda }: { ws: string; ligado: boolean; mud
         {fresh && (
           <output className="scim-token">
             <p className="pequeno">
-              <Icon nome="aviso" tamanho={12} /> {t('settings.scim.token.copyNow')}
+              <Icon name="aviso" size={12} /> {t('settings.scim.token.copyNow')}
             </p>
             <div className="linha">
               <code className="sso-url">{fresh}</code>

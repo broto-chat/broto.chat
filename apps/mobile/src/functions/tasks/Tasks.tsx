@@ -89,7 +89,7 @@ export default function Tasks() {
           </View>
         ) : null}
         <View style={styles.topo}>
-          {agent ? <AgentBroto agente={agent} tamanho={20} /> : null}
+          {agent ? <AgentBroto agent={agent} size={20} /> : null}
           <TextBlock estilo="nota" tom="textoSuave" style={{ flex: 1 }} numberOfLines={1}>
             {[
               agent?.nome ?? tr('task.noAgent'),
@@ -110,11 +110,9 @@ export default function Tasks() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.fundo }}>
       <TitleBar
-        titulo={tr('tasks.title')}
+        title={tr('tasks.title')}
         y={y}
-        esquerda={
-          <RoundButton icone="chevron-back" rotulo={tr('common.back')} aoTocar={() => router.back()} />
-        }
+        left={<RoundButton icon="chevron-back" label={tr('common.back')} onTouch={() => router.back()} />}
       />
       <SectionList
         onScroll={aoRolarJs}
@@ -128,7 +126,7 @@ export default function Tasks() {
         }}
         ListHeaderComponent={
           <View style={{ marginHorizontal: -SIDE }}>
-            <LargeTitle titulo={tr('tasks.title')} legenda={time} y={y} />
+            <LargeTitle title={tr('tasks.title')} legenda={time} y={y} />
           </View>
         }
         stickySectionHeadersEnabled={false}
@@ -145,11 +143,7 @@ export default function Tasks() {
           />
         }
         ListEmptyComponent={
-          read ? (
-            <Empty titulo={tr('tasks.empty')} texto={tr('tasks.emptyHint')} />
-          ) : (
-            <ListSkeleton linhas={4} />
-          )
+          read ? <Empty title={tr('tasks.empty')} text={tr('tasks.emptyHint')} /> : <ListSkeleton lines={4} />
         }
         renderSectionHeader={({ section }) => (
           <TextBlock estilo="destaque" style={styles.secao}>

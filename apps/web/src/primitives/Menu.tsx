@@ -57,39 +57,39 @@ export interface MenuItem {
 }
 
 export function Menu({
-  itens,
-  rotulo,
-  icone = 'pontos',
-  gatilho,
+  items,
+  label,
+  icon = 'pontos',
+  trigger,
   className = '',
-  classeBase,
-  aberto: openOutside,
-  aoMudar,
+  baseClass,
+  open: openOutside,
+  onChange,
 }: {
-  itens: MenuItem[]
-  rotulo: string
-  icone?: string
-  gatilho?: ReactNode
+  items: MenuItem[]
+  label: string
+  icon?: string
+  trigger?: ReactNode
   className?: string
-  classeBase?: string
-  aberto?: boolean
-  aoMudar?: (open: boolean) => void
+  baseClass?: string
+  open?: boolean
+  onChange?: (open: boolean) => void
 }) {
   const [openInside, setOpenInside] = useState(false)
   const open = openOutside ?? openInside
   const setOpen = (v: boolean | ((x: boolean) => boolean)) => {
     const fresh = typeof v === 'function' ? v(open) : v
     setOpenInside(fresh)
-    aoMudar?.(fresh)
+    onChange?.(fresh)
   }
   const button = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => {
     setOpenInside(false)
-    aoMudar?.(false)
-  }, [aoMudar])
+    onChange?.(false)
+  }, [onChange])
   const { balao, pos } = useBubble(open, close, button)
-  const valid = itens.filter((i) => !i.desativado)
-  if (!itens.length) return null
+  const valid = items.filter((i) => !i.desativado)
+  if (!items.length) return null
   const foca = (key: string) => {
     const bts = [...(balao.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
     const i = bts.indexOf(document.activeElement as HTMLButtonElement)
@@ -101,11 +101,11 @@ export function Menu({
       <button
         ref={button}
         type="button"
-        className={`${classeBase ?? (gatilho ? 'botao botao-fantasma botao-p' : 'botao-icone')} ${className}`}
-        aria-label={rotulo}
+        className={`${baseClass ?? (trigger ? 'botao botao-fantasma botao-p' : 'botao-icone')} ${className}`}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        data-dica={gatilho ? undefined : rotulo}
+        data-dica={trigger ? undefined : label}
         onClick={(e) => {
           e.stopPropagation()
           setOpen((v) => !v)
@@ -114,9 +114,9 @@ export function Menu({
           )
         }}
       >
-        {gatilho ?? <Icon nome={icone} tamanho={16} />}
+        {trigger ?? <Icon name={icon} size={16} />}
       </button>
-      <Bubble aberto={open} pos={pos} balao={balao} rotulo={rotulo} className="balao-menu">
+      <Bubble open={open} pos={pos} bubble={balao} label={label} className="balao-menu">
         <div
           role="menu"
           tabIndex={-1}
@@ -134,7 +134,7 @@ export function Menu({
             e.preventDefault()
           }}
         >
-          {itens.map((i) => (
+          {items.map((i) => (
             <div key={i.rotulo}>
               {i.separa && <hr className="menu-separa" />}
               <button
@@ -149,7 +149,7 @@ export function Menu({
                   i.faz()
                 }}
               >
-                {i.icone && <Icon nome={i.icone} tamanho={15} />}
+                {i.icone && <Icon name={i.icone} size={15} />}
                 {i.rotulo}
                 {i.atalho && <kbd className="menu-kbd">{shortcutLabel(i.atalho)}</kbd>}
               </button>

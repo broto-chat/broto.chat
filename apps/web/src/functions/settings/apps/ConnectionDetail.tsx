@@ -15,7 +15,7 @@ import { ACCESS_OPTIONS, hubKeyOf, Return, whereRun } from './Hub'
 import { SuggestedRoutine } from './SuggestedRoutine'
 import { useCanConnect } from './useCanConnect'
 
-export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => void }) {
+export function ConnectionDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const can = useCanConnect()
@@ -30,7 +30,7 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
   if (!c)
     return (
       <>
-        <Return voltar={voltar} />
+        <Return onBack={onBack} />
         <p className="discreto">{t('settings.apps.detail.gone')}</p>
       </>
     )
@@ -53,7 +53,7 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
     if (!apagar) return setDelete(true)
     try {
       await api.apagaConexao(ws, c.id)
-      voltar()
+      onBack()
     } catch (e) {
       setDelete(false)
       noticesNotify((e as Error).message, { erro: true })
@@ -73,9 +73,9 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
   }
   return (
     <>
-      <Return voltar={voltar} />
+      <Return onBack={onBack} />
       <header className="detalhe-app-topo">
-        <AppIcon app={c.app} nome={c.nome} tamanho={56} />
+        <AppIcon app={c.app} name={c.nome} size={56} />
         <div className="item-textos">
           {renaming === null ? (
             <h2>{c.nome}</h2>
@@ -98,7 +98,7 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
           )}
           {nameError && <span className="erro-texto">{nameError}</span>}
           <span className="item-sub">
-            <Label papel={info.papel}>{info.texto}</Label> {whereRun(c)} ·{' '}
+            <Label kind={info.papel}>{info.texto}</Label> {whereRun(c)} ·{' '}
             {t('settings.apps.detail.since', { quando: when(c.criadoEm) })}
           </span>
           {c.cabecalhos.length > 0 && (
@@ -119,13 +119,13 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
                   : t('settings.apps.detail.test')}
             </Button>
             <Interruptor
-              rotulo={t('settings.apps.detail.on', { nome: c.nome })}
-              ligado={c.estado !== 'disconnected'}
-              muda={(v) => api.mudaConexao(ws, c.id, { ligada: v })}
+              label={t('settings.apps.detail.on', { nome: c.nome })}
+              enabled={c.estado !== 'disconnected'}
+              onChange={(v) => api.mudaConexao(ws, c.id, { ligada: v })}
             />
             <Menu
-              rotulo={t('settings.apps.detail.moreActions', { nome: c.nome })}
-              itens={[
+              label={t('settings.apps.detail.moreActions', { nome: c.nome })}
+              items={[
                 ...(c.autenticacao === 'github-app'
                   ? []
                   : [
@@ -162,10 +162,10 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
           </>
         )}
       </header>
-      {janela === 'reconectar' && <ConnectApp app={c.app} reconectar={c} fecha={() => setWindow(null)} />}
-      {janela === 'outra' && <ConnectApp app={c.app} base={c} fecha={() => setWindow(null)} />}
+      {janela === 'reconectar' && <ConnectApp app={c.app} reconnect={c} onClose={() => setWindow(null)} />}
+      {janela === 'outra' && <ConnectApp app={c.app} base={c} onClose={() => setWindow(null)} />}
       {c.erro && c.estado !== 'connected' && <p className="papel-texto-erro">{c.erro}</p>}
-      <SuggestedRoutine conexao={c} />
+      <SuggestedRoutine connection={c} />
       {signIn && (
         <p>
           <a href={signIn} target="_blank" rel="noreferrer">
@@ -187,16 +187,16 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
         <ul className="lista-acessos">
           {agents.map((a) => (
             <li key={a.id}>
-              <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={26} />
+              <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={26} />
               <span className="item-textos">
                 <span className="item-nome">{a.nome}</span>
                 {a.funcao && <span className="item-sub">{a.funcao}</span>}
               </span>
               <Segmented<Access>
-                rotulo={t('settings.apps.detail.accessOf', { agente: a.nome, app: c.nome })}
-                valor={a.acessos[hubKeyOf(c)] ?? 'none'}
-                opcoes={ACCESS_OPTIONS.map((o) => ({ valor: o.valor, texto: t(o.chave) }))}
-                muda={(v) =>
+                label={t('settings.apps.detail.accessOf', { agente: a.nome, app: c.nome })}
+                value={a.acessos[hubKeyOf(c)] ?? 'none'}
+                options={ACCESS_OPTIONS.map((o) => ({ valor: o.valor, texto: t(o.chave) }))}
+                onChange={(v) =>
                   void api
                     .mudaAgente(ws, a.id, { acessos: { ...a.acessos, [hubKeyOf(c)]: v } })
                     .catch((e) => noticesNotify((e as Error).message, { erro: true }))
@@ -207,12 +207,12 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
         </ul>
       </section>
 
-      <ConnectionActivity conexao={c} />
+      <ConnectionActivity connection={c} />
 
       <section className="grupo-apps">
         <h3>{plural('settings.apps.tools', c.ferramentas.length)}</h3>
         {c.ferramentas.length ? (
-          <ToolList conexao={c} />
+          <ToolList connection={c} />
         ) : (
           <p className="discreto">{t('settings.apps.detail.testToSee')}</p>
         )}

@@ -90,7 +90,7 @@ export default function TaskScreen() {
           </View>
           <TextBlock estilo="titulo2">{t.titulo}</TextBlock>
           <View style={styles.linha}>
-            {agent ? <AgentBroto agente={agent} tamanho={22} /> : null}
+            {agent ? <AgentBroto agent={agent} size={22} /> : null}
             <TextBlock estilo="subtitulo" tom="textoSuave">
               {[
                 agent?.nome ?? tr('task.noAgent'),
@@ -112,9 +112,9 @@ export default function TaskScreen() {
 
         {review ? (
           <Button
-            rotulo={tr('task.approveDone')}
-            ocupado={busy}
-            aoTocar={() => {
+            label={tr('task.approveDone')}
+            busy={busy}
+            onTouch={() => {
               const c = client()
               if (c) void does((ws) => c.mudaTarefa(ws, t.id, { estado: 'done' }))
             }}
@@ -122,9 +122,9 @@ export default function TaskScreen() {
         ) : null}
         {t.estado === 'todo' && t.agenteId ? (
           <Button
-            rotulo={tr('task.askStart', { name: agent?.nome ?? tr('task.theAgent') })}
-            ocupado={busy}
-            aoTocar={() => {
+            label={tr('task.askStart', { name: agent?.nome ?? tr('task.theAgent') })}
+            busy={busy}
+            onTouch={() => {
               const c = client()
               if (c) void does((ws) => c.comecaTarefa(ws, t.id))
             }}
@@ -137,7 +137,7 @@ export default function TaskScreen() {
         ) : null}
 
         {t.descricao ? (
-          <Section titulo={tr('task.description')}>
+          <Section title={tr('task.description')}>
             <TextBlock selectable style={styles.bloco}>
               {t.descricao}
             </TextBlock>
@@ -146,7 +146,7 @@ export default function TaskScreen() {
 
         {t.plano.length ? (
           <Section
-            titulo={tr('task.plan', { done: t.plano.filter((i) => i.feito).length, total: t.plano.length })}
+            title={tr('task.plan', { done: t.plano.filter((i) => i.feito).length, total: t.plano.length })}
           >
             {t.plano.map((i) => (
               <View key={i.id} style={styles.item}>
@@ -169,7 +169,7 @@ export default function TaskScreen() {
         ) : null}
 
         {t.provas.length ? (
-          <Section titulo={tr('task.proofs', { n: t.provas.length })}>
+          <Section title={tr('task.proofs', { n: t.provas.length })}>
             {t.provas.map((p) => (
               <View key={p.id} style={styles.item}>
                 <Ionicons
@@ -201,7 +201,7 @@ export default function TaskScreen() {
           </Section>
         ) : null}
 
-        <Section titulo={tr('task.comments')}>
+        <Section title={tr('task.comments')}>
           {t.comentarios.map((c) => {
             const nome =
               c.autorTipo === 'agent'

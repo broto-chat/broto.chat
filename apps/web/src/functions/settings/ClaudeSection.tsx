@@ -44,7 +44,7 @@ export function ClaudeSection() {
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           {!address ? (
-            <Line titulo={t('settings.claude.address.title')} texto={t('settings.claude.address.hint')}>
+            <Line title={t('settings.claude.address.title')} text={t('settings.claude.address.hint')}>
               <Button tipo="principal" pequeno onClick={generate}>
                 {t('settings.claude.address.generate')}
               </Button>
@@ -66,7 +66,7 @@ export function ClaudeSection() {
       </section>
       {local && (
         <p className="aviso-claude">
-          <Icon nome="aviso" tamanho={14} /> {t('settings.claude.localOnly', { publico: open })}{' '}
+          <Icon name="aviso" size={14} /> {t('settings.claude.localOnly', { publico: open })}{' '}
           {appBridge() ? t('settings.claude.localFixApp') : t('settings.claude.localFixWeb')}{' '}
           {t('settings.claude.localCli')}
         </p>

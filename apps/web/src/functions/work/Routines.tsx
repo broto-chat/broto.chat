@@ -76,9 +76,9 @@ export function Routines() {
   }
   const detail = (r: RoutineDetail) => (
     <DetalheRotina
-      rotina={r}
+      routine={r}
       readOnly={!mayChange(r)}
-      fecha={() => setOpenItem(null)}
+      onClose={() => setOpenItem(null)}
       changed={(fresh) =>
         setRoutines((l) =>
           l.map((x) => (x.id === fresh.id ? { ...x, ...fresh, trustedSource: !!fresh.trustedSource } : x)),
@@ -96,7 +96,7 @@ export function Routines() {
     return (
       <li key={r.id} className={`rotina-linha ${r.ativa ? '' : 'parada'}`}>
         <span className="rotina-broto">
-          {a && <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={28} />}
+          {a && <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={28} />}
         </span>
         <div className="rotina-nome">
           <h3>{r.nome}</h3>
@@ -105,7 +105,7 @@ export function Routines() {
           </span>
           {r.trustedSource && (
             <div>
-              <Label papel="neutro" icone="escudo">
+              <Label kind="neutro" icon="escudo">
                 {t('work.routines.trust.badge')}
               </Label>
             </div>
@@ -132,7 +132,7 @@ export function Routines() {
             )
           ) : r.proximaEm ? (
             <>
-              <Icon nome="relogio" tamanho={13} />
+              <Icon name="relogio" size={13} />
               {nextTime(r.proximaEm)}
             </>
           ) : (
@@ -153,16 +153,16 @@ export function Routines() {
         <span className="rotina-liga">
           {enable && (
             <Interruptor
-              rotulo={t('work.routines.on', { name: r.nome })}
-              ligado={r.ativa}
-              muda={(v) => api.mudaRotina(ws, r.id, { ativa: v })}
+              label={t('work.routines.on', { name: r.nome })}
+              enabled={r.ativa}
+              onChange={(v) => api.mudaRotina(ws, r.id, { ativa: v })}
             />
           )}
         </span>
         <Menu
-          rotulo={t('work.routines.more', { name: r.nome })}
-          classeBase="secoes-icone"
-          itens={
+          label={t('work.routines.more', { name: r.nome })}
+          baseClass="secoes-icone"
+          items={
             may
               ? [
                   { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
@@ -175,7 +175,7 @@ export function Routines() {
         />
         {url?.id === r.id && (
           <div className="rotina-extra">
-            <OneTimeUrl url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
+            <OneTimeUrl url={url.url} notice={t('work.routines.oldUrl')} onClose={() => setUrl(null)} />
           </div>
         )}
         {openItem === r.id && detail(r)}
@@ -205,17 +205,17 @@ export function Routines() {
     <>
       <PageActions>
         <Segmented
-          rotulo={t('work.routines.view')}
-          valor={seen}
-          muda={setSeen}
-          opcoes={[
+          label={t('work.routines.view')}
+          value={seen}
+          onChange={setSeen}
+          options={[
             { valor: 'lista', texto: t('work.routines.list') },
             { valor: 'semana', texto: t('work.routines.week') },
           ]}
         />
         {mayCreate && (
           <button type="button" className="secoes-botao principal" onClick={() => setNew(true)}>
-            <Icon nome="mais" tamanho={15} />
+            <Icon name="mais" size={15} />
             {t('work.routines.new')}
           </button>
         )}
@@ -223,12 +223,12 @@ export function Routines() {
       <div className={seen === 'semana' && !empty ? 'rotinas-semana-area' : 'secoes-coluna rotinas'}>
         {fresh && (
           <section className="cartao">
-            <NewRoutine fecha={() => setNew(false)} />
+            <NewRoutine onClose={() => setNew(false)} />
           </section>
         )}
         {error && <p className="erro-texto">{error}</p>}
         {url && seen === 'semana' && (
-          <OneTimeUrl url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
+          <OneTimeUrl url={url.url} notice={t('work.routines.oldUrl')} onClose={() => setUrl(null)} />
         )}
         <StoppedByExit
           manages={manages}
@@ -247,18 +247,18 @@ export function Routines() {
         />
         {!board.data ? (
           board.failed ? (
-            <Failure nivel="h3" aoTentar={board.retry} />
+            <Failure level="h3" onTry={board.retry} />
           ) : (
             <Skeleton />
           )
         ) : empty ? (
-          <Empty titulo={t('work.routines.empty.title')} texto={t('work.routines.empty.text')}>
+          <Empty title={t('work.routines.empty.title')} text={t('work.routines.empty.text')}>
             <Button tipo="principal" icone="mais" onClick={() => setNew(true)}>
               {t('work.routines.new')}
             </Button>
           </Empty>
         ) : seen === 'semana' ? (
-          <RoutineWeek rotinas={listed} fuso={timezone} verLista={() => setSeen('lista')} />
+          <RoutineWeek routines={listed} timezone={timezone} onSeeList={() => setSeen('lista')} />
         ) : (
           <>
             {group(t('work.routines.active'), active, true)}
@@ -268,10 +268,10 @@ export function Routines() {
       </div>
       {remove && (
         <Modal
-          titulo={t('work.routines.deleteQuestion', { name: remove.nome })}
-          texto={t('work.routines.deleteText')}
-          fecha={() => setDelete(null)}
-          rodape={
+          title={t('work.routines.deleteQuestion', { name: remove.nome })}
+          text={t('work.routines.deleteText')}
+          onClose={() => setDelete(null)}
+          footer={
             <>
               <Button tipo="fantasma" onClick={() => setDelete(null)}>
                 {t('work.routines.cancel')}
@@ -294,10 +294,10 @@ export function Routines() {
       )}
       {newUrl && (
         <Modal
-          titulo={t('work.routines.newUrlTitle')}
-          texto={t('work.routines.newUrlText')}
-          fecha={() => setNewUrl(null)}
-          rodape={
+          title={t('work.routines.newUrlTitle')}
+          text={t('work.routines.newUrlText')}
+          onClose={() => setNewUrl(null)}
+          footer={
             <>
               <Button tipo="fantasma" onClick={() => setNewUrl(null)}>
                 {t('work.routines.cancel')}
@@ -314,14 +314,14 @@ export function Routines() {
 }
 
 function DetalheRotina({
-  rotina: r,
+  routine: r,
   readOnly,
-  fecha,
+  onClose,
   changed,
 }: {
-  rotina: RoutineDetail
+  routine: RoutineDetail
   readOnly: boolean
-  fecha: () => void
+  onClose: () => void
   changed: (fresh: RoutineDetail) => void
 }) {
   const { t } = useT()
@@ -349,18 +349,18 @@ function DetalheRotina({
               instrucao: instruction,
               ...(rWhen && rWhen !== r.quando ? { quando: rWhen } : {}),
             })
-            fecha()
+            onClose()
           } catch (x) {
             setError((x as Error).message)
           }
         }}
       >
         <fieldset className="tarefa-trava" disabled={readOnly}>
-          <Field rotulo={t('work.routines.name')}>
+          <Field label={t('work.routines.name')}>
             <input value={nome} onChange={(e) => setName(e.target.value)} required />
           </Field>
-          {rWhen && <ScheduleEditor valor={rWhen} muda={setRWhen} />}
-          <Field rotulo={t('work.routines.whatToDo')}>
+          {rWhen && <ScheduleEditor value={rWhen} onChange={setRWhen} />}
+          <Field label={t('work.routines.whatToDo')}>
             <textarea
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
@@ -377,7 +377,7 @@ function DetalheRotina({
         {error && <p className="erro-texto">{error}</p>}
         <div className="linha">
           <span className="espaco" />
-          <Button pequeno tipo="fantasma" onClick={fecha}>
+          <Button pequeno tipo="fantasma" onClick={onClose}>
             {t('work.routines.close')}
           </Button>
           {!readOnly && mudou && (
@@ -402,8 +402,8 @@ function DetalheRotina({
               {times.map((e) => (
                 <li key={e.id}>
                   <Icon
-                    nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
-                    tamanho={14}
+                    name={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
+                    size={14}
                     className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
                   />
                   <span className="item-textos">

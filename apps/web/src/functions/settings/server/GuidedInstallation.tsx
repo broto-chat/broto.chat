@@ -4,7 +4,7 @@ import { Button, Field } from '../../../primitives/base'
 import { Line } from '../../../primitives/Line'
 import { clearDomain, type InstallationMode, installationCommand, validDomain } from './installation'
 
-export function GuidedInstallation({ semTitulo = false }: { semTitulo?: boolean }) {
+export function GuidedInstallation({ withoutTitle = false }: { withoutTitle?: boolean }) {
   const { t } = useT()
   const [mode, setMode] = useState<InstallationMode>('dominio')
   const [domain, setDomain] = useState('')
@@ -13,9 +13,9 @@ export function GuidedInstallation({ semTitulo = false }: { semTitulo?: boolean 
   const wrong = mode === 'dominio' && domain.trim() !== '' && !validDomain(clearDomain(domain))
   return (
     <section className="grupo-ajustes" id="instalar-servidor">
-      {!semTitulo && <h3>{t('settings.server.install.title')}</h3>}
+      {!withoutTitle && <h3>{t('settings.server.install.title')}</h3>}
       <div className="lista-ajustes">
-        <Line titulo={t('settings.server.install.how')} texto={t('settings.server.install.howHint')}>
+        <Line title={t('settings.server.install.how')} text={t('settings.server.install.howHint')}>
           <span className="linha" role="radiogroup" aria-label={t('settings.server.install.how')}>
             <Button
               pequeno
@@ -38,7 +38,7 @@ export function GuidedInstallation({ semTitulo = false }: { semTitulo?: boolean 
           </span>
         </Line>
         {mode === 'dominio' && (
-          <Field rotulo={t('settings.server.install.domain')} dica={t('settings.server.install.domainHint')}>
+          <Field label={t('settings.server.install.domain')} hint={t('settings.server.install.domainHint')}>
             <input
               value={domain}
               onChange={(e) => setDomain(e.target.value)}
@@ -56,7 +56,7 @@ export function GuidedInstallation({ semTitulo = false }: { semTitulo?: boolean 
           </Field>
         )}
         {command && (
-          <Line titulo={t('settings.server.install.run')} texto={t('settings.server.install.runHint')}>
+          <Line title={t('settings.server.install.run')} text={t('settings.server.install.runHint')}>
             <div className="comando-maquina">
               <code>{command}</code>
               <button

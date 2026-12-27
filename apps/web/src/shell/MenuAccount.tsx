@@ -6,16 +6,16 @@ import { useEvent } from '../hooks/event'
 import { Icon } from '../primitives/Icon'
 
 export function MenuAccount({
-  fecha,
-  ir,
-  atalhos,
+  onClose,
+  onGo,
+  onShortcuts,
 }: {
-  fecha: () => void
-  ir: (c: string) => void
-  atalhos: () => void
+  onClose: () => void
+  onGo: (c: string) => void
+  onShortcuts: () => void
 }) {
   const { t } = useT()
-  useEvent('documento', 'keydown', (e) => e.key === 'Escape' && fecha())
+  useEvent('documento', 'keydown', (e) => e.key === 'Escape' && onClose())
   const panel = useAppState((e) => e.painel)
   const account = useAppState((e) => e.conta)
   if (!panel || !account?.pessoa) return null
@@ -24,11 +24,11 @@ export function MenuAccount({
       type="button"
       className={kind}
       onClick={() => {
-        fecha()
+        onClose()
         f()
       }}
     >
-      <Icon nome={icon} tamanho={15} /> {label}
+      <Icon name={icon} size={15} /> {label}
     </button>
   )
   return (
@@ -38,7 +38,7 @@ export function MenuAccount({
         className="fundo-transparente"
         aria-label={t('shell.close')}
         tabIndex={-1}
-        onClick={fecha}
+        onClick={onClose}
       />
       <div className="menu menu-conta">
         <p className="menu-cabeca">
@@ -48,8 +48,8 @@ export function MenuAccount({
           </span>
         </p>
         <hr />
-        {item('pessoas', t('shell.account.yours'), () => ir('/settings/account'))}
-        {item('ajuda', t('shell.account.help'), atalhos)}
+        {item('pessoas', t('shell.account.yours'), () => onGo('/settings/account'))}
+        {item('ajuda', t('shell.account.help'), onShortcuts)}
         {item('sair', t('shell.account.signOut'), () => exitFromAccount(account.pessoa?.id), 'perigo')}
       </div>
     </>

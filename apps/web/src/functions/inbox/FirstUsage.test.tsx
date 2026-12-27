@@ -6,10 +6,10 @@ const screen = (ai: boolean, agent: boolean) =>
   renderToStaticMarkup(
     <FirstUsage
       workspace="Broto Team"
-      mascote={{ nome: 'Seiva', cor: 'ouro', agenteId: 'ag-seiva' }}
-      pronto={{ ia: ai, agente: agent }}
-      segue={() => {}}
-      depois={() => {}}
+      mascot={{ nome: 'Seiva', cor: 'ouro', agenteId: 'ag-seiva' }}
+      ready={{ ia: ai, agente: agent }}
+      onFollow={() => {}}
+      onLater={() => {}}
     />,
   )
 
@@ -38,8 +38,8 @@ describe('first use', () => {
     const h = renderToStaticMarkup(
       <FirstUsage
         workspace="Broto Team"
-        mascote={{ nome: 'Seiva', cor: 'ouro', agenteId: 'ag-seiva' }}
-        pronto={{
+        mascot={{ nome: 'Seiva', cor: 'ouro', agenteId: 'ag-seiva' }}
+        ready={{
           ia: false,
           agente: false,
           pendente: {
@@ -50,8 +50,8 @@ describe('first use', () => {
             until: null,
           },
         }}
-        segue={() => {}}
-        depois={() => {}}
+        onFollow={() => {}}
+        onLater={() => {}}
       />,
     )
     expect(h).toContain('Choose model')

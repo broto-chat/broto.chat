@@ -43,28 +43,28 @@ const BADGE: Record<LocalCapacity, { papel: string; icone: string; texto: Key; d
   },
 }
 
-export function CapacityBadge({ capacidade, testando }: { capacidade: LocalCapacity; testando?: boolean }) {
+export function CapacityBadge({ capacity, testing }: { capacity: LocalCapacity; testing?: boolean }) {
   const { t } = useT()
-  if (testando)
+  if (testing)
     return (
       <span className="selo-modelo papel-neutro" role="status">
         <span className="girando pequeno" aria-hidden="true" />
         {t('settings.localModels.testing')}
       </span>
     )
-  const s = BADGE[capacidade]
+  const s = BADGE[capacity]
   return (
     <span className={`selo-modelo papel-${s.papel}`} title={t(s.dica)}>
-      <Icon nome={s.icone} tamanho={12} />
+      <Icon name={s.icone} size={12} />
       {t(s.texto)}
       <span className="so-leitor">. {t(s.dica)}</span>
     </span>
   )
 }
 
-function ModelLine({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () => Promise<LocalCapacity> }) {
+function ModelLine({ model, onTest }: { model: LocalModel; onTest: () => Promise<LocalCapacity> }) {
   const { t } = useT()
-  const [capacity, setCapacity] = useState<LocalCapacity>(modelo.capacidade ?? 'nao_testado')
+  const [capacity, setCapacity] = useState<LocalCapacity>(model.capacidade ?? 'nao_testado')
   const [testing, setTesting] = useState(false)
   const [failed, setFailed] = useState(false)
   const [announcement, setAnnouncement] = useState('')
@@ -73,10 +73,10 @@ function ModelLine({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () => P
     setFailed(false)
     setAnnouncement('')
     try {
-      const r = await aoTestar()
+      const r = await onTest()
       setCapacity(r)
       if (r === 'nao_testado') setFailed(true)
-      else setAnnouncement(t('settings.localModels.announce', { id: modelo.id, estado: t(BADGE[r].texto) }))
+      else setAnnouncement(t('settings.localModels.announce', { id: model.id, estado: t(BADGE[r].texto) }))
     } catch {
       setCapacity('nao_testado')
       setFailed(true)
@@ -87,15 +87,15 @@ function ModelLine({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () => P
   return (
     <li className="modelo-local">
       <div className="modelo-local-linha">
-        <span className="modelo-local-nome">{modelo.id}</span>
+        <span className="modelo-local-nome">{model.id}</span>
         <span className="modelo-local-acoes">
-          <CapacityBadge capacidade={capacity} testando={testing} />
+          <CapacityBadge capacity={capacity} testing={testing} />
           {capacity === 'nao_testado' && (
             <Button
               pequeno
               disabled={testing}
               onClick={() => void test()}
-              aria-label={t('settings.localModels.testLabel', { id: modelo.id })}
+              aria-label={t('settings.localModels.testLabel', { id: model.id })}
             >
               {t('settings.localModels.test')}
             </Button>
@@ -110,10 +110,10 @@ function ModelLine({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () => P
           {t('settings.localModels.testFailed')}
         </p>
       )}
-      {modelo.aviso && (
+      {model.aviso && (
         <p className="modelo-local-aviso pequeno">
-          <Icon nome="aviso" tamanho={14} />
-          {modelo.aviso}
+          <Icon name="aviso" size={14} />
+          {model.aviso}
         </p>
       )}
     </li>
@@ -121,13 +121,13 @@ function ModelLine({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () => P
 }
 
 export function LocalModelBody({
-  busca,
-  fonte,
-  aoProcurar,
+  search: busca,
+  source,
+  onSearch,
 }: {
-  busca: Search
-  fonte: LocalModelSource
-  aoProcurar: () => void
+  search: Search
+  source: LocalModelSource
+  onSearch: () => void
 }) {
   const { t } = useT()
   if (busca.estado === 'indisponivel') return null
@@ -141,11 +141,11 @@ export function LocalModelBody({
   if (busca.estado === 'erro')
     return (
       <div className="modelos-locais-erro" role="alert">
-        <Icon nome="aviso" tamanho={18} />
+        <Icon name="aviso" size={18} />
         <div>
           <p>{t('settings.localModels.error.title')}</p>
           <p className="discreto pequeno">{t('settings.localModels.error.hint')}</p>
-          <Button pequeno onClick={aoProcurar}>
+          <Button pequeno onClick={onSearch}>
             {t('settings.localModels.retry')}
           </Button>
         </div>
@@ -157,7 +157,7 @@ export function LocalModelBody({
       <div className="modelos-locais-vazio">
         <p>{t('settings.localModels.none.title')}</p>
         <p className="discreto pequeno">{t('settings.localModels.none.hint')}</p>
-        <Button tipo="principal" pequeno onClick={aoProcurar}>
+        <Button tipo="principal" pequeno onClick={onSearch}>
           {t('settings.localModels.lookAgain')}
         </Button>
       </div>
@@ -171,7 +171,7 @@ export function LocalModelBody({
           </h4>
           <ul>
             {r.modelos.map((m) => (
-              <ModelLine key={m.id} modelo={m} aoTestar={() => fonte.testa(r.base, m.id)} />
+              <ModelLine key={m.id} model={m} onTest={() => source.testa(r.base, m.id)} />
             ))}
           </ul>
         </div>
@@ -187,10 +187,10 @@ export function serverSource(ws: string): LocalModelSource {
   }
 }
 
-export function LocalModels({ fonte }: { fonte?: LocalModelSource }) {
+export function LocalModels({ source }: { source?: LocalModelSource }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const f = fonte ?? serverSource(ws)
+  const f = source ?? serverSource(ws)
   const fRef = useRef(f)
   fRef.current = f
   const title = useId()
@@ -222,7 +222,7 @@ export function LocalModels({ fonte }: { fonte?: LocalModelSource }) {
           </Button>
         )}
       </header>
-      <LocalModelBody busca={search} fonte={f} aoProcurar={lookup} />
+      <LocalModelBody search={search} source={f} onSearch={lookup} />
     </section>
   )
 }

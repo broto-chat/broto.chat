@@ -16,14 +16,14 @@ export function NoMeetings({
   if (!missingEngine)
     return (
       <Empty
-        titulo={t('meetings.empty.title')}
-        texto={inApp ? t('meetings.empty.app') : t('meetings.empty.browser')}
+        title={t('meetings.empty.title')}
+        text={inApp ? t('meetings.empty.app') : t('meetings.empty.browser')}
       />
     )
   return (
     <Empty
-      titulo={t('meetings.empty.noEngine')}
-      texto={canChange ? missingEngine : t('meetings.empty.askAdmin')}
+      title={t('meetings.empty.noEngine')}
+      text={canChange ? missingEngine : t('meetings.empty.askAdmin')}
     >
       {canChange && (
         <Button tipo="principal" onClick={onOpenVoice}>

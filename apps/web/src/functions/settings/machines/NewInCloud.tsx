@@ -7,7 +7,7 @@ import { Button } from '../../../primitives/base'
 import { Choice } from '../../../primitives/Choice'
 import { Icon } from '../../../primitives/Icon'
 
-export function NewInCloud({ ws, pronto }: { ws: string; pronto: () => void }) {
+export function NewInCloud({ ws, onReady: pronto }: { ws: string; onReady: () => void }) {
   const { t } = useT()
   const [clouds, setClouds] = useState<Clouds | null>(null)
   const [provider, setProvider] = useState('')
@@ -122,7 +122,7 @@ export function NewInCloud({ ws, pronto }: { ws: string; pronto: () => void }) {
       )}
       {p.temChave ? (
         <p className="discreto pequeno">
-          <Icon nome="cadeado" tamanho={12} />{' '}
+          <Icon name="cadeado" size={12} />{' '}
           {t('settings.machines.cloud.keyInVault', { nome: p.nome, chave: p.chave })}
         </p>
       ) : (
@@ -155,15 +155,15 @@ export function NewInCloud({ ws, pronto }: { ws: string; pronto: () => void }) {
           maxLength={60}
         />
         <Choice
-          rotulo={t('settings.machines.cloud.region')}
-          valor={region || p.regioes[0]?.id || ''}
-          opcoes={p.regioes.map((r) => ({ valor: r.id, rotulo: r.nome }))}
-          muda={setRegion}
+          label={t('settings.machines.cloud.region')}
+          value={region || p.regioes[0]?.id || ''}
+          options={p.regioes.map((r) => ({ valor: r.id, rotulo: r.nome }))}
+          onChange={setRegion}
         />
         <Choice
-          rotulo={t('settings.machines.cloud.size')}
-          valor={size || p.tamanhos[0]?.id || ''}
-          opcoes={p.tamanhos.map((tam) => ({
+          label={t('settings.machines.cloud.size')}
+          value={size || p.tamanhos[0]?.id || ''}
+          options={p.tamanhos.map((tam) => ({
             valor: tam.id,
             rotulo: tam.nome,
             ...(prices[tam.id] !== undefined
@@ -177,7 +177,7 @@ export function NewInCloud({ ws, pronto }: { ws: string; pronto: () => void }) {
                 }
               : {}),
           }))}
-          muda={setSize}
+          onChange={setSize}
         />
       </div>
       <div className="linha">

@@ -31,15 +31,21 @@ export function permissionSummary(c: Conversation) {
     : t('chat.perms.followsRoles')
 }
 
-export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation; fecha: () => void }) {
+export function ChannelPermissions({
+  conversation,
+  onClose,
+}: {
+  conversation: Conversation
+  onClose: () => void
+}) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
-  const [list, setList] = useState<ChannelException[]>(conversa.permissoes ?? [])
+  const [list, setList] = useState<ChannelException[]>(conversation.permissoes ?? [])
   const [saving, setSaving] = useState(false)
   if (!panel) return null
-  const can = canInChannel('gerenciar', eu, myContext(panel, eu), conversa.permissoes ?? []).pode
+  const can = canInChannel('gerenciar', eu, myContext(panel, eu), conversation.permissoes ?? []).pode
   const isOwner = panel.cargo === 'owner'
 
   const targets: { alvo: string; nome: string; sub: string; marca: React.ReactNode; acima: boolean }[] = [
@@ -47,28 +53,28 @@ export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation
       alvo: 'todos',
       nome: t('chat.perms.everyone'),
       sub: t('chat.perms.everyoneHint'),
-      marca: <Icon nome="pessoas" tamanho={16} />,
+      marca: <Icon name="pessoas" size={16} />,
       acima: false,
     },
     {
       alvo: 'cargo:admin',
       nome: t('chat.perms.admins'),
       sub: t('chat.perms.role'),
-      marca: <DepartmentMark setor={{ cor: 'bleu' }} />,
+      marca: <DepartmentMark department={{ cor: 'bleu' }} />,
       acima: !isOwner,
     },
     {
       alvo: 'cargo:membro',
       nome: t('chat.perms.members'),
       sub: t('chat.perms.role'),
-      marca: <DepartmentMark setor={{ cor: 'vert' }} />,
+      marca: <DepartmentMark department={{ cor: 'vert' }} />,
       acima: false,
     },
     ...panel.cargosTime.map((c) => ({
       alvo: `cargo:${c.id}`,
       nome: c.nome,
       sub: t('chat.perms.teamRole'),
-      marca: <DepartmentMark setor={c} />,
+      marca: <DepartmentMark department={c} />,
       acima: false,
     })),
     ...panel.membros
@@ -77,7 +83,7 @@ export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation
         alvo: `pessoa:${m.id}`,
         nome: m.id === eu ? t('chat.perms.you', { nome: m.nome }) : m.nome,
         sub: ROLE_NAME[m.cargo],
-        marca: <AvatarPerson nome={m.nome} tamanho={18} />,
+        marca: <AvatarPerson name={m.nome} size={18} />,
         acima: m.cargo === 'admin' && !isOwner && panel.cargo !== 'admin',
       })),
   ]
@@ -139,14 +145,14 @@ export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation
 
   const save = async () => {
     setSaving(true)
-    const before = conversa.permissoes ?? []
+    const before = conversation.permissoes ?? []
     const clear = list.filter((e) => e.enviar || e.chamar || e.gerenciar)
     try {
-      await api.mudaConversa(ws, conversa.id, { permissoes: clear })
-      noticesNotify(t('chat.perms.saved', { nome: conversa.nome }), {
-        desfazer: () => api.mudaConversa(ws, conversa.id, { permissoes: before }).then(() => {}),
+      await api.mudaConversa(ws, conversation.id, { permissoes: clear })
+      noticesNotify(t('chat.perms.saved', { nome: conversation.nome }), {
+        desfazer: () => api.mudaConversa(ws, conversation.id, { permissoes: before }).then(() => {}),
       })
-      fecha()
+      onClose()
     } catch (e) {
       notifyError(e)
     } finally {
@@ -156,15 +162,15 @@ export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation
 
   return (
     <Modal
-      titulo={t('chat.perms.title', { nome: conversa.nome })}
-      texto={t('chat.perms.intro')}
-      largura="largo"
-      fecha={fecha}
-      rodape={
+      title={t('chat.perms.title', { nome: conversation.nome })}
+      text={t('chat.perms.intro')}
+      width="largo"
+      onClose={onClose}
+      footer={
         can ? (
           <>
             <span className="espaco" />
-            <button type="button" className="botao botao-fantasma" onClick={fecha}>
+            <button type="button" className="botao botao-fantasma" onClick={onClose}>
               {t('chat.perms.cancel')}
             </button>
             <button type="button" className="botao botao-principal" disabled={saving} onClick={save}>
@@ -176,7 +182,7 @@ export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation
     >
       {!can && (
         <p className="aviso-faixa">
-          <Icon nome="cadeado" tamanho={14} /> {t('chat.perms.readOnly')}
+          <Icon name="cadeado" size={14} /> {t('chat.perms.readOnly')}
         </p>
       )}
       <div className="permissoes-canal">
@@ -209,7 +215,7 @@ export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation
                     data-dica={t('chat.perms.removeExceptionHint')}
                     onClick={() => setList((l) => l.filter((x) => x.alvo !== a.alvo))}
                   >
-                    <Icon nome="x" tamanho={13} />
+                    <Icon name="x" size={13} />
                   </button>
                 )}
               </span>
@@ -250,12 +256,12 @@ export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation
         {can && withoutException.length > 0 && (
           <div className="pc-adiciona">
             <Choice
-              rotulo={t('chat.perms.addRolePerson')}
-              valor=""
-              vazio={t('chat.perms.addRolePerson')}
-              tamanho="p"
-              muda={(target) => setList((l) => [...l, { alvo: target }])}
-              opcoes={withoutException.map((a) => ({
+              label={t('chat.perms.addRolePerson')}
+              value=""
+              empty={t('chat.perms.addRolePerson')}
+              size="p"
+              onChange={(target) => setList((l) => [...l, { alvo: target }])}
+              options={withoutException.map((a) => ({
                 valor: a.alvo,
                 rotulo: a.nome,
                 sub: a.sub,

@@ -81,16 +81,16 @@ const initial = (p: Person) =>
     .map((x) => x[0]?.toUpperCase())
     .join('')
 
-export function Faces({ pessoas, max = 3 }: { pessoas: Person[]; max?: number }) {
-  if (!pessoas.length) return null
+export function Faces({ people, max = 3 }: { people: Person[]; max?: number }) {
+  if (!people.length) return null
   return (
-    <span className="rostos" title={pessoas.map(nameOf).join(', ')}>
-      {pessoas.slice(0, max).map((p) => (
+    <span className="rostos" title={people.map(nameOf).join(', ')}>
+      {people.slice(0, max).map((p) => (
         <span key={p.email} className="rosto" title={nameOf(p)}>
           {initial(p)}
         </span>
       ))}
-      {pessoas.length > max && <span className="rosto mais">+{pessoas.length - max}</span>}
+      {people.length > max && <span className="rosto mais">+{people.length - max}</span>}
     </span>
   )
 }
@@ -102,11 +102,11 @@ const BARS = [
   ['d', 0.4],
 ] as const
 
-export function Waves({ nivel }: { nivel: number }) {
+export function Waves({ level }: { level: number }) {
   return (
     <span className="ondas" aria-hidden="true">
       {BARS.map(([key, f]) => (
-        <span key={key} style={{ transform: `scaleY(${Math.max(0.18, Math.min(1, nivel * f * 1.4))})` }} />
+        <span key={key} style={{ transform: `scaleY(${Math.max(0.18, Math.min(1, level * f * 1.4))})` }} />
       ))}
     </span>
   )
@@ -143,16 +143,16 @@ export const meetingsHostOf = (link: string) => {
 
 export function QuestionBar({
   ws,
-  reuniaoId,
-  sugestoes,
+  meetingId,
+  suggestions,
   placeholder,
-  antes,
+  before,
 }: {
   ws: string
-  reuniaoId: string | null
-  sugestoes: string[]
+  meetingId: string | null
+  suggestions: string[]
   placeholder: string
-  antes?: ReactNode
+  before?: ReactNode
 }) {
   const { t } = useT()
   const [conversation, setConversation] = useState<(MeetingQuestion & { chave: number })[]>([])
@@ -173,7 +173,7 @@ export function QuestionBar({
     try {
       const r = await api.perguntaReuniao(
         ws,
-        reuniaoId,
+        meetingId,
         p,
         conversation.map(({ pergunta, resposta }) => ({ pergunta, resposta })),
       )
@@ -194,7 +194,7 @@ export function QuestionBar({
             <div key={c.chave} className="pergunta">
               <p className="pergunta-q">{c.pergunta}</p>
               <div className="pergunta-r">
-                <TextBlock texto={c.resposta} />
+                <TextBlock text={c.resposta} />
                 <IconButton
                   icone="copiar"
                   rotulo={t('meetings.questions.copy')}
@@ -222,7 +222,7 @@ export function QuestionBar({
       <div className="barra-inferior">
         {!total && !waiting && (
           <div className="sugestoes-pergunta">
-            {sugestoes.map((s) => (
+            {suggestions.map((s) => (
               <button key={s} type="button" onClick={() => void question(s)}>
                 {s}
               </button>
@@ -236,7 +236,7 @@ export function QuestionBar({
             void question(text)
           }}
         >
-          {antes}
+          {before}
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -250,7 +250,7 @@ export function QuestionBar({
             aria-label={t('meetings.questions.ask')}
             disabled={!text.trim() || Boolean(waiting)}
           >
-            <Icon nome="enviar" tamanho={15} />
+            <Icon name="enviar" size={15} />
           </button>
         </form>
       </div>
@@ -316,12 +316,12 @@ function MeetingList() {
             )}
           </div>
         </header>
-        <Schedule ws={ws} gravando={Boolean(recording)} grava={grava} />
+        <Schedule ws={ws} recording={Boolean(recording)} onRecord={grava} />
         <OpenActions ws={ws} />
         {failed && !list ? (
-          <Failure aoTentar={() => location.reload()} />
+          <Failure onTry={() => location.reload()} />
         ) : !list || (!list.length && missingEngine === undefined) ? (
-          <Skeleton linhas={4} />
+          <Skeleton lines={4} />
         ) : !list.length ? (
           <NoMeetings
             missingEngine={missingEngine ?? null}
@@ -342,22 +342,22 @@ function MeetingList() {
                       onClick={() => go(`/w/${ws}/meetings/${r.id}`)}
                     >
                       <span className="reuniao-item-icone" aria-hidden="true">
-                        <Icon nome={r.estado === 'recording' ? 'mic' : 'arquivo'} tamanho={15} />
+                        <Icon name={r.estado === 'recording' ? 'mic' : 'arquivo'} size={15} />
                       </span>
                       <span className="reuniao-item-texto">
                         <span className="reuniao-item-topo">
                           <strong>{r.titulo}</strong>
                           {r.estado === 'recording' && (
-                            <Label papel="ao-vivo">{t('meetings.state.recording')}</Label>
+                            <Label kind="ao-vivo">{t('meetings.state.recording')}</Label>
                           )}
                           {r.estado === 'summarizing' && (
-                            <Label papel="ia">{t('meetings.state.writing')}</Label>
+                            <Label kind="ia">{t('meetings.state.writing')}</Label>
                           )}
-                          {r.estado === 'failed' && <Label papel="erro">{t('meetings.state.failed')}</Label>}
+                          {r.estado === 'failed' && <Label kind="erro">{t('meetings.state.failed')}</Label>}
                         </span>
                         {preview(r) && <span className="reuniao-item-previa">{preview(r)}</span>}
                       </span>
-                      <Faces pessoas={r.evento?.participantes ?? []} />
+                      <Faces people={r.evento?.participantes ?? []} />
                       <span className="reuniao-item-meta">
                         {baseHour(r.inicio)}
                         {r.fim ? ` · ${minutes(r.fim - r.inicio)}` : ''}
@@ -372,9 +372,9 @@ function MeetingList() {
         {!!list?.length && (
           <QuestionBar
             ws={ws}
-            reuniaoId={null}
+            meetingId={null}
             placeholder={t('meetings.ask.placeholder')}
-            sugestoes={[t('meetings.ask.s1'), t('meetings.ask.s2'), t('meetings.ask.s3')]}
+            suggestions={[t('meetings.ask.s1'), t('meetings.ask.s2'), t('meetings.ask.s3')]}
           />
         )}
       </div>
@@ -384,12 +384,12 @@ function MeetingList() {
 
 function Schedule({
   ws,
-  gravando,
-  grava,
+  recording,
+  onRecord,
 }: {
   ws: string
-  gravando: boolean
-  grava: (e?: EventSchedule) => Promise<void>
+  recording: boolean
+  onRecord: (e?: EventSchedule) => Promise<void>
 }) {
   const { t } = useT()
   const [a, setA] = useState<SituationSchedule | null>(null)
@@ -417,7 +417,7 @@ function Schedule({
     return (
       <div className="agenda-ligar">
         <span className="agenda-ligar-icone" aria-hidden="true">
-          <Icon nome="calendario" tamanho={18} />
+          <Icon name="calendario" size={18} />
         </span>
         <div>
           <strong>{t('meetings.agenda.followTitle')}</strong>
@@ -472,20 +472,20 @@ function Schedule({
                         : minutes(e.fim - e.inicio)}
                     {e.link ? ` · ${meetingsHostOf(e.link)}` : ''}
                   </span>
-                  {!e.reuniaoId && e.participantes.length > 1 && <MeetingBefore ws={ws} eventoId={e.id} />}
+                  {!e.reuniaoId && e.participantes.length > 1 && <MeetingBefore ws={ws} eventId={e.id} />}
                 </span>
-                <Faces pessoas={e.participantes} />
+                <Faces people={e.participantes} />
                 {e.reuniaoId ? (
                   <Button pequeno onClick={() => go(`/w/${ws}/meetings/${e.reuniaoId}`)}>
                     {t('meetings.agenda.openNotes')}
                   </Button>
                 ) : (
-                  !gravando && (
+                  !recording && (
                     <Button
                       pequeno
                       tipo={rightNow ? 'principal' : 'secundario'}
                       icone="mic"
-                      onClick={() => (e.link ? enterAndRecord(e, grava) : void grava(e))}
+                      onClick={() => (e.link ? enterAndRecord(e, onRecord) : void onRecord(e))}
                     >
                       {e.link ? t('meetings.joinRecord') : t('meetings.record')}
                     </Button>
@@ -548,10 +548,10 @@ export function callSoundHint(s: SourceSituation): string {
   return t('meetings.source.tip.browser', { prefix })
 }
 
-export function MeetingReminder({ rota }: { rota: string }) {
+export function MeetingReminder({ route }: { route: string }) {
   const { t } = useT()
   const g = useMeetingRecording()
-  if (!g || rota === `/meetings/${g.reuniaoId}`) return null
+  if (!g || route === `/meetings/${g.reuniaoId}`) return null
   return (
     <button
       type="button"
@@ -559,7 +559,7 @@ export function MeetingReminder({ rota }: { rota: string }) {
       onClick={() => go(`/w/${g.ws}/meetings/${g.reuniaoId}`)}
       aria-label={t('meetings.reminder.aria', { time: clock(g.decorrido) })}
     >
-      <Waves nivel={Math.max(g.niveis.eu, g.niveis.outros)} />
+      <Waves level={Math.max(g.niveis.eu, g.niveis.outros)} />
       {clock(g.decorrido)}
     </button>
   )
@@ -587,7 +587,7 @@ export function StalledRecordingNotice() {
     return (
       <div className="aviso-reuniao" role="alert">
         <span className="aviso-reuniao-icone" aria-hidden="true">
-          <Icon nome="mic" tamanho={16} />
+          <Icon name="mic" size={16} />
         </span>
         <span className="aviso-reuniao-texto">
           <strong>{t('meetings.microphoneWait.title')}</strong>
@@ -602,7 +602,7 @@ export function StalledRecordingNotice() {
   return (
     <div className="aviso-reuniao" role="alert">
       <span className="aviso-reuniao-icone" aria-hidden="true">
-        <Icon nome="aviso" tamanho={16} />
+        <Icon name="aviso" size={16} />
       </span>
       <span className="aviso-reuniao-texto">
         <strong>{t('meetings.stalled.title')}</strong>
@@ -632,7 +632,7 @@ export function StartingMeetingNotice() {
   return (
     <div className="aviso-reuniao" role="alert">
       <span className="aviso-reuniao-icone" aria-hidden="true">
-        <Icon nome="calendario" tamanho={16} />
+        <Icon name="calendario" size={16} />
       </span>
       <span className="aviso-reuniao-texto">
         <strong>{event.titulo}</strong>

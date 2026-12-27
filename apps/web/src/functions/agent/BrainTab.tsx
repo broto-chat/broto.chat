@@ -11,13 +11,13 @@ import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { Save, useSave } from './common'
 
-export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+export function BrainTab({ agent, readOnly }: { agent: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const providers = useAppState((e) => e.painel?.provedores)
   const [provider, setProvider] = useState<Providers | null>(null)
   const [accounts, setAccounts] = useState<AiAccount[]>([])
-  const { salva, estado } = useSave(agente)
+  const { salva, estado } = useSave(agent)
   useLoad(() => {
     api
       .provedores(ws)
@@ -64,7 +64,7 @@ export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }
       <div className="pf-lado estreito provedores">
         <section className="pf-secao">
           <div className="pf-titulo">
-            <h2>{t('agent.brain.thinksFor', { name: agente.nome })}</h2>
+            <h2>{t('agent.brain.thinksFor', { name: agent.nome })}</h2>
             <Save {...estado} />
           </div>
           <div className="pf-lista">
@@ -72,7 +72,7 @@ export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }
               <button
                 key={p.id}
                 type="button"
-                aria-pressed={agente.provedor === p.id}
+                aria-pressed={agent.provedor === p.id}
                 className="pf-item provedor"
                 disabled={readOnly}
                 onClick={() =>
@@ -91,7 +91,7 @@ export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }
                   </small>
                 </span>
                 <span className="pf-marca" aria-hidden="true">
-                  {agente.provedor === p.id && <Icon nome="ok" tamanho={12} />}
+                  {agent.provedor === p.id && <Icon name="ok" size={12} />}
                 </span>
               </button>
             ))}
@@ -107,15 +107,15 @@ export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }
                 <span>{t('agent.brain.model')}</span>
               </span>
               <Choice
-                desativado={readOnly}
-                rotulo={t('agent.brain.model')}
-                valor={agente.modelo}
-                opcoes={[...new Set([agente.modelo, ...models(agente.provedor)])].map((m) => ({
+                disabled={readOnly}
+                label={t('agent.brain.model')}
+                value={agent.modelo}
+                options={[...new Set([agent.modelo, ...models(agent.provedor)])].map((m) => ({
                   valor: m,
-                  rotulo: modelName(agente.provedor, m),
+                  rotulo: modelName(agent.provedor, m),
                   sub: m,
                 }))}
-                muda={(m) => salva({ modelo: m })}
+                onChange={(m) => salva({ modelo: m })}
               />
             </div>
             <div className="pf-ajuste">
@@ -124,40 +124,40 @@ export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }
                 <small>{t('agent.brain.effortHint')}</small>
               </span>
               <Segmented
-                rotulo={t('agent.brain.effort')}
-                valor={agente.esforco}
-                opcoes={[
+                label={t('agent.brain.effort')}
+                value={agent.esforco}
+                options={[
                   { valor: 'low', texto: t('agent.brain.effort.low') },
                   { valor: 'medium', texto: t('agent.brain.effort.medium') },
                   { valor: 'high', texto: t('agent.brain.effort.high') },
                 ]}
-                muda={(v) => salva({ esforco: v })}
-                desligado={readOnly}
+                onChange={(v) => salva({ esforco: v })}
+                disabled={readOnly}
               />
             </div>
-            {accountsOf(agente.provedor).length > 0 && (
+            {accountsOf(agent.provedor).length > 0 && (
               <div className="pf-ajuste">
                 <span className="pf-item-textos">
                   <span>{t('agent.brain.account.title')}</span>
                   <small>{t('agent.brain.account.short')}</small>
                 </span>
                 <Choice
-                  desativado={readOnly}
-                  rotulo={t('agent.brain.account.title')}
-                  valor={agente.contaIaId ?? ''}
-                  opcoes={[
+                  disabled={readOnly}
+                  label={t('agent.brain.account.title')}
+                  value={agent.contaIaId ?? ''}
+                  options={[
                     {
                       valor: '',
                       rotulo: t('agent.brain.account.auto'),
                       sub: t('agent.brain.account.autoSub'),
                     },
-                    ...accountsOf(agente.provedor).map((c) => ({
+                    ...accountsOf(agent.provedor).map((c) => ({
                       valor: c.id,
                       rotulo: c.apelido,
                       ...(c.plano ? { sub: c.plano } : {}),
                     })),
                   ]}
-                  muda={(id) => salva({ contaIaId: id || null })}
+                  onChange={(id) => salva({ contaIaId: id || null })}
                 />
               </div>
             )}
@@ -166,44 +166,44 @@ export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }
                 <span>{t('agent.brain.backup.title')}</span>
                 <small>
                   {t('agent.brain.backup.short', {
-                    provider: providers?.find((p) => p.id === agente.provedor)?.nome ?? agente.provedor,
+                    provider: providers?.find((p) => p.id === agent.provedor)?.nome ?? agent.provedor,
                   })}
                 </small>
               </span>
               <Choice
-                desativado={readOnly}
-                rotulo={t('agent.brain.backup.title')}
-                valor={agente.reserva ? `${agente.reserva.provedor}|${agente.reserva.modelo}` : ''}
-                opcoes={[
+                disabled={readOnly}
+                label={t('agent.brain.backup.title')}
+                value={agent.reserva ? `${agent.reserva.provedor}|${agent.reserva.modelo}` : ''}
+                options={[
                   { valor: '', rotulo: t('agent.brain.backup.none') },
                   ...(providers ?? []).flatMap((p) =>
                     models(p.id)
-                      .filter((m) => !(p.id === agente.provedor && m === agente.modelo))
+                      .filter((m) => !(p.id === agent.provedor && m === agent.modelo))
                       .map((m) => ({ valor: `${p.id}|${m}`, rotulo: modelName(p.id, m), grupo: p.nome })),
                   ),
                 ]}
-                muda={(v) => {
+                onChange={(v) => {
                   const [p, m] = v.split('|')
                   salva({ reserva: p && m ? { provedor: p as Provider, modelo: m } : null })
                 }}
               />
             </div>
-            <SpentLimit agente={agente} readOnly={readOnly} />
+            <SpentLimit agent={agent} readOnly={readOnly} />
           </div>
         </section>
-        <Main agente={agente} />
+        <Main agent={agent} />
       </div>
     </div>
   )
 }
 
-function SpentLimit({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+function SpentLimit({ agent, readOnly }: { agent: Ag; readOnly: boolean }) {
   const { t } = useT()
-  const { salva, estado } = useSave(agente)
-  const [value, setValue] = useState(agente.limiteMensal === null ? '' : String(agente.limiteMensal))
+  const { salva, estado } = useSave(agent)
+  const [value, setValue] = useState(agent.limiteMensal === null ? '' : String(agent.limiteMensal))
   const n = Number(value.replace(',', '.'))
   const valid = value === '' || (Number.isFinite(n) && n > 0)
-  const changed = value === '' ? agente.limiteMensal !== null : n !== agente.limiteMensal
+  const changed = value === '' ? agent.limiteMensal !== null : n !== agent.limiteMensal
   return (
     <form
       className="pf-ajuste"
@@ -214,7 +214,7 @@ function SpentLimit({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
     >
       <span className="pf-item-textos">
         <span>{t('agent.brain.limit.title')}</span>
-        <small>{t('agent.brain.limit.short', { name: agente.nome })}</small>
+        <small>{t('agent.brain.limit.short', { name: agent.nome })}</small>
       </span>
       <Save {...estado} />
       {changed && (
@@ -237,12 +237,12 @@ function SpentLimit({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   )
 }
 
-function Main({ agente }: { agente: Ag }) {
+function Main({ agent }: { agent: Ag }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   if (!panel) return null
   const ws = panel.workspace
-  const is = ws.ajustes.principalId === agente.id
+  const is = ws.ajustes.principalId === agent.id
   const current = panel.agentes.find((a) => a.id === ws.ajustes.principalId)
   return (
     <div className="pf-principal-agente">
@@ -255,9 +255,9 @@ function Main({ agente }: { agente: Ag }) {
         <button
           type="button"
           className="tm-btn mini"
-          onClick={() => api.ajusta(ws.id, { ajustes: { principalId: agente.id } }).then(() => reload())}
+          onClick={() => api.ajusta(ws.id, { ajustes: { principalId: agent.id } }).then(() => reload())}
         >
-          {t('agent.brain.main.make', { name: agente.nome })}
+          {t('agent.brain.main.make', { name: agent.nome })}
         </button>
       )}
     </div>

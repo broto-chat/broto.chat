@@ -21,15 +21,15 @@ export function RefusedComputer({
   const action = failure ? 'settings.computer.who.retry' : 'settings.computer.who.reconnect'
   return (
     <Line
-      titulo={workspace}
-      texto={
+      title={workspace}
+      text={
         <span role="status">
           {failure ? t('settings.computer.who.failed', { motivo: failure }) : t('settings.computer.who.lost')}
         </span>
       }
     >
       <span className="linha">
-        <Label papel="atencao">{t('settings.computer.who.refused')}</Label>
+        <Label kind="atencao">{t('settings.computer.who.refused')}</Label>
         <Button pequeno tipo="principal" disabled={!allowed || busy} onClick={onReconnect}>
           {t(busy ? 'settings.computer.who.reconnecting' : action)}
         </Button>

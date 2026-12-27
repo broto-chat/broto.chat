@@ -6,17 +6,17 @@ import { inheritance, Temporary } from '../../primitives/Autonomy'
 import { Icon } from '../../primitives/Icon'
 import { Save, useSave } from './common'
 
-export function AgentAutonomy({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+export function AgentAutonomy({ agent, readOnly }: { agent: Ag; readOnly: boolean }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
-  const { salva, estado } = useSave(agente)
+  const { salva, estado } = useSave(agent)
   const [liberando, setLiberando] = useState(false)
   if (!panel) return null
   const ws = panel.workspace
-  const department = panel.setores.find((s) => s.id === agente.setorId) ?? null
+  const department = panel.setores.find((s) => s.id === agent.setorId) ?? null
   const up = inheritance(ws.ajustes.autonomia, department)
   const can = !readOnly && panel.permissoes.includes('autonomia.gerenciar')
-  const pol = agente.autonomia
+  const pol = agent.autonomia
   const ceiling = ws.ajustes.autonomia.teto
   const change = (p: typeof pol) => salva({ autonomia: p })
   const valid = modeOf(pol) ?? up.modo
@@ -54,7 +54,7 @@ export function AgentAutonomy({ agente, readOnly }: { agente: Ag; readOnly: bool
               aria-expanded={liberando}
               onClick={() => setLiberando((v) => !v)}
             >
-              <Icon nome="relogio" tamanho={15} />
+              <Icon name="relogio" size={15} />
               {t('agent.autonomy.forAWhile')}
             </button>
           )}
@@ -75,7 +75,7 @@ export function AgentAutonomy({ agente, readOnly }: { agente: Ag; readOnly: bool
           {!can && !readOnly && ` ${t('agent.autonomy.cannot')}`}
         </p>
         {(temporary || liberando) && (
-          <Temporary politica={pol} teto={ceiling} desativado={!can} somenteLer={readOnly} muda={change} />
+          <Temporary policy={pol} ceiling={ceiling} disabled={!can} onlyRead={readOnly} onChange={change} />
         )}
       </div>
     </section>

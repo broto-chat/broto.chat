@@ -24,12 +24,12 @@ import {
 } from './securityAccount'
 
 function CodeField({
-  valor,
-  muda,
+  value,
+  onChange,
   ref,
 }: {
-  valor: string
-  muda: (v: string) => void
+  value: string
+  onChange: (v: string) => void
   ref?: React.Ref<HTMLInputElement>
 }) {
   const { t } = useT()
@@ -38,8 +38,8 @@ function CodeField({
       ref={ref}
       inputMode="numeric"
       autoComplete="one-time-code"
-      value={valor}
-      onChange={(e) => muda(e.target.value.replace(/\D/g, '').slice(0, 6))}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
       placeholder={t('settings.security.code.placeholder')}
       aria-label={t('settings.security.code.label')}
       className="campo-codigo"
@@ -72,16 +72,16 @@ function useWait() {
   return { resta: remain, livre: free, comeca: start }
 }
 
-function WaitEnd({ livre }: { livre: boolean }) {
+function WaitEnd({ free }: { free: boolean }) {
   const { t } = useT()
   return (
     <span className="so-leitor" aria-live="polite">
-      {livre ? t('settings.security.canRetry') : ''}
+      {free ? t('settings.security.canRetry') : ''}
     </span>
   )
 }
 
-export function Password({ aoTrocar, children }: { aoTrocar: () => void; children?: React.ReactNode }) {
+export function Password({ onSwitch, children }: { onSwitch: () => void; children?: React.ReactNode }) {
   const { t } = useT()
   const twoFactors = useAppState((e) => Boolean(e.conta?.pessoa?.doisFatores))
   const [openItem, setOpenItem] = useState(false)
@@ -113,7 +113,7 @@ export function Password({ aoTrocar, children }: { aoTrocar: () => void; childre
     <section className="grupo-ajustes">
       <h3>{t('settings.security.title')}</h3>
       <div className="lista-ajustes">
-        <Line titulo={t('settings.security.password.title')} texto={t('settings.security.password.hint')}>
+        <Line title={t('settings.security.password.title')} text={t('settings.security.password.hint')}>
           {!openItem && (
             <Button
               pequeno
@@ -141,7 +141,7 @@ export function Password({ aoTrocar, children }: { aoTrocar: () => void; childre
                 })
                 setMsg({ papel: 'pronto', texto: changedPassword(r) })
                 close()
-                aoTrocar()
+                onSwitch()
               } catch (x) {
                 setMsg({ papel: 'erro', texto: errorMessage(x) })
                 wait.comeca(x)
@@ -171,15 +171,19 @@ export function Password({ aoTrocar, children }: { aoTrocar: () => void; childre
               aria-label={t('settings.security.password.newLabel')}
               minLength={8}
             />
-            {twoFactors && <CodeField ref={refCode} valor={code} muda={setCode} />}
+            {twoFactors && <CodeField ref={refCode} value={code} onChange={setCode} />}
             {tokens > 0 && (
               <div className="aviso-tokens">
                 <p className="aviso-tokens-texto">
-                  <Icon nome="aviso" tamanho={14} />
+                  <Icon name="aviso" size={14} />
                   {tokensNotice(tokens)}
                 </p>
                 <label className="aviso-tokens-opcao">
-                  <Interruptor rotulo={labelDelete(tokens)} ligado={deleteTokens} muda={setDeleteTokens} />
+                  <Interruptor
+                    label={labelDelete(tokens)}
+                    enabled={deleteTokens}
+                    onChange={setDeleteTokens}
+                  />
                   <span aria-hidden="true">{labelDelete(tokens)}</span>
                 </label>
               </div>
@@ -192,7 +196,7 @@ export function Password({ aoTrocar, children }: { aoTrocar: () => void; childre
             <Button pequeno tipo="fantasma" onClick={close}>
               {t('settings.security.cancel')}
             </Button>
-            <WaitEnd livre={wait.livre} />
+            <WaitEnd free={wait.livre} />
           </form>
         )}
         {children}
@@ -229,8 +233,8 @@ export function TwoFactors() {
   return (
     <>
       <Line
-        titulo={t('settings.security.twoStep.title')}
-        texto={enabled ? t('settings.security.twoStep.on') : t('settings.security.twoStep.off')}
+        title={t('settings.security.twoStep.title')}
+        text={enabled ? t('settings.security.twoStep.on') : t('settings.security.twoStep.off')}
       >
         {enabled
           ? !turningOff && (
@@ -278,7 +282,7 @@ export function TwoFactors() {
             <li>{t('settings.security.twoStep.type')}</li>
           </ol>
           <span className="linha">
-            <CodeField valor={code} muda={setCode} />
+            <CodeField value={code} onChange={setCode} />
             <Button pequeno tipo="principal" type="submit" disabled={code.length !== 6}>
               {t('settings.security.confirm')}
             </Button>
@@ -318,7 +322,7 @@ export function TwoFactors() {
             placeholder={t('settings.security.password.confirm')}
             aria-label={t('settings.security.password.yours')}
           />
-          <CodeField ref={refCode} valor={offCode} muda={setOffCode} />
+          <CodeField ref={refCode} value={offCode} onChange={setOffCode} />
           <Button
             pequeno
             tipo="perigo"
@@ -332,7 +336,7 @@ export function TwoFactors() {
           <Button pequeno tipo="fantasma" onClick={closeTurnOff}>
             {t('settings.security.cancel')}
           </Button>
-          <WaitEnd livre={wait.livre} />
+          <WaitEnd free={wait.livre} />
         </form>
       )}
       {error && (
@@ -362,7 +366,7 @@ export function Sessions() {
   const tokens = sessions.data?.filter((s) => s.tipo === 'token') ?? []
   const line = (s: Session) => (
     <div key={s.id} className="linha-ajuste">
-      <Icon nome={s.tipo === 'token' ? 'terminal' : 'computador'} tamanho={18} />
+      <Icon name={s.tipo === 'token' ? 'terminal' : 'computador'} size={18} />
       <div className="item-textos">
         <span className="item-nome">
           {s.nome ||
@@ -370,7 +374,7 @@ export function Sessions() {
               ? t('settings.security.session.token')
               : t('settings.security.session.browser'))}
           {s.atual && (
-            <Label papel="pronto" icone="ok">
+            <Label kind="pronto" icon="ok">
               {t('settings.security.session.this')}
             </Label>
           )}
@@ -403,7 +407,7 @@ export function Sessions() {
         <div className="lista-ajustes">
           <Loaded work={sessions}>{() => browsers.map(line)}</Loaded>
           <div className="linha-ajuste">
-            <Icon nome="grade" tamanho={18} />
+            <Icon name="grade" size={18} />
             <div className="item-textos">
               <span className="item-nome">{t('settings.pairPhone.title')}</span>
               <span className="item-sub">{t('settings.account.pairHint')}</span>

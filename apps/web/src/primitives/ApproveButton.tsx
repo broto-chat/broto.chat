@@ -38,40 +38,40 @@ export function decidedText(who?: WhoDecided) {
 }
 
 export function ApproveButton({
-  irreversivel,
-  onAprova,
+  irreversible,
+  onApprove,
   disabled,
-  pequeno,
-  estado,
+  small,
+  state,
   decidiu,
-  tipo = 'principal',
+  type = 'principal',
   className = '',
   children,
-  atalho,
+  shortcut,
 }: {
-  irreversivel?: boolean | undefined
-  onAprova: (how: HowApproved) => void
+  irreversible?: boolean | undefined
+  onApprove: (how: HowApproved) => void
   disabled?: boolean | undefined
-  pequeno?: boolean | undefined
-  estado?: ApproveState | undefined
+  small?: boolean | undefined
+  state?: ApproveState | undefined
   decidiu?: WhoDecided | undefined
-  tipo?: 'principal' | 'claro'
+  type?: 'principal' | 'claro'
   className?: string
   children?: string
-  atalho?: string | undefined
+  shortcut?: string | undefined
 }) {
   const baseLabel = children ?? translate('ui.approve.label')
   const idHelp = useId()
   const idError = useId()
   const [holding, setHolding] = useState(false)
   const [hint, setHint] = useState(false)
-  const [missed, setMissed] = useState(estado === 'erro')
+  const [missed, setMissed] = useState(state === 'erro')
   const inicio = useRef(0)
   const origin = useRef<'hold' | 'hold_keyboard'>('hold')
-  const approve = useRef(onAprova)
-  approve.current = onAprova
-  const sending = estado === 'enviando'
-  const decided = estado === 'decidido'
+  const approve = useRef(onApprove)
+  approve.current = onApprove
+  const sending = state === 'enviando'
+  const decided = state === 'decidido'
   const busy = sending || decided
 
   const stopped = busy || Boolean(disabled)
@@ -83,7 +83,7 @@ export function ApproveButton({
   useWhenChange([stopped], () => {
     if (stopped) setHolding(false)
   })
-  useWhenChange([estado], () => setMissed(estado === 'erro'))
+  useWhenChange([state], () => setMissed(state === 'erro'))
 
   const comeca = (how: 'hold' | 'hold_keyboard') => {
     if (wait.andando() || disabled || busy) return
@@ -103,14 +103,14 @@ export function ApproveButton({
     setHint(true)
   }
 
-  const size = pequeno ? 14 : 16
+  const size = small ? 14 : 16
   const verb = baseLabel.toLowerCase()
-  const kind = `botao botao-${tipo} ${pequeno ? 'botao-p' : ''} ${className}`
+  const kind = `botao botao-${type} ${small ? 'botao-p' : ''} ${className}`
   const errorLine = missed ? (
     <span id={idError} className="erro-texto segurar-erro" role="alert">
-      {irreversivel
-        ? translate('ui.approve.failedHold', { verb: verb })
-        : translate('ui.approve.failedTap', { verb: verb })}
+      {irreversible
+        ? translate('ui.approve.failedHold', { verb })
+        : translate('ui.approve.failedTap', { verb })}
     </span>
   ) : null
 
@@ -123,7 +123,7 @@ export function ApproveButton({
         aria-disabled="true"
         onClick={(e) => e.preventDefault()}
       >
-        {icon ? <Icon nome={icon} tamanho={size} /> : null}
+        {icon ? <Icon name={icon} size={size} /> : null}
         <span role="status">{decidedText(decidiu)}</span>
       </button>
     )
@@ -140,7 +140,7 @@ export function ApproveButton({
   )
   const sendingLabel = children ? `${gerund(children)}…` : translate('ui.approve.sending')
 
-  if (!irreversivel) {
+  if (!irreversible) {
     const button = (
       <button
         type="button"
@@ -152,15 +152,15 @@ export function ApproveButton({
         onClick={() => {
           if (sending) return
           setMissed(false)
-          onAprova({ metodo: 'tap' })
+          onApprove({ metodo: 'tap' })
         }}
       >
-        {atalho ? (
+        {shortcut ? (
           <span className="tecla" aria-hidden="true">
-            {atalho}
+            {shortcut}
           </span>
         ) : (
-          <Icon nome="ok" tamanho={size} />
+          <Icon name="ok" size={size} />
         )}
         {labels(sending ? sendingLabel : baseLabel, [baseLabel, sendingLabel])}
       </button>
@@ -180,7 +180,7 @@ export function ApproveButton({
       if (!e.repeat) comeca('hold_keyboard')
     } else drop()
   }
-  const normalLabel = translate('ui.approve.holdTo', { verb: verb })
+  const normalLabel = translate('ui.approve.holdTo', { verb })
   return (
     <span className="segurar-bloco">
       <button
@@ -203,7 +203,7 @@ export function ApproveButton({
         onClick={(e) => e.preventDefault()}
       >
         <span className="segurar-barra" aria-hidden="true" />
-        <Icon nome="ok" tamanho={size} />
+        <Icon name="ok" size={size} />
         {labels(sending ? sendingLabel : holding ? translate('ui.approve.holding') : normalLabel, [
           normalLabel,
           translate('ui.approve.holding'),

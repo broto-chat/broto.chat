@@ -10,13 +10,13 @@ import { Icon } from '../../primitives/Icon'
 import { Loaded } from '../../primitives/Loaded'
 import { Save, useSave } from './common'
 
-export function Instructions({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+export function Instructions({ agent, readOnly }: { agent: Ag; readOnly: boolean }) {
   const { t } = useT()
-  const [text, setText] = useState(agente.instrucoes)
-  const [nome, setName] = useState(agente.nome)
-  const [fn, setFunction] = useState(agente.funcao)
-  const { salva, estado } = useSave(agente)
-  const changed = text !== agente.instrucoes || nome !== agente.nome || fn !== agente.funcao
+  const [text, setText] = useState(agent.instrucoes)
+  const [nome, setName] = useState(agent.nome)
+  const [fn, setFunction] = useState(agent.funcao)
+  const { salva, estado } = useSave(agent)
+  const changed = text !== agent.instrucoes || nome !== agent.nome || fn !== agent.funcao
   const shortcuts: [Key, Key][] = [
     ['agent.instructions.todo', 'agent.instructions.todoInsert'],
     ['agent.instructions.avoid', 'agent.instructions.avoidInsert'],
@@ -27,24 +27,24 @@ export function Instructions({ agente, readOnly }: { agente: Ag; readOnly: boole
       <div className="pf-principal">
         <section className="pf-secao">
           <div className="pf-titulo">
-            <h2>{t('agent.instructions.title', { name: agente.nome })}</h2>
+            <h2>{t('agent.instructions.title', { name: agent.nome })}</h2>
             {readOnly ? null : changed ? (
               <button
                 type="button"
                 className="tm-btn claro mini"
-                disabled={estado.salvando}
+                disabled={estado.saving}
                 onClick={() => salva({ instrucoes: text, nome, funcao: fn })}
               >
                 {t('agent.common.save')}
               </button>
             ) : (
               <span className="pf-fraco pf-salvo">
-                <Icon nome="ok" tamanho={13} />
+                <Icon name="ok" size={13} />
                 {t('agent.save.saved')}
               </span>
             )}
           </div>
-          {estado.erro && <Save {...estado} />}
+          {estado.error && <Save {...estado} />}
           <textarea
             className="pf-editor"
             value={text}
@@ -87,17 +87,17 @@ export function Instructions({ agente, readOnly }: { agente: Ag; readOnly: boole
             </div>
           </section>
         )}
-        <Versions agente={agente} usa={readOnly ? undefined : setText} />
+        <Versions agent={agent} usa={readOnly ? undefined : setText} />
       </div>
     </div>
   )
 }
 
-function Versions({ agente, usa }: { agente: Ag; usa: ((text: string) => void) | undefined }) {
+function Versions({ agent, usa }: { agent: Ag; usa: ((text: string) => void) | undefined }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [open, setOpen] = useState<number | null>(null)
-  const versions = useFetched(() => api.versoes(ws, agente.id), [ws, agente.id, agente.instrucoes])
+  const versions = useFetched(() => api.versoes(ws, agent.id), [ws, agent.id, agent.instrucoes])
   const list = versions.data
   if (list?.length === 0) return null
   return (
@@ -118,7 +118,7 @@ function Versions({ agente, usa }: { agente: Ag; usa: ((text: string) => void) |
                     <span>{when(v.em)}</span>
                     <small className="tm-corta">{t('agent.instructions.before', { who: v.por })}</small>
                   </span>
-                  <Icon nome={open === v.em ? 'baixo' : 'direita'} tamanho={14} />
+                  <Icon name={open === v.em ? 'baixo' : 'direita'} size={14} />
                 </button>
                 {open === v.em && (
                   <>

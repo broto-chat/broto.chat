@@ -9,7 +9,7 @@ describe('LinhaSaude', () => {
     ['atencao', 'Attention'],
     ['problema', 'Problem'],
   ] as const)('state %s has a spoken label and class', (state, text) => {
-    const h = renderToString(<HealthLine titulo="Disk" estado={state} />)
+    const h = renderToString(<HealthLine title="Disk" state={state} />)
     expect(h).toContain(`saude-${state}`)
     expect(h).toContain(`aria-label="${text}"`)
   })
@@ -17,9 +17,9 @@ describe('LinhaSaude', () => {
   test('shows the action beside it and disables when busy', () => {
     const h = renderToString(
       <HealthLine
-        titulo="Backup"
-        estado="atencao"
-        acao={{ rotulo: 'Back up now', aoClicar: () => {}, ocupado: true }}
+        title="Backup"
+        state="atencao"
+        action={{ rotulo: 'Back up now', aoClicar: () => {}, ocupado: true }}
       />,
     )
     expect(h).toContain('Back up now')
@@ -37,13 +37,13 @@ describe('CartaoSaude', () => {
 
   test('summarizes how many points need a look', () => {
     const h = renderToString(
-      <HealthCard titulo="Server" estados={['ok', 'atencao', 'problema']}>
-        <HealthLine titulo="A" estado="ok" />
+      <HealthCard title="Server" states={['ok', 'atencao', 'problema']}>
+        <HealthLine title="A" state="ok" />
       </HealthCard>,
     )
     expect(h).toContain('2 things to check')
     const ok = renderToString(
-      <HealthCard titulo="Server" estados={['ok']}>
+      <HealthCard title="Server" states={['ok']}>
         {null}
       </HealthCard>,
     )

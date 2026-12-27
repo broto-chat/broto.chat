@@ -20,27 +20,27 @@ import { diffLines } from './diffLines'
 export function LineAction({
   ws,
   a,
-  aoMudar,
-  parte,
+  onChange,
+  part,
 }: {
   ws: string
   a: MeetingAction
-  aoMudar: (a: MeetingAction) => void
-  parte: 'caixa' | 'depois'
+  onChange: (a: MeetingAction) => void
+  part: 'caixa' | 'depois'
 }) {
   const { t } = useT()
-  if (parte === 'depois') return <TurnTask ws={ws} a={a} aoMudar={aoMudar} />
+  if (part === 'depois') return <TurnTask ws={ws} a={a} onChange={onChange} />
   return (
     <Checkbox
-      marcada={a.feita}
-      rotulo={
+      marked={a.feita}
+      label={
         a.feita
           ? t('meetings.actions.uncheck', { text: a.texto })
           : t('meetings.actions.check', { text: a.texto })
       }
-      muda={(done) =>
+      onChange={(done) =>
         api.marcaAcaoReuniao(ws, a.id, done).then(
-          () => aoMudar({ ...a, feita: done }),
+          () => onChange({ ...a, feita: done }),
           (x) => noticesNotify((x as Error).message, { erro: true }),
         )
       }
@@ -48,7 +48,15 @@ export function LineAction({
   )
 }
 
-function TurnTask({ ws, a, aoMudar }: { ws: string; a: MeetingAction; aoMudar: (a: MeetingAction) => void }) {
+function TurnTask({
+  ws,
+  a,
+  onChange,
+}: {
+  ws: string
+  a: MeetingAction
+  onChange: (a: MeetingAction) => void
+}) {
   const { t } = useT()
   const [becoming, setBecoming] = useState(false)
   return a.tarefaId ? (
@@ -64,7 +72,7 @@ function TurnTask({ ws, a, aoMudar }: { ws: string; a: MeetingAction; aoMudar: (
         setBecoming(true)
         api.acaoViraTarefa(ws, a.id).then(
           (task) => {
-            aoMudar({ ...a, tarefaId: task.id })
+            onChange({ ...a, tarefaId: task.id })
             noticesNotify(t('meetings.actions.madeTask', { n: task.numero }))
           },
           (x) => {
@@ -82,12 +90,12 @@ function TurnTask({ ws, a, aoMudar }: { ws: string; a: MeetingAction; aoMudar: (
 function ActionLine({
   ws,
   a,
-  aoMudar,
+  onChange,
   daReuniao,
 }: {
   ws: string
   a: MeetingAction
-  aoMudar: (a: MeetingAction) => void
+  onChange: (a: MeetingAction) => void
   daReuniao?: string
 }) {
   const { t } = useT()
@@ -95,15 +103,15 @@ function ActionLine({
     <li className={a.feita ? 'feita' : ''}>
       <div className="acao-linha">
         <Checkbox
-          marcada={a.feita}
-          rotulo={
+          marked={a.feita}
+          label={
             a.feita
               ? t('meetings.actions.uncheck', { text: a.texto })
               : t('meetings.actions.check', { text: a.texto })
           }
-          muda={(done) =>
+          onChange={(done) =>
             api.marcaAcaoReuniao(ws, a.id, done).then(
-              () => aoMudar({ ...a, feita: done }),
+              () => onChange({ ...a, feita: done }),
               (x) => noticesNotify((x as Error).message, { erro: true }),
             )
           }
@@ -115,7 +123,7 @@ function ActionLine({
           {daReuniao && <span className="discreto"> · {daReuniao}</span>}
         </span>
       </div>
-      <TurnTask ws={ws} a={a} aoMudar={aoMudar} />
+      <TurnTask ws={ws} a={a} onChange={onChange} />
     </li>
   )
 }
@@ -136,7 +144,7 @@ export function OpenActions({ ws }: { ws: string }) {
             ws={ws}
             a={a}
             daReuniao={a.titulo}
-            aoMudar={(n) => setActions((l) => (l ?? []).map((x) => (x.id === n.id ? { ...x, ...n } : x)))}
+            onChange={(n) => setActions((l) => (l ?? []).map((x) => (x.id === n.id ? { ...x, ...n } : x)))}
           />
         ))}
       </ul>
@@ -156,15 +164,7 @@ const REQUESTS = [
   },
 ] as const
 
-export function ChangeNotes({
-  ws,
-  r,
-  aoAplicar,
-}: {
-  ws: string
-  r: Meeting
-  aoAplicar: (text: string) => void
-}) {
+export function ChangeNotes({ ws, r, onApply }: { ws: string; r: Meeting; onApply: (text: string) => void }) {
   const { t } = useT()
   const [asking, setAsking] = useState<string | null>(null)
   const [free, setFree] = useState('')
@@ -209,11 +209,11 @@ export function ChangeNotes({
       )}
       {proposal !== null && (
         <Modal
-          titulo={t('meetings.change.proposed.title')}
-          texto={t('meetings.change.proposed.text')}
-          largura="largo"
-          fecha={() => setProposal(null)}
-          rodape={
+          title={t('meetings.change.proposed.title')}
+          text={t('meetings.change.proposed.text')}
+          width="largo"
+          onClose={() => setProposal(null)}
+          footer={
             <>
               <Button tipo="fantasma" onClick={() => setProposal(null)}>
                 {t('meetings.change.discard')}
@@ -221,7 +221,7 @@ export function ChangeNotes({
               <Button
                 tipo="principal"
                 onClick={() => {
-                  aoAplicar(proposal)
+                  onApply(proposal)
                   setProposal(null)
                   setFree('')
                 }}
@@ -249,13 +249,13 @@ export function ChangeNotes({
 export function FixName({
   ws,
   r,
-  fecha,
-  aoCorrigir,
+  onClose,
+  onFix,
 }: {
   ws: string
   r: Meeting
-  fecha: () => void
-  aoCorrigir: (d: { reuniao: Meeting; trechos: MeetingSnippet[]; trocas: number }) => void
+  onClose: () => void
+  onFix: (d: { reuniao: Meeting; trechos: MeetingSnippet[]; trocas: number }) => void
 }) {
   const { t, plural } = useT()
   const [from, setFrom] = useState('')
@@ -266,7 +266,7 @@ export function FixName({
     setGoing(true)
     api.corrigeNomeReuniao(ws, r.id, from, target).then(
       (d) => {
-        aoCorrigir(d)
+        onFix(d)
         noticesNotify(
           d.trocas
             ? t('meetings.fixName.replaced', {
@@ -275,7 +275,7 @@ export function FixName({
               })
             : t('meetings.fixName.notFound', { from: from.trim(), name: target.trim() }),
         )
-        fecha()
+        onClose()
       },
       (e) => {
         setGoing(false)
@@ -285,10 +285,10 @@ export function FixName({
   }
   return (
     <Modal
-      titulo={t('meetings.fixName.title')}
-      texto={t('meetings.fixName.text')}
-      fecha={fecha}
-      rodape={
+      title={t('meetings.fixName.title')}
+      text={t('meetings.fixName.text')}
+      onClose={onClose}
+      footer={
         <Button tipo="principal" disabled={!from.trim() || !target.trim() || going} onClick={fix}>
           {going ? t('meetings.fixName.replacing') : t('meetings.fixName.replace')}
         </Button>
@@ -325,16 +325,16 @@ export function FixName({
 }
 
 export function NoteVersions({
-  resumos,
+  summaries,
   r,
-  aoUsar,
+  onUse,
 }: {
-  resumos: MeetingSummary[]
+  summaries: MeetingSummary[]
   r: Meeting
-  aoUsar: (v: MeetingSummary) => void
+  onUse: (v: MeetingSummary) => void
 }) {
   const { t } = useT()
-  const other = resumos.filter((v) => v.texto !== r.resumo)
+  const other = summaries.filter((v) => v.texto !== r.resumo)
   if (!other.length) return null
   return (
     <p className="versoes-notas discreto pequeno">
@@ -342,7 +342,7 @@ export function NoteVersions({
       {other.map((v, i) => (
         <span key={v.id}>
           {i > 0 && ' · '}
-          <button type="button" className="link-botao" onClick={() => aoUsar(v)}>
+          <button type="button" className="link-botao" onClick={() => onUse(v)}>
             {MEETING_MODELS.find((m) => m.id === v.modelo)?.nome ?? v.modelo}
           </button>
         </span>
@@ -351,18 +351,18 @@ export function NoteVersions({
   )
 }
 
-export function MeetingBefore({ ws, eventoId }: { ws: string; eventoId: string }) {
+export function MeetingBefore({ ws, eventId }: { ws: string; eventId: string }) {
   const { t, plural } = useT()
   const [aberto, setOpen] = useState(false)
   const [r, setR] = useState<SummaryBefore | null | undefined>(undefined)
   const doOpen = () => {
     setOpen((x) => !x)
-    if (r === undefined) api.resumoAntes(ws, eventoId).then(setR, () => setR(null))
+    if (r === undefined) api.resumoAntes(ws, eventId).then(setR, () => setR(null))
   }
   return (
     <div className="antes-reuniao">
       <button type="button" className="link-botao" onClick={doOpen} aria-expanded={aberto}>
-        <Icon nome="estrela" tamanho={13} /> {t('meetings.before.title')}
+        <Icon name="estrela" size={13} /> {t('meetings.before.title')}
       </button>
       {aberto &&
         (r === undefined ? (

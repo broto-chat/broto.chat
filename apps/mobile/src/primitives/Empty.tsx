@@ -3,16 +3,16 @@ import { Broto } from './Broto'
 import { SPACE } from './rhythm'
 import { TextBlock } from './TextBlock'
 
-export function Empty({ titulo, texto, dormindo }: { titulo: string; texto?: string; dormindo?: boolean }) {
+export function Empty({ title, text, sleeping }: { title: string; text?: string; sleeping?: boolean }) {
   return (
     <View style={styles.vazio}>
-      <Broto tamanho={72} estado={dormindo ? 'sleeping' : 'idle'} interativo />
+      <Broto size={72} state={sleeping ? 'sleeping' : 'idle'} interactive />
       <TextBlock estilo="destaque" style={{ textAlign: 'center' }}>
-        {titulo}
+        {title}
       </TextBlock>
-      {texto ? (
+      {text ? (
         <TextBlock estilo="subtitulo" tom="textoSuave" style={{ textAlign: 'center', maxWidth: 300 }}>
-          {texto}
+          {text}
         </TextBlock>
       ) : null}
     </View>

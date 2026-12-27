@@ -9,63 +9,63 @@ export const INPUT_MEASURES = {
 } as const
 
 export function TrioInput({
-  expressao,
-  olhar,
-  ocupado,
-  seguir,
-  grande,
+  expression,
+  look,
+  busy,
+  follow,
+  large,
 }: {
-  expressao?: string
-  olhar?: string | undefined
-  ocupado?: boolean
-  seguir?: boolean
-  grande?: boolean
+  expression?: string
+  look?: string | undefined
+  busy?: boolean
+  follow?: boolean
+  large?: boolean
 }) {
   return (
     <div className="trio" aria-hidden="true">
-      <Broto cor={grande ? 'bleu' : 'ouro'} tamanho={grande ? 56 : 34} expressao="heureux" />
+      <Broto color={large ? 'bleu' : 'ouro'} size={large ? 56 : 34} expression="heureux" />
       <Broto
-        cor={grande ? 'ouro' : 'bleu'}
-        tamanho={grande ? 72 : 40}
-        estado={ocupado ? 'thinking' : 'idle'}
-        seguir={seguir ?? false}
-        interativo
-        agenteId="entrar"
-        expressao={expressao}
-        olhar={olhar}
+        color={large ? 'ouro' : 'bleu'}
+        size={large ? 72 : 40}
+        state={busy ? 'thinking' : 'idle'}
+        follow={follow ?? false}
+        interactive
+        agentId="entrar"
+        expression={expression}
+        look={look}
       />
-      <Broto cor={grande ? 'violet' : 'vert'} tamanho={grande ? 56 : 34} expressao="curieux" />
+      <Broto color={large ? 'violet' : 'vert'} size={large ? 56 : 34} expression="curieux" />
     </div>
   )
 }
 
 export function InputCard({
-  cabecalho,
-  passo,
-  fora,
-  semJardim,
-  simples,
+  header,
+  step,
+  outside,
+  withoutGarden,
+  simple,
   children,
 }: {
-  cabecalho: ReactNode
-  passo: string
-  fora?: ReactNode
-  semJardim?: boolean
-  simples?: boolean
+  header: ReactNode
+  step: string
+  outside?: ReactNode
+  withoutGarden?: boolean
+  simple?: boolean
   children: ReactNode
 }) {
   return (
-    <div className={simples ? 'entrada entrada-simples' : 'entrada'}>
+    <div className={simple ? 'entrada entrada-simples' : 'entrada'}>
       <div className="entrada-ceu" aria-hidden="true" />
       <div className="entrada-grama" aria-hidden="true" />
-      {!semJardim && !simples && <Garden />}
+      {!withoutGarden && !simple && <Garden />}
       <main className="entrada-cena">
         <div className="entrada-coluna">
-          <section className="entrada-cartao" key={passo}>
-            {cabecalho}
+          <section className="entrada-cartao" key={step}>
+            {header}
             {children}
           </section>
-          {fora && <div className="entrada-nota">{fora}</div>}
+          {outside && <div className="entrada-nota">{outside}</div>}
         </div>
       </main>
     </div>

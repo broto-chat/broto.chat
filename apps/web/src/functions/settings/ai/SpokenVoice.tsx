@@ -69,7 +69,7 @@ export function SpokenVoice() {
       <div className="pilha">
         {state.estado === 'pronto' ? (
           <p>
-            <Label papel="pronto" icone="ok">
+            <Label kind="pronto" icon="ok">
               {t('settings.ai.speech.ready')}
             </Label>
           </p>
@@ -98,26 +98,26 @@ export function SpokenVoice() {
         {state.estado === 'pronto' && (
           <>
             <Choice
-              rotulo={t('settings.ai.speech.voice')}
-              valor={String(pref.voz)}
-              opcoes={Array.from({ length: SPEECH_VOICES }, (_, i) => ({
+              label={t('settings.ai.speech.voice')}
+              value={String(pref.voz)}
+              options={Array.from({ length: SPEECH_VOICES }, (_, i) => ({
                 valor: String(i),
                 rotulo: t('settings.ai.speech.voiceN', { n: i + 1 }),
               }))}
-              muda={(v) => pref.setVoz(Number(v))}
+              onChange={(v) => pref.setVoz(Number(v))}
             />
             <Segmented
-              rotulo={t('settings.ai.speech.speed')}
-              valor={pref.velocidade}
-              opcoes={SPEEDS.map((v) => ({
+              label={t('settings.ai.speech.speed')}
+              value={pref.velocidade}
+              options={SPEEDS.map((v) => ({
                 valor: v,
                 texto: `${Number(v).toLocaleString(currentLanguage())}×`,
               }))}
-              muda={pref.setVelocidade}
+              onChange={pref.setVelocidade}
             />
             <span className="linha">
               <Button pequeno disabled={playing} onClick={listen}>
-                <Icon nome="som" tamanho={14} />{' '}
+                <Icon name="som" size={14} />{' '}
                 {playing ? t('settings.ai.speech.speaking') : t('settings.ai.speech.listen')}
               </Button>
               {can && (

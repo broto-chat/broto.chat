@@ -22,7 +22,7 @@ const GROUPS: Record<string, Key> = {
   biblioteca: 'shell.search.group.files',
 }
 
-export function Search({ fecha }: { fecha: () => void }) {
+export function Search({ onClose }: { onClose: () => void }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -105,15 +105,10 @@ export function Search({ fecha }: { fecha: () => void }) {
       r.push({
         chave: 'pedir',
         grupo: 'pedir',
-        rotulo: t('shell.search.askAgent', { name: requestFor.nome, text: text }),
+        rotulo: t('shell.search.askAgent', { name: requestFor.nome, text }),
         sub: t('shell.search.sendsInDirect'),
         icone: (
-          <Broto
-            cor={requestFor.cor}
-            agenteId={requestFor.id}
-            expressao={requestFor.expressao}
-            tamanho={22}
-          />
+          <Broto color={requestFor.cor} agentId={requestFor.id} expression={requestFor.expressao} size={22} />
         ),
         faz: async () => {
           const c =
@@ -131,7 +126,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         grupo: 'conversas',
         rotulo: a.nome,
         sub: t('shell.search.chatSub', { role: a.funcao }),
-        icone: <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />,
+        icone: <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={22} />,
         faz: async () => {
           const c = panel.conversas.find((x) => x.agenteId === a.id) ?? (await api.conversaCom(ws, a.id))
           go(`/w/${ws}/c/${c.id}`)
@@ -145,7 +140,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         grupo: 'conversas',
         rotulo: `#${c.nome}`,
         sub: t('shell.search.channel'),
-        icone: <Icon nome="hash" tamanho={18} />,
+        icone: <Icon name="hash" size={18} />,
         faz: () => go(`/w/${ws}/c/${c.id}`),
       })
     }
@@ -158,7 +153,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         sub: [panel.agentes.find((x) => x.id === a.agenteId)?.nome, when(a.criadoEm)]
           .filter(Boolean)
           .join(' · '),
-        icone: <Icon nome="arquivo" tamanho={17} />,
+        icone: <Icon name="arquivo" size={17} />,
         faz: () => go(`/w/${ws}/library`),
       })
     }
@@ -169,7 +164,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         grupo: 'biblioteca',
         rotulo: `/${h.nome}`,
         sub: t('shell.search.skillSub', { title: h.titulo }),
-        icone: <Icon nome="raio" tamanho={18} />,
+        icone: <Icon name="raio" size={18} />,
         faz: () => go(`/w/${ws}/library/skills`),
       })
     }
@@ -180,7 +175,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         grupo: 'biblioteca',
         rotulo: p.titulo,
         sub: p.resumo || t('shell.search.brain'),
-        icone: <Icon nome="biblioteca" tamanho={18} />,
+        icone: <Icon name="biblioteca" size={18} />,
         faz: () => go(`/w/${ws}/library/wiki/${p.id}`),
       })
     }
@@ -195,7 +190,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         grupo: 'irPara',
         rotulo: t(name),
         sub: t(kind),
-        icone: <Icon nome={icon} tamanho={18} />,
+        icone: <Icon name={icon} size={18} />,
         faz: () => go(`/w/${ws}${route}`),
       })
     }
@@ -223,7 +218,7 @@ export function Search({ fecha }: { fecha: () => void }) {
           </span>
         ),
         sub: [author, where, when(m.criadoEm)].filter(Boolean).join(' · '),
-        icone: <Icon nome="conversa" tamanho={18} />,
+        icone: <Icon name="conversa" size={18} />,
         faz: () => go(`/w/${ws}/c/${m.conversaId}?m=${encodeURIComponent(m.threadId ?? m.id)}`),
       })
     }
@@ -234,7 +229,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         grupo: 'pedir',
         rotulo: t('shell.search.askAgent', { name: main.nome, text: q.trim() }),
         sub: t('shell.search.sendsInDirect'),
-        icone: <Broto cor={main.cor} agenteId={main.id} expressao={main.expressao} tamanho={22} />,
+        icone: <Broto color={main.cor} agentId={main.id} expression={main.expressao} size={22} />,
         faz: async () => {
           const c =
             panel.conversas.find((x) => x.agenteId === main.id) ?? (await api.conversaCom(ws, main.id))
@@ -266,15 +261,15 @@ export function Search({ fecha }: { fecha: () => void }) {
     const o = options[i]
     if (!o) return
     await o.faz()
-    fecha()
+    onClose()
   }
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
-    <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
+    <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <dialog open className="busca" aria-label={t('shell.search.label')}>
         <div className="busca-topo">
-          <Icon nome="busca" tamanho={18} />
+          <Icon name="busca" size={18} />
           <input
             ref={ref}
             value={q}
@@ -285,7 +280,7 @@ export function Search({ fecha }: { fecha: () => void }) {
             placeholder={t('shell.search.placeholder')}
             aria-label={t('shell.search.label')}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') fecha()
+              if (e.key === 'Escape') onClose()
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
                 setSel((s) => Math.min(options.length - 1, s + 1))
@@ -304,7 +299,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         </div>
         {withoutFinding && (
           <div className="busca-vazia">
-            {main && <Broto cor={main.cor} agenteId={main.id} expressao={main.expressao} tamanho={40} />}
+            {main && <Broto color={main.cor} agentId={main.id} expression={main.expressao} size={40} />}
             <strong>{t('shell.search.nothing')}</strong>
             <span>{t('shell.search.nothingHint')}</span>
           </div>

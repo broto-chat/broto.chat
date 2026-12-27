@@ -26,25 +26,25 @@ import { Password, Sessions, TwoFactors } from './SecuritySection'
 import { SettingsTop } from './SettingsTop'
 
 export function PersonAvatar({
-  nome,
-  foto,
-  tamanho = 36,
+  name: nome,
+  photo,
+  size = 36,
 }: {
-  nome: string
-  foto?: string | null
-  tamanho?: number
+  name: string
+  photo?: string | null
+  size?: number
 }) {
-  const profile = readProfile(foto)
+  const profile = readProfile(photo)
   if (profile)
     return (
-      <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho }}>
-        <ProfileIcon {...profile} tamanho={tamanho} />
+      <span className="avatar-pessoa" style={{ width: size, height: size }}>
+        <ProfileIcon {...profile} tamanho={size} />
       </span>
     )
-  return foto ? (
-    <img className="avatar-pessoa foto" src={foto} alt="" width={tamanho} height={tamanho} />
+  return photo ? (
+    <img className="avatar-pessoa foto" src={photo} alt="" width={size} height={size} />
   ) : (
-    <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho }}>
+    <span className="avatar-pessoa" style={{ width: size, height: size }}>
       {initial(nome)}
     </span>
   )
@@ -100,27 +100,27 @@ export function AppearanceSection() {
   }
   return (
     <>
-      <SettingsTop titulo={t('settings.appearance.title')} texto={t('settings.appearance.intro')} />
+      <SettingsTop title={t('settings.appearance.title')} text={t('settings.appearance.intro')} />
       {error && <p className="erro-texto">{error}</p>}
       <section className="grupo-ajustes">
         <h3>{t('settings.appearance.section')}</h3>
         <div className="lista-ajustes">
-          <Line titulo={t('settings.theme.title')} texto={t('settings.theme.hint')}>
+          <Line title={t('settings.theme.title')} text={t('settings.theme.hint')}>
             <Segmented<Theme>
-              rotulo={t('settings.theme.title')}
-              valor={theme}
-              opcoes={[
+              label={t('settings.theme.title')}
+              value={theme}
+              options={[
                 { valor: 'sistema', texto: t('settings.theme.system') },
                 { valor: 'escuro', texto: t('settings.theme.dark') },
                 { valor: 'claro', texto: t('settings.theme.light') },
               ]}
-              muda={(v) => {
+              onChange={(v) => {
                 setTheme(v)
                 saveTheme(v)
               }}
             />
           </Line>
-          <Line titulo={t('settings.background.title')} texto={t('settings.background.hint')}>
+          <Line title={t('settings.background.title')} text={t('settings.background.hint')}>
             <fieldset className="fundos-ajustes" aria-label={t('settings.background.title')}>
               {BACKGROUNDS.map((f) => (
                 <button
@@ -141,15 +141,15 @@ export function AppearanceSection() {
       <section className="grupo-ajustes">
         <h3>{t('settings.appearance.conversation')}</h3>
         <div className="lista-ajustes">
-          <Line titulo={t('settings.language.title')} texto={t('settings.language.hint')}>
+          <Line title={t('settings.language.title')} text={t('settings.language.hint')}>
             <Choice<WorkspaceLanguage>
-              rotulo={t('settings.language.title')}
-              valor={person.idioma ?? 'pt-BR'}
-              opcoes={(Object.entries(LANGUAGES) as [WorkspaceLanguage, string][]).map(([k, v]) => ({
+              label={t('settings.language.title')}
+              value={person.idioma ?? 'pt-BR'}
+              options={(Object.entries(LANGUAGES) as [WorkspaceLanguage, string][]).map(([k, v]) => ({
                 valor: k,
                 rotulo: v,
               }))}
-              muda={(v) => save({ idioma: v })}
+              onChange={(v) => save({ idioma: v })}
             />
           </Line>
         </div>
@@ -166,7 +166,7 @@ export function AppearanceSection() {
               <span className="item-nome">{t('settings.appearance.keyboard')}</span>
             </span>
             <kbd>{shortcutLabel('⌘/')}</kbd>
-            <Icon nome="direita" tamanho={14} />
+            <Icon name="direita" size={14} />
           </button>
         </div>
       </section>
@@ -193,13 +193,13 @@ export function AccountSection() {
   }
   return (
     <>
-      <SettingsTop titulo={t('settings.account.title')} texto={t('settings.account.intro')} />
+      <SettingsTop title={t('settings.account.title')} text={t('settings.account.intro')} />
       {error && <p className="erro-texto">{error}</p>}
       <section className="grupo-ajustes">
         <h3>{t('settings.account.profile')}</h3>
         <div className="lista-ajustes">
           <div className="linha-ajuste cartao-perfil">
-            <PersonAvatar nome={person.nome} foto={person.foto} tamanho={40} />
+            <PersonAvatar name={person.nome} photo={person.foto} size={40} />
             <div className="item-textos">
               <span className="item-nome">{person.nome}</span>
               <span className="item-sub">{person.email}</span>
@@ -210,12 +210,12 @@ export function AccountSection() {
           </div>
           {editing && (
             <>
-              <Line titulo={t('settings.account.photo.title')} texto={t('settings.account.photo.hint')}>
+              <Line title={t('settings.account.photo.title')} text={t('settings.account.photo.hint')}>
                 <span className="linha">
                   <PersonAvatar
-                    nome={person.nome}
-                    foto={person.foto ?? profileCode(DEFAULT_PROFILE)}
-                    tamanho={40}
+                    name={person.nome}
+                    photo={person.foto ?? profileCode(DEFAULT_PROFILE)}
+                    size={40}
                   />
                   <Button pequeno onClick={() => setChoosing(true)}>
                     {t('settings.account.icon')}
@@ -241,16 +241,16 @@ export function AccountSection() {
               </Line>
               {choosing && (
                 <ChooseIcon
-                  titulo={t('settings.account.iconTitle')}
-                  atual={readProfile(person.foto) ?? DEFAULT_PROFILE}
-                  fecha={() => setChoosing(false)}
-                  salva={(p) => {
+                  title={t('settings.account.iconTitle')}
+                  current={readProfile(person.foto) ?? DEFAULT_PROFILE}
+                  onClose={() => setChoosing(false)}
+                  onSave={(p) => {
                     setChoosing(false)
                     save({ foto: profileCode(p) })
                   }}
                 />
               )}
-              <Line titulo={t('settings.account.name')}>
+              <Line title={t('settings.account.name')}>
                 <form
                   className="linha"
                   onSubmit={(e) => {
@@ -271,7 +271,7 @@ export function AccountSection() {
                   )}
                 </form>
               </Line>
-              <Line titulo={t('settings.account.email.title')} texto={t('settings.account.email.hint')}>
+              <Line title={t('settings.account.email.title')} text={t('settings.account.email.hint')}>
                 <span className="discreto">{person.email}</span>
               </Line>
             </>
@@ -279,7 +279,7 @@ export function AccountSection() {
         </div>
       </section>
       <CompanyLogin />
-      <Password aoTrocar={() => setSessionVersion((v) => v + 1)}>
+      <Password onSwitch={() => setSessionVersion((v) => v + 1)}>
         <TwoFactors />
       </Password>
       <Sessions key={sessionVersion} />
@@ -321,23 +321,23 @@ export function NotificationsSection() {
     changePreferences((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
   return (
     <>
-      <SettingsTop titulo={t('settings.notifications.title')} texto={t('settings.notifications.intro')} />
+      <SettingsTop title={t('settings.notifications.title')} text={t('settings.notifications.intro')} />
       <BrowserNotices />
       <section className="grupo-ajustes">
         <h3>{t('settings.notifications.where')}</h3>
         <div className="lista-ajustes">
           <Line
-            titulo={t('settings.notifications.email.title')}
-            texto={
+            title={t('settings.notifications.email.title')}
+            text={
               email === false
                 ? t('settings.notifications.email.missing')
                 : t('settings.notifications.email.hint')
             }
           >
             <Interruptor
-              rotulo={t('settings.notifications.email.label')}
-              ligado={n.email}
-              muda={(v) => changeN((x) => ({ ...x, email: v }))}
+              label={t('settings.notifications.email.label')}
+              enabled={n.email}
+              onChange={(v) => changeN((x) => ({ ...x, email: v }))}
             />
           </Line>
         </div>
@@ -346,11 +346,11 @@ export function NotificationsSection() {
         <h3>{t('settings.notifications.what')}</h3>
         <div className="lista-ajustes">
           {NOTICE_TYPES.map(([k, nome, hint]) => (
-            <Line key={k} titulo={t(nome)} texto={t(hint)}>
+            <Line key={k} title={t(nome)} text={t(hint)}>
               <Interruptor
-                rotulo={t(nome)}
-                ligado={n.tipos[k]}
-                muda={(v) => changeN((x) => ({ ...x, tipos: { ...x.tipos, [k]: v } }))}
+                label={t(nome)}
+                enabled={n.tipos[k]}
+                onChange={(v) => changeN((x) => ({ ...x, tipos: { ...x.tipos, [k]: v } }))}
               />
             </Line>
           ))}
@@ -359,31 +359,28 @@ export function NotificationsSection() {
       <section className="grupo-ajustes">
         <h3>{t('settings.notifications.quiet.section')}</h3>
         <div className="lista-ajustes">
-          <Line
-            titulo={t('settings.notifications.quiet.title')}
-            texto={t('settings.notifications.quiet.hint')}
-          >
+          <Line title={t('settings.notifications.quiet.title')} text={t('settings.notifications.quiet.hint')}>
             <Interruptor
-              rotulo={t('settings.notifications.quiet.title')}
-              ligado={Boolean(n.silencio)}
-              muda={(v) => changeN((x) => ({ ...x, silencio: v ? { de: '22:00', ate: '08:00' } : null }))}
+              label={t('settings.notifications.quiet.title')}
+              enabled={Boolean(n.silencio)}
+              onChange={(v) => changeN((x) => ({ ...x, silencio: v ? { de: '22:00', ate: '08:00' } : null }))}
             />
           </Line>
           {n.silencio && (
-            <Line titulo={t('settings.notifications.quiet.range')}>
+            <Line title={t('settings.notifications.quiet.range')}>
               <span className="linha">
                 <HourChoice
-                  rotulo={t('settings.notifications.quiet.start')}
-                  valor={n.silencio.de}
-                  muda={(from) =>
+                  label={t('settings.notifications.quiet.start')}
+                  value={n.silencio.de}
+                  onChange={(from) =>
                     changeN((x) => ({ ...x, silencio: x.silencio ? { ...x.silencio, de: from } : null }))
                   }
                 />
                 <span className="discreto">{t('settings.notifications.quiet.until')}</span>
                 <HourChoice
-                  rotulo={t('settings.notifications.quiet.end')}
-                  valor={n.silencio.ate}
-                  muda={(until) =>
+                  label={t('settings.notifications.quiet.end')}
+                  value={n.silencio.ate}
+                  onChange={(until) =>
                     changeN((x) => ({ ...x, silencio: x.silencio ? { ...x.silencio, ate: until } : null }))
                   }
                 />
@@ -423,13 +420,13 @@ export function WorkspaceSection() {
         <div className="lista-ajustes">
           {(account.workspaces ?? []).map((w) => (
             <div key={w.id} className="linha-ajuste">
-              <Icon nome="grade" tamanho={18} />
+              <Icon name="grade" size={18} />
               <div className="item-textos">
                 <span className="item-nome">{w.nome}</span>
                 <span className="item-sub">{t(ROLES[w.cargo])}</span>
               </div>
               {w.id === ws.id ? (
-                <Label papel="pronto" icone="ok">
+                <Label kind="pronto" icon="ok">
                   {t('settings.data.open')}
                 </Label>
               ) : (
@@ -472,7 +469,7 @@ export function WorkspaceSection() {
             </form>
           ) : (
             <button type="button" className="linha-ajuste linha-acao" onClick={() => setNew(true)}>
-              <Icon nome="mais" tamanho={18} />
+              <Icon name="mais" size={18} />
               {t('settings.data.new')}
             </button>
           )}
@@ -482,20 +479,20 @@ export function WorkspaceSection() {
         <section className="grupo-ajustes">
           <h3>{t('settings.data.backup')}</h3>
           <div className="lista-ajustes">
-            <Line titulo={t('settings.data.export.title')} texto={t('settings.data.export.hint')}>
+            <Line title={t('settings.data.export.title')} text={t('settings.data.export.hint')}>
               <a className="botao botao-secundario botao-p" href={api.urlExportar(ws.id)} download>
-                <Icon nome="download" tamanho={14} />
+                <Icon name="download" size={14} />
                 {t('settings.data.download')}
               </a>
             </Line>
             {owner && (
-              <Line titulo={t('settings.data.errors.title')} texto={t('settings.data.errors.hint')}>
+              <Line title={t('settings.data.errors.title')} text={t('settings.data.errors.hint')}>
                 <a
                   className="botao botao-secundario botao-p"
                   href={api.urlRelatorioErros(ws.id)}
                   download="erros-broto.json"
                 >
-                  <Icon nome="download" tamanho={14} />
+                  <Icon name="download" size={14} />
                   {t('settings.data.download')}
                 </a>
               </Line>
@@ -508,8 +505,8 @@ export function WorkspaceSection() {
           <h3>{t('settings.data.danger')}</h3>
           <div className="lista-ajustes">
             <Line
-              titulo={t('settings.data.delete.title', { nome: ws.nome })}
-              texto={t('settings.data.delete.hint')}
+              title={t('settings.data.delete.title', { nome: ws.nome })}
+              text={t('settings.data.delete.hint')}
             >
               {!deleting && (
                 <Button pequeno tipo="perigo" onClick={() => setDeleting(true)}>

@@ -5,7 +5,7 @@ import type { Tom } from '../../common/agentSituation'
 import { StateBody } from './TopState'
 
 const from = (tom: Tom) =>
-  renderToStaticMarkup(<StateBody agente={{ estadoDesde: Date.now() } as Agent} tom={tom} />)
+  renderToStaticMarkup(<StateBody agent={{ estadoDesde: Date.now() } as Agent} tom={tom} />)
 
 describe('agent status under the name on phones', () => {
   it('says who is waiting and who is working, and nothing otherwise', () => {

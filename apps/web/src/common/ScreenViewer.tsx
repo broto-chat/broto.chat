@@ -9,7 +9,7 @@ import { Icon } from '../primitives/Icon'
 import { useT } from './i18n'
 import { LiveScreen } from './LiveScreen'
 
-export function DoingBody({ nome, run }: { nome: string; run?: Run | undefined }) {
+export function DoingBody({ name: nome, run }: { name: string; run?: Run | undefined }) {
   const { t, plural } = useT()
   const recent = (run?.passos ?? []).slice(-6).reverse()
   const current = recent[0]
@@ -40,43 +40,43 @@ export function DoingBody({ nome, run }: { nome: string; run?: Run | undefined }
 }
 
 export function ScreenViewer({
-  agente,
-  maquina,
-  assumir,
-  possoAssumir,
-  alterna,
-  fecha,
+  agent,
+  machine,
+  assume,
+  canAssume,
+  onToggle,
+  onClose,
 }: {
-  agente: Agent
-  maquina: { id: string; nome: string }
-  assumir: boolean
-  possoAssumir: boolean
-  alterna: (assume: boolean) => void
-  fecha: () => void
+  agent: Agent
+  machine: { id: string; nome: string }
+  assume: boolean
+  canAssume: boolean
+  onToggle: (assume: boolean) => void
+  onClose: () => void
 }) {
   const { t, plural } = useT()
   const board = useRef<HTMLDivElement>(null)
-  const run = useAppState((e) => Object.values(e.execucoes).find((r) => r.agenteId === agente.id))
-  const assistindo = useAppState((e) => e.telas[`${maquina.id}:${agente.id}`]?.assistindo ?? 0)
-  useEvent('janela', 'keydown', (e) => e.key === 'Escape' && !assumir && fecha())
+  const run = useAppState((e) => Object.values(e.execucoes).find((r) => r.agenteId === agent.id))
+  const assistindo = useAppState((e) => e.telas[`${machine.id}:${agent.id}`]?.assistindo ?? 0)
+  useEvent('janela', 'keydown', (e) => e.key === 'Escape' && !assume && onClose())
   const matches = document.querySelector('.app-cartao') ?? document.body
   return createPortal(
-    <section className="vt" aria-label={t('agent.computer.screenOf', { name: agente.nome })}>
+    <section className="vt" aria-label={t('agent.computer.screenOf', { name: agent.nome })}>
       <header className="vt-topo">
-        <button type="button" className="vt-volta" onClick={fecha}>
-          <Icon nome="esquerda" tamanho={16} />
-          <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={24} />
-          {agente.nome}
+        <button type="button" className="vt-volta" onClick={onClose}>
+          <Icon name="esquerda" size={16} />
+          <Broto color={agent.cor} agentId={agent.id} expression={agent.expressao} size={24} />
+          {agent.nome}
         </button>
-        <h2>{t('agent.computer.screenOf', { name: agente.nome })}</h2>
+        <h2>{t('agent.computer.screenOf', { name: agent.nome })}</h2>
         <span className="vt-vivo">{t('agent.overview.live')}</span>
-        <span className="vt-maquina">{maquina.nome}</span>
+        <span className="vt-maquina">{machine.nome}</span>
         <span className="tm-folga" />
         <fieldset className="vt-modo" aria-label={t('agent.computer.mode')}>
-          <button type="button" aria-pressed={!assumir} onClick={() => alterna(false)}>
+          <button type="button" aria-pressed={!assume} onClick={() => onToggle(false)}>
             {t('agent.computer.watch')}
           </button>
-          <button type="button" aria-pressed={assumir} disabled={!possoAssumir} onClick={() => alterna(true)}>
+          <button type="button" aria-pressed={assume} disabled={!canAssume} onClick={() => onToggle(true)}>
             {t('agent.overview.takeOver')}
           </button>
         </fieldset>
@@ -86,20 +86,20 @@ export function ScreenViewer({
           aria-label={t('agent.computer.fullscreen')}
           onClick={() => board.current?.requestFullscreen?.()}
         >
-          <Icon nome="ampliar" tamanho={16} />
+          <Icon name="ampliar" size={16} />
         </button>
       </header>
       <div className="vt-corpo">
         <div className="vt-principal">
           <div className="vt-tela" ref={board}>
-            <LiveScreen key={String(assumir)} maquinaId={maquina.id} agenteId={agente.id} assumir={assumir} />
+            <LiveScreen key={String(assume)} machineId={machine.id} agentId={agent.id} assume={assume} />
           </div>
           <p>
-            {assumir ? t('agent.computer.controlNote', { name: agente.nome }) : t('agent.computer.watchNote')}
+            {assume ? t('agent.computer.controlNote', { name: agent.nome }) : t('agent.computer.watchNote')}
           </p>
           {assistindo > 0 && <p className="vt-gente">{plural('agent.computer.watching', assistindo)}</p>}
         </div>
-        <DoingBody nome={agente.nome} run={run} />
+        <DoingBody name={agent.nome} run={run} />
       </div>
     </section>,
     matches,

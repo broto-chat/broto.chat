@@ -23,7 +23,7 @@ export interface AppFunction {
   ids: string[]
   paginas: FunctionPage[]
   rotas: FunctionRoute[]
-  faixas?: ComponentType<{ rota: string }>[]
+  faixas?: ComponentType<{ route: string }>[]
   fundo?: ComponentType[]
   rodapeDaLista?: ComponentType[]
   useNaCasca?: () => void

@@ -9,16 +9,16 @@ type Notch = NonNullable<ComputerState['notch']>
 export function NotchSize({ notch, pc }: { notch: Notch; pc: Bridge }) {
   const { t } = useT()
   return (
-    <Line titulo={t('settings.notch.size.title')} texto={t('settings.notch.size.hint')}>
+    <Line title={t('settings.notch.size.title')} text={t('settings.notch.size.hint')}>
       <Segmented<Tamanho>
-        rotulo={t('settings.notch.size.title')}
-        valor={notch.tamanho ?? 'padrao'}
-        opcoes={[
+        label={t('settings.notch.size.title')}
+        value={notch.tamanho ?? 'padrao'}
+        options={[
           { valor: 'menor', texto: t('settings.notch.size.smaller') },
           { valor: 'padrao', texto: t('settings.notch.size.default') },
           { valor: 'maior', texto: t('settings.notch.size.larger') },
         ]}
-        muda={(v) => pc.muda({ notchTamanho: v })}
+        onChange={(v) => pc.muda({ notchTamanho: v })}
       />
     </Line>
   )
@@ -41,28 +41,28 @@ export function NotchScreens({ notch, pc }: { notch: Notch; pc: Bridge }) {
   }
   return (
     <>
-      <Line titulo={t('settings.notch.screens.title')} texto={t('settings.notch.screens.hint')}>
+      <Line title={t('settings.notch.screens.title')} text={t('settings.notch.screens.hint')}>
         <Segmented
-          rotulo={t('settings.notch.screens.title')}
-          valor={all ? 'todas' : 'algumas'}
-          opcoes={[
+          label={t('settings.notch.screens.title')}
+          value={all ? 'todas' : 'algumas'}
+          options={[
             { valor: 'todas', texto: t('settings.notch.screens.all') },
             { valor: 'algumas', texto: t('settings.notch.screens.choose') },
           ]}
-          muda={(v) => pc.muda({ notchTelas: v === 'todas' || !main ? null : [main.id] })}
+          onChange={(v) => pc.muda({ notchTelas: v === 'todas' || !main ? null : [main.id] })}
         />
       </Line>
       {!all &&
         screens.map((screen) => (
           <Line
             key={screen.id}
-            titulo={screen.nome}
-            texto={screen.principal ? t('settings.notch.screens.main') : undefined}
+            title={screen.nome}
+            text={screen.principal ? t('settings.notch.screens.main') : undefined}
           >
             <Interruptor
-              rotulo={t('settings.notch.screens.brotoOn', { nome: screen.nome })}
-              ligado={chosen?.includes(screen.id) ?? false}
-              muda={(v) => mark(screen.id, v)}
+              label={t('settings.notch.screens.brotoOn', { nome: screen.nome })}
+              enabled={chosen?.includes(screen.id) ?? false}
+              onChange={(v) => mark(screen.id, v)}
             />
           </Line>
         ))}

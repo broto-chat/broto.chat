@@ -8,19 +8,19 @@ import { Button, Empty } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { Failure } from '../../primitives/States'
 
-export function ComputerTab({ agente }: { agente: Ag }) {
+export function ComputerTab({ agent }: { agent: Ag }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [folder, setFolder] = useState('.')
-  const files = useFetched<FileEntry[]>(() => api.arquivos(ws, agente.id, folder), [ws, agente.id, folder])
+  const files = useFetched<FileEntry[]>(() => api.arquivos(ws, agent.id, folder), [ws, agent.id, folder])
   const items = files.data
   const path = (n: string) => (folder === '.' ? n : `${folder}/${n}`)
   return (
     <section className="cartao">
       <div className="cartao-topo">
         <h2>
-          <Icon nome="computador" tamanho={18} className="inline" />{' '}
-          {t('common.computer.folder', { name: agente.nome })}
+          <Icon name="computador" size={18} className="inline" />{' '}
+          {t('common.computer.folder', { name: agent.nome })}
           {folder !== '.' && <span className="discreto"> / {folder}</span>}
         </h2>
         {folder !== '.' && (
@@ -33,30 +33,30 @@ export function ComputerTab({ agente }: { agente: Ag }) {
           </Button>
         )}
       </div>
-      <p className="discreto">{t('common.computer.note', { name: agente.nome })}</p>
+      <p className="discreto">{t('common.computer.note', { name: agent.nome })}</p>
       {!items ? (
         files.failed ? (
-          <Failure nivel="h3" aoTentar={files.retry} />
+          <Failure level="h3" onTry={files.retry} />
         ) : (
           <p className="discreto">{t('common.computer.opening')}</p>
         )
       ) : items.length === 0 ? (
         <Empty
-          titulo={t('common.computer.emptyTitle')}
-          texto={t('common.computer.emptyText', { name: agente.nome })}
-          estado="idle"
+          title={t('common.computer.emptyTitle')}
+          text={t('common.computer.emptyText', { name: agent.nome })}
+          state="idle"
         />
       ) : (
         <ul className="lista-arquivos">
           {items.map((f) => (
             <li key={f.nome}>
-              <Icon nome={f.pasta ? 'pasta' : 'arquivo'} tamanho={16} />
+              <Icon name={f.pasta ? 'pasta' : 'arquivo'} size={16} />
               {f.pasta ? (
                 <button type="button" className="link-botao" onClick={() => setFolder(path(f.nome))}>
                   {f.nome}/
                 </button>
               ) : (
-                <a href={api.urlArquivo(ws, agente.id, path(f.nome))} target="_blank" rel="noreferrer">
+                <a href={api.urlArquivo(ws, agent.id, path(f.nome))} target="_blank" rel="noreferrer">
                   {f.nome}
                 </a>
               )}

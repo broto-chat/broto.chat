@@ -4,11 +4,11 @@ import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 
-export function Save({ salvando, salvo, erro }: { salvando: boolean; salvo: boolean; erro: string }) {
+export function Save({ saving, saved, error }: { saving: boolean; saved: boolean; error: string }) {
   const { t } = useT()
-  if (erro) return <span className="erro-texto">{erro}</span>
-  if (salvando) return <span className="discreto">{t('agent.save.saving')}</span>
-  if (salvo) return <span className="papel-texto-pronto">{t('agent.save.saved')}</span>
+  if (error) return <span className="erro-texto">{error}</span>
+  if (saving) return <span className="discreto">{t('agent.save.saving')}</span>
+  if (saved) return <span className="papel-texto-pronto">{t('agent.save.saved')}</span>
   return null
 }
 
@@ -31,5 +31,5 @@ export function useSave(agent: Ag) {
       setSaving(false)
     }
   }
-  return { salva: save, estado: { salvando: saving, salvo: saved, erro: error } }
+  return { salva: save, estado: { saving, saved, error } }
 }

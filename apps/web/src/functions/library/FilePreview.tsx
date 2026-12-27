@@ -27,7 +27,7 @@ const TEXT_EXTENSIONS = [
 ]
 const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'svg', 'gif', 'webp']
 
-export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: () => void }) {
+export function FilePreview({ delivery: e, onClose }: { delivery: Delivery; onClose: () => void }) {
   const { t } = useT()
   const ws = useAppState((s) => s.ws) as string
   const a = useAppState((s) => s.painel?.agentes.find((x) => x.id === e.agenteId))
@@ -50,7 +50,7 @@ export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: (
         <div>
           <h2>{e.titulo}</h2>
           <span>
-            {a && <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />}
+            {a && <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={18} />}
             {a ? `${a.nome} · ` : ''}
             {when(e.criadoEm)} · {e.formato.toUpperCase()}
           </span>
@@ -59,9 +59,9 @@ export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: (
           type="button"
           className="secoes-icone"
           aria-label={t('library.files.closePreview')}
-          onClick={fecha}
+          onClick={onClose}
         >
-          <Icon nome="x" tamanho={17} />
+          <Icon name="x" size={17} />
         </button>
       </header>
       <div className="arquivo-previa-acoes">
@@ -69,7 +69,7 @@ export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: (
           {t('library.files.open')}
         </a>
         <a className="secoes-botao" href={url} download>
-          <Icon nome="download" tamanho={15} />
+          <Icon name="download" size={15} />
           {t('library.files.downloadTitle')}
         </a>
       </div>
@@ -80,9 +80,9 @@ export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: (
       ) : text === null ? null : (
         <article>
           {e.formato === 'md' ? (
-            <TextBlock texto={text.replace(/^\s*#\s+.+\n+/, '')} />
+            <TextBlock text={text.replace(/^\s*#\s+.+\n+/, '')} />
           ) : e.formato === 'csv' || e.formato === 'tsv' ? (
-            <Table texto={text} separador={e.formato === 'tsv' ? '\t' : ','} />
+            <Table text={text} separator={e.formato === 'tsv' ? '\t' : ','} />
           ) : (
             <pre>{text}</pre>
           )}
@@ -92,11 +92,11 @@ export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: (
   )
 }
 
-function Table({ texto, separador }: { texto: string; separador: string }) {
-  const [head = [], ...lines] = texto
+function Table({ text, separator }: { text: string; separator: string }) {
+  const [head = [], ...lines] = text
     .trim()
     .split('\n')
-    .map((l) => l.split(separador))
+    .map((l) => l.split(separator))
   return (
     <table>
       <thead>

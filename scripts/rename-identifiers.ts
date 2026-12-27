@@ -31,7 +31,7 @@ interface Glossario {
 export const lookup = (table: Record<string, string>, key: string): string | undefined =>
   Object.hasOwn(table, key) ? table[key] : undefined
 
-const loadGlossary = (): Glossario => JSON.parse(readFileSync(GLOSSARIO, 'utf8')) as Glossario
+export const loadGlossary = (): Glossario => JSON.parse(readFileSync(GLOSSARIO, 'utf8')) as Glossario
 
 const IGNORED = new Set(['node_modules', 'dist', '.git', '.expo', 'build', 'out', '.vite', 'coverage'])
 

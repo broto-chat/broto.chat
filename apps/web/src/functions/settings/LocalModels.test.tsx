@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { CapacityBadge, LocalModelBody, shortAddress } from './LocalModels'
 
 const source = { procura: async () => ({ runtimes: [] }), testa: async () => 'so_conversa' as const }
-const body = (search: Parameters<typeof LocalModelBody>[0]['busca']) =>
-  renderToStaticMarkup(<LocalModelBody busca={search} fonte={source} aoProcurar={() => {}} />)
+const body = (search: Parameters<typeof LocalModelBody>[0]['search']) =>
+  renderToStaticMarkup(<LocalModelBody search={search} source={source} onSearch={() => {}} />)
 
 describe('models on this computer', () => {
   test('searching', () => {
@@ -60,20 +60,20 @@ describe('models on this computer', () => {
   })
   test('short address; testing', () => {
     expect(shortAddress('http://127.0.0.1:1234/v1')).toBe('127.0.0.1:1234')
-    expect(renderToStaticMarkup(<CapacityBadge capacidade="nao_testado" testando />)).toContain('Testing…')
+    expect(renderToStaticMarkup(<CapacityBadge capacity="nao_testado" testing />)).toContain('Testing…')
   })
 })
 
 describe('models on this computer: review adjustments', () => {
   test('error uses only role=alert and the RAM warning uses the warning icon', () => {
     const h = renderToStaticMarkup(
-      <LocalModelBody busca={{ estado: 'erro' }} fonte={source} aoProcurar={() => {}} />,
+      <LocalModelBody search={{ estado: 'erro' }} source={source} onSearch={() => {}} />,
     )
     expect(h).toContain('role="alert"')
     expect(h).not.toContain('aria-live')
     const ok = renderToStaticMarkup(
       <LocalModelBody
-        busca={{
+        search={{
           estado: 'ok',
           dados: {
             runtimes: [
@@ -81,8 +81,8 @@ describe('models on this computer: review adjustments', () => {
             ],
           },
         }}
-        fonte={source}
-        aoProcurar={() => {}}
+        source={source}
+        onSearch={() => {}}
       />,
     )
     expect(ok).toContain('modelo-local-aviso')
@@ -90,13 +90,13 @@ describe('models on this computer: review adjustments', () => {
   })
   test('missing route (404) hides the block', () => {
     const h = renderToStaticMarkup(
-      <LocalModelBody busca={{ estado: 'indisponivel' }} fonte={source} aoProcurar={() => {}} />,
+      <LocalModelBody search={{ estado: 'indisponivel' }} source={source} onSearch={() => {}} />,
     )
     expect(h).toBe('')
   })
   test('searching shows the ellipsis only once', () => {
     const h = renderToStaticMarkup(
-      <LocalModelBody busca={{ estado: 'procurando' }} fonte={source} aoProcurar={() => {}} />,
+      <LocalModelBody search={{ estado: 'procurando' }} source={source} onSearch={() => {}} />,
     )
     expect(h.match(/…/g)?.length).toBe(1)
   })

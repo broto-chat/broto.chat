@@ -19,18 +19,18 @@ const LIST: [string, Key][] = [
   ['esc', 'shell.shortcuts.close'],
 ]
 
-export function Shortcuts({ fecha }: { fecha: () => void }) {
+export function Shortcuts({ onClose }: { onClose: () => void }) {
   const { t } = useT()
-  useEvent('janela', 'keydown', (e) => e.key === 'Escape' && fecha())
+  useEvent('janela', 'keydown', (e) => e.key === 'Escape' && onClose())
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
-    <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
+    <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <dialog open className="modal atalhos-janela" aria-label={t('shell.shortcuts.title')}>
         <header className="modal-topo">
           <div>
             <h2>{t('shell.shortcuts.title')}</h2>
           </div>
-          <IconButton icone="x" rotulo={t('shell.close')} onClick={fecha} />
+          <IconButton icone="x" rotulo={t('shell.close')} onClick={onClose} />
         </header>
         <div className="atalhos">
           {[LIST.slice(0, 7), LIST.slice(7)].map((column) => (

@@ -67,25 +67,25 @@ export function TeamChips() {
           ))}
         </fieldset>
       )}
-      {open && <TeamByModel inicial={open} fecha={() => setOpen(null)} />}
+      {open && <TeamByModel initial={open} onClose={() => setOpen(null)} />}
     </>
   )
 }
 
-export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => void }) {
+export function TeamByModel({ initial, onClose }: { initial?: Id; onClose: () => void }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [names, setNames] = useState<string[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [chosen, setChosen] = useState<Id | null>(inicial ?? null)
-  const [revisando, setRevisando] = useState(Boolean(inicial))
+  const [chosen, setChosen] = useState<Id | null>(initial ?? null)
+  const [revisando, setRevisando] = useState(Boolean(initial))
   const [swap, setSwap] = useState(0)
   const [lines, setLines] = useState<ModelTeamLine[]>(() => {
-    const m = TEAM_MODELS.find((x) => x.id === inicial)
+    const m = TEAM_MODELS.find((x) => x.id === initial)
     return m ? modelLines(m) : []
   })
-  const [department, setDepartment] = useState(() => (inicial ? t(TEXTS[inicial].setor) : ''))
+  const [department, setDepartment] = useState(() => (initial ? t(TEXTS[initial].setor) : ''))
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
   const departments = useAppState((e) => e.painel?.setores)
@@ -139,7 +139,7 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
           return { template: l.modelo, name: l.nome.trim(), ...(role ? { role: t(role) } : {}) }
         }),
       })
-      fecha()
+      onClose()
       go(`/w/${ws}/team/departments`)
       noticesNotify(t('team.template.created', { names: mergeNames(r.names) }))
     } catch (e) {
@@ -152,13 +152,13 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
 
   return (
     <Modal
-      titulo={step2 ? t('team.template.review.title') : t('team.template.pick.title')}
-      texto={step2 ? t('team.template.review.text') : t('team.template.pick.text')}
-      largura="medio"
+      title={step2 ? t('team.template.review.title') : t('team.template.pick.title')}
+      text={step2 ? t('team.template.review.text') : t('team.template.pick.text')}
+      width="medio"
       preso={creating}
-      focaTitulo={swap}
-      fecha={fecha}
-      rodape={
+      focusTitle={swap}
+      onClose={onClose}
+      footer={
         <>
           {error && (
             <p className="time-erro" role="alert">
@@ -177,7 +177,7 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
             </>
           ) : (
             <>
-              <Button tipo="fantasma" onClick={fecha}>
+              <Button tipo="fantasma" onClick={onClose}>
                 {t('team.template.cancel')}
               </Button>
               <Button tipo="principal" disabled={!model || !names} onClick={review}>
@@ -190,10 +190,10 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
     >
       {!names && failed ? (
         <Failure
-          nivel="h3"
-          titulo={t('team.template.loadFailed')}
-          texto=""
-          aoTentar={() => {
+          level="h3"
+          title={t('team.template.loadFailed')}
+          text=""
+          onTry={() => {
             setFailed(false)
             setAttempt((n) => n + 1)
           }}
@@ -201,7 +201,7 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
       ) : !names ? (
         <div aria-busy="true" className="time-modelos">
           {TEAM_MODELS.map((m) => (
-            <Skeleton key={m.id} rotulo={t('team.template.loading')} linhas={3} />
+            <Skeleton key={m.id} label={t('team.template.loading')} lines={3} />
           ))}
         </div>
       ) : step2 && model && texts ? (
@@ -228,38 +228,38 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
               return (
                 <Person
                   key={x.nome}
-                  membro={x}
-                  papel={texts.papeis[x.nome]}
-                  linha={line}
-                  jaTem={hasName(names, x.nome)}
-                  erro={nameError(lines, i, names)}
-                  travado={creating}
-                  muda={(fresh) => setLines((ls) => ls.map((l, j) => (j === i ? fresh : l)))}
+                  member={x}
+                  kind={texts.papeis[x.nome]}
+                  line={line}
+                  alreadyHas={hasName(names, x.nome)}
+                  error={nameError(lines, i, names)}
+                  locked={creating}
+                  onChange={(fresh) => setLines((ls) => ls.map((l, j) => (j === i ? fresh : l)))}
                 />
               )
             })}
           </ul>
         </>
       ) : (
-        <Models nomes={names} escolhido={chosen} escolhe={setChosen} />
+        <Models names={names} chosen={chosen} onChoose={setChosen} />
       )}
     </Modal>
   )
 }
 
 function Models({
-  nomes,
-  escolhido,
-  escolhe,
+  names,
+  chosen,
+  onChoose,
 }: {
-  nomes: string[]
-  escolhido: Id | null
-  escolhe: (id: Id) => void
+  names: string[]
+  chosen: Id | null
+  onChoose: (id: Id) => void
 }) {
   const { t } = useT()
   const group = useRef<HTMLDivElement>(null)
-  const free = TEAM_MODELS.filter((m) => !timeCompleto(m, nomes))
-  const inOrder = free.some((m) => m.id === escolhido) ? escolhido : free[0]?.id
+  const free = TEAM_MODELS.filter((m) => !timeCompleto(m, names))
+  const inOrder = free.some((m) => m.id === chosen) ? chosen : free[0]?.id
 
   const arrows = (e: KeyboardEvent, id: Id) => {
     const step = ['ArrowDown', 'ArrowRight'].includes(e.key)
@@ -272,15 +272,15 @@ function Models({
     const i = free.findIndex((m) => m.id === id)
     const next = free[(i + step + free.length) % free.length]
     if (!next) return
-    escolhe(next.id)
+    onChoose(next.id)
     group.current?.querySelector<HTMLElement>(`[data-modelo="${next.id}"]`)?.focus()
   }
 
   return (
     <div className="time-modelos" role="radiogroup" aria-label={t('team.template.pick.title')} ref={group}>
       {TEAM_MODELS.map((m) => {
-        const completo = timeCompleto(m, nomes)
-        const marked = escolhido === m.id && !completo
+        const completo = timeCompleto(m, names)
+        const marked = chosen === m.id && !completo
         return (
           <Button
             key={m.id}
@@ -290,12 +290,12 @@ function Models({
             aria-checked={marked}
             disabled={completo}
             tabIndex={inOrder === m.id ? 0 : -1}
-            onClick={() => escolhe(m.id)}
+            onClick={() => onChoose(m.id)}
             onKeyDown={(e) => arrows(e, m.id)}
           >
             <span className="time-modelo-topo">
               <strong>{t(TEXTS[m.id].titulo)}</strong>
-              {marked && <Icon nome="ok" tamanho={16} />}
+              {marked && <Icon name="ok" size={16} />}
             </span>
             <span className="time-modelo-frase">{t(TEXTS[m.id].frase)}</span>
             <span className="time-modelo-gente">
@@ -303,7 +303,7 @@ function Models({
                 const role = TEXTS[m.id].papeis[x.nome]
                 return (
                   <span key={x.nome}>
-                    <Broto cor={x.cor} tamanho={20} />
+                    <Broto color={x.cor} size={20} />
                     {x.nome}
                     {role ? ` · ${t(role)}` : ''}
                   </span>
@@ -319,26 +319,26 @@ function Models({
 }
 
 function Person({
-  membro: x,
-  papel,
-  linha,
-  jaTem,
-  erro,
-  travado,
-  muda,
+  member: x,
+  kind,
+  line,
+  alreadyHas,
+  error,
+  locked,
+  onChange,
 }: {
-  membro: ModelMember
-  papel: Key | undefined
-  linha: ModelTeamLine
-  jaTem: boolean
-  erro: ReturnType<typeof nameError>
-  travado: boolean
-  muda: (l: ModelTeamLine) => void
+  member: ModelMember
+  kind: Key | undefined
+  line: ModelTeamLine
+  alreadyHas: boolean
+  error: ReturnType<typeof nameError>
+  locked: boolean
+  onChange: (l: ModelTeamLine) => void
 }) {
   const { t } = useT()
   const id = useId()
-  const enabled = linha.ligado && !jaTem
-  const roleName = papel ? t(papel) : x.funcao
+  const enabled = line.ligado && !alreadyHas
+  const roleName = kind ? t(kind) : x.funcao
   const access =
     x.acessos?.commands === 'write'
       ? x.acessos.files === 'write'
@@ -347,28 +347,28 @@ function Person({
       : null
   return (
     <li className={`time-pessoa ${enabled ? '' : 'fora'}`}>
-      <Broto cor={x.cor} tamanho={28} />
+      <Broto color={x.cor} size={28} />
       <input
-        value={linha.nome}
+        value={line.nome}
         maxLength={40}
-        disabled={!enabled || travado}
+        disabled={!enabled || locked}
         aria-label={t('team.template.nameOf', { role: roleName })}
-        aria-invalid={Boolean(erro)}
-        aria-describedby={erro ? id : undefined}
-        onChange={(e) => muda({ ...linha, nome: e.target.value })}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? id : undefined}
+        onChange={(e) => onChange({ ...line, nome: e.target.value })}
       />
       <span className="time-papel">{roleName}</span>
       {access && <span className="etiqueta papel-neutro">{access}</span>}
       <Interruptor
-        ligado={enabled}
-        desligado={jaTem || travado}
-        rotulo={t('team.template.include', { name: linha.nome || x.nome })}
-        muda={(v) => muda({ ...linha, ligado: v })}
+        enabled={enabled}
+        disabled={alreadyHas || locked}
+        label={t('team.template.include', { name: line.nome || x.nome })}
+        onChange={(v) => onChange({ ...line, ligado: v })}
       />
-      {jaTem && <p className="time-nota campo-dica">{t('team.template.alreadyHere')}</p>}
-      {erro && (
+      {alreadyHas && <p className="time-nota campo-dica">{t('team.template.alreadyHere')}</p>}
+      {error && (
         <p id={id} className="time-nota erro-texto">
-          {t(`team.template.error.${erro}`)}
+          {t(`team.template.error.${error}`)}
         </p>
       )}
     </li>

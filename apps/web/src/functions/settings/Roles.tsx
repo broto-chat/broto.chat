@@ -55,16 +55,16 @@ export function RolesSection() {
   const current = items.find((i) => i.id === sel) ?? items[0]
   return (
     <>
-      <SettingsTop titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
+      <SettingsTop title={t('settings.nav.people')} text={t('settings.people.intro')}>
         {manage && (
           <Button tipo="principal" onClick={() => setNew(true)}>
             {t('settings.roles.new')}
           </Button>
         )}
       </SettingsTop>
-      <PeopleTabs atual="roles" />
+      <PeopleTabs current="roles" />
       <p className="nota-cargos discreto pequeno">
-        <Icon nome="bot" tamanho={13} /> {t('settings.roles.peopleNote')}
+        <Icon name="bot" size={13} /> {t('settings.roles.peopleNote')}
       </p>
       <div className="cargos">
         <nav className="cargos-lista" aria-label={t('settings.roles.title')}>
@@ -76,7 +76,7 @@ export function RolesSection() {
               aria-current={current?.id === i.id ? 'true' : undefined}
               onClick={() => setSel(i.id)}
             >
-              <DepartmentMark setor={{ cor: i.cor }} />
+              <DepartmentMark department={{ cor: i.cor }} />
               <span>
                 <strong>{i.nome}</strong>
                 <span className="discreto pequeno">{i.sub}</span>
@@ -84,12 +84,12 @@ export function RolesSection() {
             </button>
           ))}
         </nav>
-        {current && <RoleDetail key={current.id} id={current.id} voltar={() => setSel('todos')} />}
+        {current && <RoleDetail key={current.id} id={current.id} onBack={() => setSel('todos')} />}
       </div>
       {fresh && (
         <NewRole
-          fecha={() => setNew(false)}
-          criado={(c) => {
+          onClose={() => setNew(false)}
+          onCreated={(c) => {
             setNew(false)
             setSel(c.id)
           }}
@@ -99,7 +99,7 @@ export function RolesSection() {
   )
 }
 
-function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
+function RoleDetail({ id, onBack }: { id: Sel; onBack: () => void }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -157,8 +157,8 @@ function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
     <section className="cargo-detalhe">
       <header className="cargo-detalhe-topo">
         <DepartmentMark
-          setor={{ cor: own?.cor ?? (id === 'owner' ? 'ouro' : id === 'admin' ? 'bleu' : 'vert') }}
-          tamanho={14}
+          department={{ cor: own?.cor ?? (id === 'owner' ? 'ouro' : id === 'admin' ? 'bleu' : 'vert') }}
+          size={14}
         />
         <div>
           <h2>{nome}</h2>
@@ -175,14 +175,14 @@ function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
         {own && manage && (
           <>
             <button type="button" className="botao botao-fantasma botao-p" onClick={() => setEdit(true)}>
-              <Icon nome="lapis" tamanho={14} /> {t('settings.roles.edit')}
+              <Icon name="lapis" size={14} /> {t('settings.roles.edit')}
             </button>
             <button
               type="button"
               className="botao botao-fantasma botao-p perigo"
               onClick={() => setDelete(true)}
             >
-              <Icon nome="lixo" tamanho={14} /> {t('settings.roles.delete')}
+              <Icon name="lixo" size={14} /> {t('settings.roles.delete')}
             </button>
           </>
         )}
@@ -228,7 +228,11 @@ function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
                       {t('settings.roles.onlyWhoHas')}
                     </span>
                   )}
-                  <Interruptor rotulo={p.titulo} ligado={enabled} muda={(v) => !locked && toggle(p.id, v)} />
+                  <Interruptor
+                    label={p.titulo}
+                    enabled={enabled}
+                    onChange={(v) => !locked && toggle(p.id, v)}
+                  />
                 </div>
               )
             })}
@@ -238,18 +242,18 @@ function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
       {tab === 'pessoas' && <RolePeople id={id} />}
       {tab === 'agentes' && <RoleAgents id={id} />}
 
-      {edit && own && <EditRole cargo={own} fecha={() => setEdit(false)} />}
+      {edit && own && <EditRole memberRole={own} onClose={() => setEdit(false)} />}
       {remove && own && (
         <Confirm
-          titulo={t('settings.roles.deleteTitle', { nome: own.nome })}
-          texto={plural('settings.roles.deleteText', people.length)}
-          acao={t('settings.roles.deleteAction')}
-          fecha={() => setDelete(false)}
-          confirma={async () => {
+          title={t('settings.roles.deleteTitle', { nome: own.nome })}
+          text={plural('settings.roles.deleteText', people.length)}
+          action={t('settings.roles.deleteAction')}
+          onClose={() => setDelete(false)}
+          onConfirm={async () => {
             try {
               await api.apagaCargoTime(ws, own.id)
               noticesNotify(t('settings.roles.deleted', { nome: own.nome }))
-              voltar()
+              onBack()
             } catch (e) {
               notifyError(e)
             }
@@ -274,7 +278,7 @@ function RolePeople({ id }: { id: Sel }) {
       <div className="lista-marcavel">
         {list.map((m) => (
           <div key={m.id} className="linha-marcavel">
-            <AvatarPerson nome={m.nome} tamanho={24} voce={m.id === eu} />
+            <AvatarPerson name={m.nome} size={24} you={m.id === eu} />
             <span className="linha-marcavel-textos">
               <strong>{m.id === eu ? t('settings.roles.you', { nome: m.nome }) : m.nome}</strong>
               <span className="discreto pequeno">{m.email}</span>
@@ -312,7 +316,7 @@ function RolePeople({ id }: { id: Sel }) {
             checked={m.cargos.includes(own.id)}
             onChange={(e) => toggle(m.id, e.target.checked)}
           />
-          <AvatarPerson nome={m.nome} tamanho={24} voce={m.id === eu} />
+          <AvatarPerson name={m.nome} size={24} you={m.id === eu} />
           <span className="linha-marcavel-textos">
             <strong>{m.id === eu ? t('settings.roles.you', { nome: m.nome }) : m.nome}</strong>
             <span className="discreto pequeno">
@@ -361,7 +365,7 @@ function RoleAgents({ id }: { id: Sel }) {
         const can = fixed || aberto || a.quemFala.cargos.includes(key)
         return (
           <div key={a.id} className="linha-marcavel">
-            <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={24} />
+            <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={24} />
             <span className="linha-marcavel-textos">
               <strong>{a.nome}</strong>
               <span className="discreto pequeno">
@@ -369,9 +373,9 @@ function RoleAgents({ id }: { id: Sel }) {
               </span>
             </span>
             <Interruptor
-              rotulo={t('settings.roles.agents.toggle', { nome: a.nome, cargo: id })}
-              ligado={can}
-              muda={(v) => !fixed && !aberto && toggle(a.id, v)}
+              label={t('settings.roles.agents.toggle', { nome: a.nome, cargo: id })}
+              enabled={can}
+              onChange={(v) => !fixed && !aberto && toggle(a.id, v)}
             />
           </div>
         )
@@ -380,7 +384,7 @@ function RoleAgents({ id }: { id: Sel }) {
   )
 }
 
-function NewRole({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole) => void }) {
+function NewRole({ onClose, onCreated }: { onClose: () => void; onCreated: (c: TeamRole) => void }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState('')
@@ -391,21 +395,21 @@ function NewRole({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole) =
     try {
       const c = await api.criaCargoTime(ws, { nome: nome.trim(), descricao: description, cor: color })
       noticesNotify(t('settings.roles.created', { nome: c.nome }))
-      criado(c)
+      onCreated(c)
     } catch (e) {
       setError((e as Error).message)
     }
   }
   return (
     <Modal
-      titulo={t('settings.roles.new')}
-      texto={t('settings.roles.new.hint')}
-      fecha={fecha}
-      rodape={
+      title={t('settings.roles.new')}
+      text={t('settings.roles.new.hint')}
+      onClose={onClose}
+      footer={
         <>
           {error && <span className="erro-texto pequeno">{error}</span>}
           <span className="espaco" />
-          <button type="button" className="botao botao-fantasma" onClick={fecha}>
+          <button type="button" className="botao botao-fantasma" onClick={onClose}>
             {t('settings.roles.cancel')}
           </button>
           <button type="button" className="botao botao-principal" disabled={!nome.trim()} onClick={create}>
@@ -442,37 +446,37 @@ function NewRole({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole) =
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('settings.roles.field.color')}</span>
-          <ChooseColor cor={color} muda={setColor} />
+          <ChooseColor color={color} onChange={setColor} />
         </div>
       </form>
     </Modal>
   )
 }
 
-function EditRole({ cargo, fecha }: { cargo: TeamRole; fecha: () => void }) {
+function EditRole({ memberRole, onClose }: { memberRole: TeamRole; onClose: () => void }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const [nome, setName] = useState(cargo.nome)
-  const [description, setDescription] = useState(cargo.descricao)
-  const [color, setColor] = useState(cargo.cor)
+  const [nome, setName] = useState(memberRole.nome)
+  const [description, setDescription] = useState(memberRole.descricao)
+  const [color, setColor] = useState(memberRole.cor)
   const [error, setError] = useState('')
   const save = async () => {
     try {
-      await api.mudaCargoTime(ws, cargo.id, { nome: nome.trim(), descricao: description, cor: color })
-      fecha()
+      await api.mudaCargoTime(ws, memberRole.id, { nome: nome.trim(), descricao: description, cor: color })
+      onClose()
     } catch (e) {
       setError((e as Error).message)
     }
   }
   return (
     <Modal
-      titulo={t('settings.roles.editTitle', { nome: cargo.nome })}
-      fecha={fecha}
-      rodape={
+      title={t('settings.roles.editTitle', { nome: memberRole.nome })}
+      onClose={onClose}
+      footer={
         <>
           {error && <span className="erro-texto pequeno">{error}</span>}
           <span className="espaco" />
-          <button type="button" className="botao botao-fantasma" onClick={fecha}>
+          <button type="button" className="botao botao-fantasma" onClick={onClose}>
             {t('settings.roles.cancel')}
           </button>
           <button type="button" className="botao botao-principal" disabled={!nome.trim()} onClick={save}>
@@ -498,7 +502,7 @@ function EditRole({ cargo, fecha }: { cargo: TeamRole; fecha: () => void }) {
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('settings.roles.field.color')}</span>
-          <ChooseColor cor={color} muda={setColor} />
+          <ChooseColor color={color} onChange={setColor} />
         </div>
       </form>
     </Modal>

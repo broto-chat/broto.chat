@@ -6,29 +6,29 @@ import { TextBlock } from './TextBlock'
 import { useColors } from './theme'
 
 export function FaceWithBadge({
-  agente,
-  tamanho,
-  naoLidas = 0,
-  fundo,
+  agent,
+  size,
+  unread = 0,
+  background,
 }: {
-  agente?: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
-  tamanho: number
-  naoLidas?: number
-  fundo?: string
+  agent?: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
+  size: number
+  unread?: number
+  background?: string
 }) {
   const colors = useColors()
-  const anel = fundo ?? colors.fundo
-  const waiting = agente?.estado === 'waiting'
-  const badge = Math.min(22, Math.round(tamanho * 0.36))
+  const anel = background ?? colors.fundo
+  const waiting = agent?.estado === 'waiting'
+  const badge = Math.min(22, Math.round(size * 0.36))
   return (
-    <View style={{ width: tamanho, height: tamanho }}>
-      {agente ? (
-        <AgentBroto agente={agente} tamanho={tamanho} />
+    <View style={{ width: size, height: size }}>
+      {agent ? (
+        <AgentBroto agent={agent} size={size} />
       ) : (
         <View
           style={[
             styles.canal,
-            { width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: colors.elevada },
+            { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.elevada },
           ]}
         >
           <TextBlock estilo="titulo2" tom="textoSuave">
@@ -36,7 +36,7 @@ export function FaceWithBadge({
           </TextBlock>
         </View>
       )}
-      {naoLidas > 0 ? (
+      {unread > 0 ? (
         <Animated.View
           entering={ZoomIn.duration(220)}
           exiting={ZoomOut.duration(160)}
@@ -57,7 +57,7 @@ export function FaceWithBadge({
             numerico
             style={{ color: colors.sobreAcento, fontSize: 12, lineHeight: 14 }}
           >
-            {naoLidas > 99 ? '99+' : naoLidas}
+            {unread > 99 ? '99+' : unread}
           </TextBlock>
         </Animated.View>
       ) : waiting ? (

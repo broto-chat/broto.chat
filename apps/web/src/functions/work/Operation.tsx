@@ -35,7 +35,7 @@ export function Operation() {
     aviso: (a) => a.tipo === 'execucao',
   })
   const p = panelData.data
-  if (!p) return panelData.failed ? <Failure nivel="h3" aoTentar={panelData.retry} /> : <Skeleton />
+  if (!p) return panelData.failed ? <Failure level="h3" onTry={panelData.retry} /> : <Skeleton />
   const occupancy = Math.min(100, Math.round((p.rodando / Math.max(1, p.capacidade)) * 100))
   const name = (id: string) => p.agentes.find((a) => a.id === id)?.nome ?? t('work.task.agent')
   const { rodando, esperando, livres } = operationGroups(p.agentes)
@@ -44,7 +44,7 @@ export function Operation() {
   const broto = (id: string, size: number) => {
     const a = agents.find((x) => x.id === id)
     return a ? (
-      <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={size} />
+      <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={size} />
     ) : null
   }
   const failing = new Set(
@@ -63,7 +63,7 @@ export function Operation() {
           </button>
         </h2>
         <span>{summary}</span>
-        <Icon nome={section === key ? 'baixo' : 'direita'} tamanho={14} />
+        <Icon name={section === key ? 'baixo' : 'direita'} size={14} />
       </div>
       {section === key && <div className="operacao-secao-corpo">{body}</div>}
     </div>
@@ -73,8 +73,8 @@ export function Operation() {
       {all.length > 0 && (
         <PageActions>
           <HoldToStop
-            rotulo={t('work.operation.stopAll')}
-            faz={() => {
+            label={t('work.operation.stopAll')}
+            onRun={() => {
               for (const id of all) api.para(ws, id)
             }}
           />
@@ -214,9 +214,7 @@ export function Operation() {
         {sanfona(
           'contratos',
           t('work.operation.contractsTitle'),
-          p.projetos.length
-            ? t('work.operation.contractsSummary', { n: p.projetos.length, failing: failing })
-            : '',
+          p.projetos.length ? t('work.operation.contractsSummary', { n: p.projetos.length, failing }) : '',
           p.projetos.length ? (
             <ul className="operacao-projetos">
               {p.projetos.map((r) => (
@@ -242,13 +240,13 @@ export function Operation() {
                           })
                         : t('work.operation.nothingFailing')}
                     </span>
-                    <ContractRules projeto={r} />
+                    <ContractRules project={r} />
                     <span className="discreto pequeno">{when(r.ultimaEm)}</span>
                   </button>
                   {open === r.repositorio && (
                     <LacoProjeto
                       ws={ws}
-                      repositorio={r.repositorio}
+                      repository={r.repositorio}
                       prs={p.prs.filter((x) => x.repositorio === r.repositorio)}
                     />
                   )}
@@ -264,7 +262,7 @@ export function Operation() {
   )
 }
 
-function HoldToStop({ rotulo, faz }: { rotulo: string; faz: () => void }) {
+function HoldToStop({ label, onRun }: { label: string; onRun: () => void }) {
   const [holding, setHolding] = useState(false)
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined)
   const drop = () => {
@@ -276,7 +274,7 @@ function HoldToStop({ rotulo, faz }: { rotulo: string; faz: () => void }) {
     setHolding(true)
     wait.current = setTimeout(() => {
       setHolding(false)
-      faz()
+      onRun()
     }, 1200)
   }
   const key = (k: string) => k === 'Enter' || k === ' '
@@ -292,7 +290,7 @@ function HoldToStop({ rotulo, faz }: { rotulo: string; faz: () => void }) {
       onKeyUp={(e) => key(e.key) && drop()}
       onBlur={drop}
     >
-      {rotulo}
+      {label}
     </button>
   )
 }

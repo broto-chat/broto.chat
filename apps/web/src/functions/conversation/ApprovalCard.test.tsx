@@ -23,7 +23,7 @@ const base = {
 
 describe('CartaoAprovacao', () => {
   test('shows badge, title, trail and the collapsed detail', () => {
-    const h = renderToStaticMarkup(<ApprovalView ap={base} />)
+    const h = renderToStaticMarkup(<ApprovalView approval={base} />)
     expect(h).toContain('Approved')
     expect(h).toContain('Enviar o e-mail')
     expect(h).toContain('See what was done')
@@ -34,13 +34,13 @@ describe('CartaoAprovacao', () => {
       ferramenta: 'cofre_pedir',
       argumentos: { nome: 'X', valor: 'SEGREDO-9' },
     }
-    const h = renderToStaticMarkup(<ApprovalView ap={approval as never} />)
+    const h = renderToStaticMarkup(<ApprovalView approval={approval as never} />)
     expect(h).not.toContain('SEGREDO')
     expect(h).not.toContain('See what')
   })
   test('expired says nobody replied, instead of a refusal, and offers to ask again', () => {
     const approval = { ...(base as object), estado: 'expired' } as never
-    const h = renderToStaticMarkup(<ApprovalView ap={approval} askAgain={() => {}} />)
+    const h = renderToStaticMarkup(<ApprovalView approval={approval} askAgain={() => {}} />)
     expect(h).toContain('Expired')
     expect(h).toContain('No reply in time')
     expect(h).toContain('Ask again')
@@ -48,13 +48,13 @@ describe('CartaoAprovacao', () => {
   })
   test('says where the person decided when it was away from the app', () => {
     const approval = { ...(base as object), decididaPor: 'p', decididaOnde: 'phone' } as never
-    expect(renderToStaticMarkup(<ApprovalView ap={approval} quem="Marina" />)).toContain(
+    expect(renderToStaticMarkup(<ApprovalView approval={approval} who="Marina" />)).toContain(
       'Approved by Marina on the phone',
     )
   })
   test('pending does not render', () => {
     expect(
-      renderToStaticMarkup(<ApprovalView ap={{ ...(base as object), estado: 'pending' } as never} />),
+      renderToStaticMarkup(<ApprovalView approval={{ ...(base as object), estado: 'pending' } as never} />),
     ).toBe('')
   })
 })

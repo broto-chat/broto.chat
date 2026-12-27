@@ -47,29 +47,29 @@ interface Line {
   muda: Access
 }
 
-export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+export function AccessTab({ agent, readOnly }: { agent: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
-  const { salva, estado } = useSave(agente)
+  const { salva, estado } = useSave(agent)
   const [openItems, setOpenItems] = useState<string[]>([])
   const [reason, setReason] = useState<string | null>(null)
   if (!panel) return null
   const mainId = panel.workspace.ajustes.principalId ?? null
-  const layers = agentLayers(agente, panel.workspace, panel.setores)
+  const layers = agentLayers(agent, panel.workspace, panel.setores)
   const lines: Line[] = [
     ...panel.grupos.map((g) => ({
       id: g.id,
-      marca: <Icon nome={ICON[g.id] ?? 'pilha'} tamanho={18} />,
+      marca: <Icon name={ICON[g.id] ?? 'pilha'} size={18} />,
       nome: g.nome,
       sobre: g.descricao,
       categoria: CATEGORY[g.id] ?? 'apps',
-      valor: effectiveAccess(agente, g.id, mainId),
-      padrao: effectiveAccess({ id: agente.id, acessos: {} }, g.id, mainId),
+      valor: effectiveAccess(agent, g.id, mainId),
+      padrao: effectiveAccess({ id: agent.id, acessos: {} }, g.id, mainId),
       muda: 'write' as Access,
     })),
     ...panel.conexoes.map((c) => ({
       id: `app:${c.id}`,
-      marca: <AppIcon app={c.app} nome={c.nome} tamanho={18} />,
+      marca: <AppIcon app={c.app} name={c.nome} size={18} />,
       nome: c.nome,
       sobre:
         c.estado === 'connected'
@@ -78,7 +78,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             ? t('agent.access.appOff')
             : t('agent.access.appAttention'),
       categoria: 'apps' as ActionCategory,
-      valor: (agente.acessos[`app:${c.id}`] ?? 'none') as Access,
+      valor: (agent.acessos[`app:${c.id}`] ?? 'none') as Access,
       padrao: 'none' as Access,
       muda: 'write' as Access,
     })),
@@ -92,7 +92,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
         : app
           ? t('agent.access.level.change')
           : t('agent.access.level.write')
-  const withoutMachine = !hasMachine(agente, panel.workspace, panel.maquinas)
+  const withoutMachine = !hasMachine(agent, panel.workspace, panel.maquinas)
   const how = (l: Line) => {
     if (l.id === 'computer' && withoutMachine)
       return (
@@ -102,7 +102,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             <button
               type="button"
               className="tm-link sublinhado pf-pequeno"
-              onClick={() => go(`/w/${agente.workspaceId}/settings/machines`)}
+              onClick={() => go(`/w/${agent.workspaceId}/settings/machines`)}
             >
               {t('agent.access.addMachine')}
             </button>
@@ -145,8 +145,8 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
       </span>
     )
   }
-  const sites = agente.sitesLiberados
-  const rules = agente.autonomia.regras.length
+  const sites = agent.sitesLiberados
+  const rules = agent.autonomia.regras.length
   const section = (id: string, title: string, summary: string, body: ReactNode) => {
     const openItem = openItems.includes(id)
     return (
@@ -156,7 +156,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
           aria-expanded={openItem}
           onClick={() => setOpenItems((a) => (openItem ? a.filter((x) => x !== id) : [...a, id]))}
         >
-          <Icon nome={openItem ? 'baixo' : 'direita'} tamanho={14} />
+          <Icon name={openItem ? 'baixo' : 'direita'} size={14} />
           <strong>{title}</strong>
           <span>{summary}</span>
         </button>
@@ -166,10 +166,10 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
   }
   return (
     <div className="pf-estreita larga">
-      <AgentAutonomy agente={agente} readOnly={readOnly} />
+      <AgentAutonomy agent={agent} readOnly={readOnly} />
       <section className="pf-secao">
         <div className="pf-titulo">
-          <h2>{t('agent.access.canUse', { name: agente.nome })}</h2>
+          <h2>{t('agent.access.canUse', { name: agent.nome })}</h2>
           <span className="pf-fraco">
             {t('agent.access.offDefault', { n: outside, total: lines.length })}
           </span>
@@ -179,7 +179,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             <button
               type="button"
               className="tm-link pf-pequeno"
-              onClick={() => go(`/w/${agente.workspaceId}/settings/apps`)}
+              onClick={() => go(`/w/${agent.workspaceId}/settings/apps`)}
             >
               {t('agent.access.connectApp')}
             </button>
@@ -211,15 +211,15 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
                   <td>
                     {openItem ? (
                       <Segmented<Access>
-                        rotulo={t(app ? 'agent.access.appLabel' : 'agent.access.groupLabel', {
+                        label={t(app ? 'agent.access.appLabel' : 'agent.access.groupLabel', {
                           name: l.nome,
                         })}
-                        valor={l.valor}
-                        opcoes={(['none', 'read', 'write'] as const).map((v) => ({
+                        value={l.valor}
+                        options={(['none', 'read', 'write'] as const).map((v) => ({
                           valor: v,
                           texto: level(v, app),
                         }))}
-                        muda={(v) => salva({ acessos: { ...agente.acessos, [l.id]: v } })}
+                        onChange={(v) => salva({ acessos: { ...agent.acessos, [l.id]: v } })}
                       />
                     ) : (
                       <span className="pf-nivel">
@@ -253,21 +253,21 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
           sites === null
             ? t('agent.access.sites.anyShort')
             : plural('agent.access.sites.count', sites.length),
-          <ReleasedSites agente={agente} readOnly={readOnly} />,
+          <ReleasedSites agent={agent} readOnly={readOnly} />,
         )}
         {section(
           'sempre',
           t('agent.access.always.title'),
-          agente.sempreAprovado.length === 0
+          agent.sempreAprovado.length === 0
             ? t('agent.access.always.nothing')
-            : agente.sempreAprovado.join(', '),
-          agente.sempreAprovado.length === 0 ? (
+            : agent.sempreAprovado.join(', '),
+          agent.sempreAprovado.length === 0 ? (
             <p className="pf-fraco">{t('agent.access.always.empty')}</p>
           ) : (
             <ul className="pf-simples">
-              {agente.sempreAprovado.map((f) => (
+              {agent.sempreAprovado.map((f) => (
                 <li key={f}>
-                  <Icon nome="ok" tamanho={15} className="papel-texto-pronto" />
+                  <Icon name="ok" size={15} className="papel-texto-pronto" />
                   <code>{f}</code>
                   <span className="tm-folga" />
                   {!readOnly && (
@@ -275,9 +275,9 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
                       type="button"
                       className="botao-icone"
                       aria-label={t('agent.access.always.revoke', { name: f })}
-                      onClick={() => salva({ sempreAprovado: agente.sempreAprovado.filter((x) => x !== f) })}
+                      onClick={() => salva({ sempreAprovado: agent.sempreAprovado.filter((x) => x !== f) })}
                     >
-                      <Icon nome="x" tamanho={15} />
+                      <Icon name="x" size={15} />
                     </button>
                   )}
                 </li>
@@ -287,22 +287,22 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
         )}
         {section(
           'regras',
-          t('agent.autonomy.rules', { name: agente.nome }),
+          t('agent.autonomy.rules', { name: agent.nome }),
           rules ? String(rules) : t('agent.access.always.nothing'),
           <>
             <Rules
-              politica={agente.autonomia}
-              herdadas={
+              policy={agent.autonomia}
+              inherited={
                 inheritance(
                   panel.workspace.ajustes.autonomia,
-                  panel.setores.find((s) => s.id === agente.setorId),
+                  panel.setores.find((s) => s.id === agent.setorId),
                 ).regras
               }
-              desativado={readOnly || !panel.permissoes.includes('autonomia.gerenciar')}
-              muda={(p) => salva({ autonomia: p })}
+              disabled={readOnly || !panel.permissoes.includes('autonomia.gerenciar')}
+              onChange={(p) => salva({ autonomia: p })}
             />
             <p className="pf-fraco">{t('agent.autonomy.effect')}</p>
-            <Effect camadas={layers} />
+            <Effect layers={layers} />
           </>,
         )}
       </div>
@@ -310,11 +310,11 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
   )
 }
 
-function ReleasedSites({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+function ReleasedSites({ agent, readOnly }: { agent: Ag; readOnly: boolean }) {
   const { t } = useT()
-  const { salva, estado } = useSave(agente)
+  const { salva, estado } = useSave(agent)
   const [fresh, setNew] = useState('')
-  const sites = agente.sitesLiberados
+  const sites = agent.sitesLiberados
   const add = () => {
     const d = fresh
       .trim()
@@ -329,21 +329,21 @@ function ReleasedSites({ agente, readOnly }: { agente: Ag; readOnly: boolean }) 
     <>
       <Save {...estado} />
       <Segmented
-        rotulo={t('agent.access.sites.label')}
-        valor={sites === null ? 'todos' : 'lista'}
-        opcoes={[
+        label={t('agent.access.sites.label')}
+        value={sites === null ? 'todos' : 'lista'}
+        options={[
           { valor: 'todos', texto: t('agent.access.sites.any') },
           { valor: 'lista', texto: t('agent.access.sites.only') },
         ]}
-        muda={(v) => salva({ sitesLiberados: v === 'todos' ? null : (sites ?? []) })}
-        desligado={readOnly}
+        onChange={(v) => salva({ sitesLiberados: v === 'todos' ? null : (sites ?? []) })}
+        disabled={readOnly}
       />
       {sites !== null && (
         <>
           <ul className="pf-simples">
             {sites.map((d) => (
               <li key={d}>
-                <Icon nome="globo" tamanho={15} />
+                <Icon name="globo" size={15} />
                 <span className="item-nome">{d}</span>
                 <span className="espaco" />
                 {!readOnly && (
@@ -353,7 +353,7 @@ function ReleasedSites({ agente, readOnly }: { agente: Ag; readOnly: boolean }) 
                     aria-label={t('agent.access.sites.remove', { domain: d })}
                     onClick={() => salva({ sitesLiberados: sites.filter((x) => x !== d) })}
                   >
-                    <Icon nome="x" tamanho={15} />
+                    <Icon name="x" size={15} />
                   </button>
                 )}
               </li>

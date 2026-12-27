@@ -3,21 +3,21 @@ import { ProfileIcon } from './ProfileIcon'
 
 export function WorkspaceMark({
   id,
-  simbolo,
+  symbol,
   logo,
-  tamanho = 28,
+  size = 28,
 }: {
   id: string
-  simbolo?: string | null
+  symbol?: string | null
   logo?: string | null
-  tamanho?: number
+  size?: number
 }) {
-  if (logo) return <img className="marca-workspace" src={logo} alt="" width={tamanho} height={tamanho} />
-  const chosen = readIcon(simbolo)
+  if (logo) return <img className="marca-workspace" src={logo} alt="" width={size} height={size} />
+  const chosen = readIcon(symbol)
   const icon = chosen && chosen.forma !== 'mascote' ? chosen : symbolOfId(id)
   return (
-    <span className="marca-workspace" aria-hidden="true" style={{ width: tamanho, height: tamanho }}>
-      <ProfileIcon {...icon} tamanho={tamanho} />
+    <span className="marca-workspace" aria-hidden="true" style={{ width: size, height: size }}>
+      <ProfileIcon {...icon} tamanho={size} />
     </span>
   )
 }

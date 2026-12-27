@@ -44,7 +44,7 @@ export function SsoSection() {
   if (!can)
     return (
       <>
-        <SettingsTop titulo={t('settings.sso.title')} texto={t('settings.sso.hint')} />
+        <SettingsTop title={t('settings.sso.title')} text={t('settings.sso.hint')} />
         <section className="grupo-ajustes">
           <h3>{t('settings.sso.domains.title')}</h3>
           <p className="discreto">
@@ -103,14 +103,14 @@ export function SsoSection() {
 
   return (
     <>
-      <SettingsTop titulo={t('settings.sso.title')} texto={t('settings.sso.hint')}>
+      <SettingsTop title={t('settings.sso.title')} text={t('settings.sso.hint')}>
         <fieldset className="sso-conexao" disabled={locked}>
           <span className="sso-ligado">
             {t('settings.sso.toggle')}
             <Interruptor
-              rotulo={t('settings.sso.toggle')}
-              ligado={s.ativo}
-              muda={(v) =>
+              label={t('settings.sso.toggle')}
+              enabled={s.ativo}
+              onChange={(v) =>
                 v && !ready
                   ? setError(saml ? t('settings.sso.missing.saml') : t('settings.sso.missing.oidc'))
                   : put({ ativo: v })
@@ -141,10 +141,10 @@ export function SsoSection() {
                 </span>
               </span>
               <Segmented<'oidc' | 'saml'>
-                rotulo={t('settings.sso.protocol')}
-                valor={s.protocolo}
-                muda={(v) => put({ protocolo: v })}
-                opcoes={[
+                label={t('settings.sso.protocol')}
+                value={s.protocolo}
+                onChange={(v) => put({ protocolo: v })}
+                options={[
                   { valor: 'oidc', texto: 'OIDC' },
                   { valor: 'saml', texto: 'SAML 2.0' },
                 ]}
@@ -153,9 +153,9 @@ export function SsoSection() {
             {saml ? (
               <>
                 <ProviderField
-                  inteiro
-                  titulo={t('settings.sso.saml.entry.title')}
-                  nota={t('settings.sso.saml.entry.hint')}
+                  integer
+                  title={t('settings.sso.saml.entry.title')}
+                  note={t('settings.sso.saml.entry.hint')}
                 >
                   <input
                     value={s.saml.entrada}
@@ -165,9 +165,9 @@ export function SsoSection() {
                   />
                 </ProviderField>
                 <ProviderField
-                  inteiro
-                  titulo={t('settings.sso.saml.issuer.title')}
-                  nota={t('settings.sso.saml.issuer.hint')}
+                  integer
+                  title={t('settings.sso.saml.issuer.title')}
+                  note={t('settings.sso.saml.issuer.hint')}
                 >
                   <input
                     value={s.saml.emissor}
@@ -177,9 +177,9 @@ export function SsoSection() {
                   />
                 </ProviderField>
                 <ProviderField
-                  inteiro
-                  titulo={t('settings.sso.saml.cert.title')}
-                  nota={t('settings.sso.saml.cert.hint')}
+                  integer
+                  title={t('settings.sso.saml.cert.title')}
+                  note={t('settings.sso.saml.cert.hint')}
                 >
                   <textarea
                     className="sso-certificado"
@@ -193,13 +193,13 @@ export function SsoSection() {
                 {base && (
                   <>
                     <ProviderField
-                      titulo={t('settings.sso.saml.entity')}
-                      nota={t('settings.sso.saml.register.hint')}
+                      title={t('settings.sso.saml.entity')}
+                      note={t('settings.sso.saml.register.hint')}
                     >
-                      <CopyValue valor={`${base}/saml/metadata`} rotulo={t('settings.sso.saml.entity')} />
+                      <CopyValue value={`${base}/saml/metadata`} label={t('settings.sso.saml.entity')} />
                     </ProviderField>
-                    <ProviderField titulo={t('settings.sso.saml.acs')}>
-                      <CopyValue valor={`${base}/saml/acs`} rotulo={t('settings.sso.saml.acs')} />
+                    <ProviderField title={t('settings.sso.saml.acs')}>
+                      <CopyValue value={`${base}/saml/acs`} label={t('settings.sso.saml.acs')} />
                     </ProviderField>
                   </>
                 )}
@@ -207,12 +207,12 @@ export function SsoSection() {
             ) : (
               <>
                 <ProviderField
-                  inteiro
-                  titulo={t('settings.sso.oidc.issuer.title')}
-                  nota={
+                  integer
+                  title={t('settings.sso.oidc.issuer.title')}
+                  note={
                     teste ? (
                       <span className={teste.ok ? 'papel-texto-pronto' : 'erro-texto'} role="status">
-                        <Icon nome={teste.ok ? 'ok' : 'aviso'} tamanho={12} /> {teste.texto}
+                        <Icon name={teste.ok ? 'ok' : 'aviso'} size={12} /> {teste.texto}
                       </span>
                     ) : (
                       t('settings.sso.oidc.issuer.hint')
@@ -232,7 +232,7 @@ export function SsoSection() {
                     {t('settings.sso.test')}
                   </Button>
                 </ProviderField>
-                <ProviderField titulo={t('settings.sso.oidc.client.title')}>
+                <ProviderField title={t('settings.sso.oidc.client.title')}>
                   <input
                     value={s.clienteId}
                     onChange={(e) => put({ clienteId: e.target.value.trim() })}
@@ -240,8 +240,8 @@ export function SsoSection() {
                   />
                 </ProviderField>
                 <ProviderField
-                  titulo={t('settings.sso.oidc.secret.title')}
-                  nota={
+                  title={t('settings.sso.oidc.secret.title')}
+                  note={
                     info?.segredoGuardado
                       ? t('settings.sso.oidc.secret.stored')
                       : t('settings.sso.oidc.secret.hint')
@@ -263,15 +263,15 @@ export function SsoSection() {
                 </ProviderField>
                 {info && (
                   <ProviderField
-                    titulo={t('settings.sso.oidc.return.title')}
-                    nota={t('settings.sso.oidc.return.hint')}
+                    title={t('settings.sso.oidc.return.title')}
+                    note={t('settings.sso.oidc.return.hint')}
                   >
-                    <CopyValue valor={info.volta} rotulo={t('settings.sso.oidc.return.title')} />
+                    <CopyValue value={info.volta} label={t('settings.sso.oidc.return.title')} />
                   </ProviderField>
                 )}
               </>
             )}
-            <ProviderField titulo={t('settings.sso.domains.company.title')}>
+            <ProviderField title={t('settings.sso.domains.company.title')}>
               <div className="sso-dominios" title={t('settings.sso.domains.company.hint')}>
                 {s.dominios.map((d) => (
                   <span key={d} className="sso-dominio">
@@ -282,7 +282,7 @@ export function SsoSection() {
                       aria-label={t('settings.sso.domains.remove', { dominio: d })}
                       onClick={() => put({ dominios: s.dominios.filter((x) => x !== d) })}
                     >
-                      <Icon nome="x" tamanho={11} />
+                      <Icon name="x" size={11} />
                     </button>
                   </span>
                 ))}
@@ -308,26 +308,26 @@ export function SsoSection() {
       <section className="grupo-ajustes">
         <h3>{t('settings.sso.who.title')}</h3>
         <div className="lista-ajustes">
-          <Line titulo={t('settings.sso.only.title')} texto={t('settings.sso.only.hint')}>
+          <Line title={t('settings.sso.only.title')} text={t('settings.sso.only.hint')}>
             <Interruptor
-              rotulo={t('settings.sso.only.label')}
-              ligado={s.exigir}
-              muda={(v) => put({ exigir: v })}
+              label={t('settings.sso.only.label')}
+              enabled={s.exigir}
+              onChange={(v) => put({ exigir: v })}
             />
           </Line>
-          <Line titulo={t('settings.sso.auto.title')} texto={t('settings.sso.auto.hint')}>
+          <Line title={t('settings.sso.auto.title')} text={t('settings.sso.auto.hint')}>
             <Interruptor
-              rotulo={t('settings.sso.auto.title')}
-              ligado={s.provisionar}
-              muda={(v) => put({ provisionar: v })}
+              label={t('settings.sso.auto.title')}
+              enabled={s.provisionar}
+              onChange={(v) => put({ provisionar: v })}
             />
           </Line>
-          <Line titulo={t('settings.sso.role.title')} texto={t('settings.sso.role.hint')}>
+          <Line title={t('settings.sso.role.title')} text={t('settings.sso.role.hint')}>
             <Segmented<'admin' | 'member'>
-              rotulo={t('settings.sso.role.title')}
-              valor={s.cargoPadrao}
-              muda={(v) => put({ cargoPadrao: v })}
-              opcoes={[
+              label={t('settings.sso.role.title')}
+              value={s.cargoPadrao}
+              onChange={(v) => put({ cargoPadrao: v })}
+              options={[
                 { valor: 'member', texto: t('settings.sso.role.member') },
                 { valor: 'admin', texto: t('settings.sso.role.admin') },
               ]}
@@ -338,8 +338,8 @@ export function SsoSection() {
 
       <div className="recolhivel-grupo">
         <Recolhivel
-          titulo={t('settings.sso.groups.title')}
-          resumo={plural('settings.sso.groups.linked', s.grupos.length)}
+          title={t('settings.sso.groups.title')}
+          summary={plural('settings.sso.groups.linked', s.grupos.length)}
         >
           <p className="discreto pequeno">
             {t('settings.sso.groups.before')}
@@ -360,25 +360,25 @@ export function SsoSection() {
                   aria-label={t('settings.sso.groups.label')}
                 />
                 <Choice
-                  rotulo={t('settings.sso.groups.role')}
-                  tamanho="p"
-                  valor={g.cargoTimeId ?? ''}
-                  muda={(v) =>
+                  label={t('settings.sso.groups.role')}
+                  size="p"
+                  value={g.cargoTimeId ?? ''}
+                  onChange={(v) =>
                     put({ grupos: s.grupos.map((x, j) => (j === i ? { ...x, cargoTimeId: v || null } : x)) })
                   }
-                  opcoes={[
+                  options={[
                     { valor: '', rotulo: t('settings.sso.groups.noRole') },
                     ...panel.cargosTime.map((c) => ({ valor: c.id, rotulo: c.nome })),
                   ]}
                 />
                 <Choice
-                  rotulo={t('settings.sso.groups.sector')}
-                  tamanho="p"
-                  valor={g.setorId ?? ''}
-                  muda={(v) =>
+                  label={t('settings.sso.groups.sector')}
+                  size="p"
+                  value={g.setorId ?? ''}
+                  onChange={(v) =>
                     put({ grupos: s.grupos.map((x, j) => (j === i ? { ...x, setorId: v || null } : x)) })
                   }
-                  opcoes={[
+                  options={[
                     { valor: '', rotulo: t('settings.sso.groups.noSector') },
                     ...panel.setores.map((x) => ({ valor: x.id, rotulo: x.nome })),
                   ]}
@@ -389,7 +389,7 @@ export function SsoSection() {
                   aria-label={t('settings.sso.groups.remove')}
                   onClick={() => put({ grupos: s.grupos.filter((_, j) => j !== i) })}
                 >
-                  <Icon nome="x" tamanho={13} />
+                  <Icon name="x" size={13} />
                 </button>
               </li>
             ))}
@@ -399,11 +399,11 @@ export function SsoSection() {
             className="link-botao pequeno sso-mais"
             onClick={() => put({ grupos: [...s.grupos, { grupo: '', cargoTimeId: null, setorId: null }] })}
           >
-            <Icon nome="mais" tamanho={12} />
+            <Icon name="mais" size={12} />
             {t('settings.sso.groups.add')}
           </button>
         </Recolhivel>
-        <ScimRow ws={ws} ligado={s.scim} muda={(v) => put({ scim: v })} />
+        <ScimRow ws={ws} enabled={s.scim} onChange={(v) => put({ scim: v })} />
       </div>
     </>
   )

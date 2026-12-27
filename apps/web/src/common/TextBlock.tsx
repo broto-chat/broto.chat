@@ -15,18 +15,18 @@ export function mentionPattern(agentNames: string[]) {
 }
 
 export function TextBlock({
-  texto,
-  nomes = [],
-  agentes,
+  text,
+  names = [],
+  agents,
 }: {
-  texto: string
-  nomes?: string[]
-  agentes?: string[]
+  text: string
+  names?: string[]
+  agents?: string[]
 }) {
   const team = useAppState((e) => e.painel?.agentes)
-  const re = mentionPattern(agentes ?? (team ?? []).filter((a) => !a.arquivado).map((a) => a.nome))
+  const re = mentionPattern(agents ?? (team ?? []).filter((a) => !a.arquivado).map((a) => a.nome))
   const blocks: ReactNode[] = []
-  const lines = texto.replace(/\r/g, '').split('\n')
+  const lines = text.replace(/\r/g, '').split('\n')
   let i = 0
   let k = 0
   while (i < lines.length) {
@@ -37,7 +37,7 @@ export function TextBlock({
       i++
       while (i < lines.length && !(lines[i] as string).startsWith('```')) body.push(lines[i++] as string)
       i++
-      blocks.push(<CodeBlock key={k++} linguagem={language} codigo={body.join('\n')} />)
+      blocks.push(<CodeBlock key={k++} language={language} code={body.join('\n')} />)
       continue
     }
     if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
@@ -50,7 +50,7 @@ export function TextBlock({
       blocks.push(
         <Tag key={k++}>
           {items.map((t, j) => (
-            <li key={j}>{inline(t, nomes, re)}</li>
+            <li key={j}>{inline(t, names, re)}</li>
           ))}
         </Tag>,
       )
@@ -69,7 +69,7 @@ export function TextBlock({
               <tr>
                 {cab.map((c, j) => (
                   <th key={j} style={align[j] ? { textAlign: align[j] } : undefined}>
-                    {inline(c, nomes, re)}
+                    {inline(c, names, re)}
                   </th>
                 ))}
               </tr>
@@ -79,7 +79,7 @@ export function TextBlock({
                 <tr key={r}>
                   {cab.map((_, j) => (
                     <td key={j} style={align[j] ? { textAlign: align[j] } : undefined}>
-                      {inline(line[j] ?? '', nomes, re)}
+                      {inline(line[j] ?? '', names, re)}
                     </td>
                   ))}
                 </tr>
@@ -94,7 +94,7 @@ export function TextBlock({
       const level = (l.match(/^#+/)?.[0].length ?? 1) as 1 | 2 | 3
       blocks.push(
         <p key={k++} className={`titulo-md titulo-md-${level}`}>
-          {inline(l.replace(/^#+\s/, ''), nomes, re)}
+          {inline(l.replace(/^#+\s/, ''), names, re)}
         </p>,
       )
       i++
@@ -109,7 +109,7 @@ export function TextBlock({
           {cit.map((t, j) => (
             <Fragment key={j}>
               {j > 0 && <br />}
-              {inline(t, nomes, re)}
+              {inline(t, names, re)}
             </Fragment>
           ))}
         </blockquote>,
@@ -134,7 +134,7 @@ export function TextBlock({
         {pair.map((t, j) => (
           <Fragment key={j}>
             {j > 0 && <br />}
-            {inline(t, nomes, re)}
+            {inline(t, names, re)}
           </Fragment>
         ))}
       </p>,

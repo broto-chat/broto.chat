@@ -60,18 +60,18 @@ export function MachinesSection() {
 
   return (
     <>
-      <SettingsTop titulo={t('settings.machines.title')} texto={t('settings.machines.hint')}>
+      <SettingsTop title={t('settings.machines.title')} text={t('settings.machines.hint')}>
         {can && (
           <Menu
-            rotulo={t('settings.machines.addOne')}
-            classeBase="botao botao-principal botao-p"
-            gatilho={
+            label={t('settings.machines.addOne')}
+            baseClass="botao botao-principal botao-p"
+            trigger={
               <>
                 {t('settings.machines.addOne')}
-                <Icon nome="baixo" tamanho={14} />
+                <Icon name="baixo" size={14} />
               </>
             }
-            itens={TYPES.filter((tp) => !tp.emBreve).map((tp) => ({
+            items={TYPES.filter((tp) => !tp.emBreve).map((tp) => ({
               rotulo: tp.titulo,
               icone: tp.icone,
               faz: () => chooseType(tp.tipo),
@@ -81,7 +81,7 @@ export function MachinesSection() {
       </SettingsTop>
       {!can && (
         <p className="aviso-faixa">
-          <Icon nome="cadeado" tamanho={15} /> {t('settings.machines.readOnly')}
+          <Icon name="cadeado" size={15} /> {t('settings.machines.readOnly')}
         </p>
       )}
 
@@ -95,7 +95,7 @@ export function MachinesSection() {
             <code>--servico</code>
             {t('settings.machines.run.after')}
           </p>
-          <Command comando={command.comando} />
+          <Command command={command.comando} />
           <Button pequeno tipo="fantasma" onClick={() => setCommand(null)}>
             {t('settings.machines.done')}
           </Button>
@@ -111,10 +111,10 @@ export function MachinesSection() {
                 <span className="item-sub">{t('settings.machines.agents.hint')}</span>
               </div>
               <Choice
-                rotulo={t('settings.machines.agents.title')}
-                desativado={!panel.permissoes.includes('maquinas.gerenciar')}
-                valor={panel.workspace.ajustes.maquinaPadraoId ?? 'nenhuma'}
-                opcoes={[
+                label={t('settings.machines.agents.title')}
+                disabled={!panel.permissoes.includes('maquinas.gerenciar')}
+                value={panel.workspace.ajustes.maquinaPadraoId ?? 'nenhuma'}
+                options={[
                   ...panel.maquinas.map((x) => ({
                     valor: x.id,
                     rotulo: x.nome,
@@ -126,7 +126,7 @@ export function MachinesSection() {
                     sub: t('settings.machines.none.hint'),
                   },
                 ]}
-                muda={async (v) => {
+                onChange={async (v) => {
                   setDefaultError('')
                   try {
                     await api.ajusta(ws, { ajustes: { maquinaPadraoId: v === 'nenhuma' ? null : v } })
@@ -154,11 +154,11 @@ export function MachinesSection() {
           panel.maquinas.map((m) => (
             <MachineCard
               key={m.id}
-              maquina={m}
-              agentes={panel.agentes.filter((a) => agentMachine(a, panel.workspace) === m.id)}
-              pode={can}
+              machine={m}
+              agents={panel.agentes.filter((a) => agentMachine(a, panel.workspace) === m.id)}
+              can={can}
               assume={(a) => can || approve(panel, eu, a)}
-              novoComando={async () => {
+              onNewCommand={async () => {
                 const r = await api.novoTokenMaquina(ws, m.id)
                 setCommand({ maquinaId: m.id, comando: r.comando })
               }}
@@ -180,7 +180,7 @@ export function MachinesSection() {
                 onClick={() => chooseType(tp.tipo)}
               >
                 <span className="maquina-icone">
-                  <Icon nome={tp.icone} tamanho={18} />
+                  <Icon name={tp.icone} size={18} />
                 </span>
                 <strong>
                   {tp.titulo}{' '}
@@ -208,7 +208,7 @@ export function MachinesSection() {
               </Button>
             </form>
           )}
-          {fresh === 'cloud' && <NewInCloud ws={ws} pronto={() => setNew(null)} />}
+          {fresh === 'cloud' && <NewInCloud ws={ws} onReady={() => setNew(null)} />}
           {error && <p className="erro-texto">{error}</p>}
         </section>
       )}

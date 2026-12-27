@@ -6,52 +6,52 @@ import { Icon } from '../../../primitives/Icon'
 import { type ListProvider, providerSummary } from './providerCount'
 
 export function ProvidersSummary({
-  contas,
-  agentes,
-  claudeDetectado,
-  chaves,
-  filtro,
-  muda,
+  accounts,
+  agents,
+  detectedClaude,
+  keys,
+  filter,
+  onChange,
   logo,
 }: {
-  contas: AiAccount[]
-  agentes: Agent[]
-  claudeDetectado: boolean
-  chaves: ListProvider[]
-  filtro: ListProvider | null
-  muda: (p: ListProvider | null) => void
+  accounts: AiAccount[]
+  agents: Agent[]
+  detectedClaude: boolean
+  keys: ListProvider[]
+  filter: ListProvider | null
+  onChange: (p: ListProvider | null) => void
   logo: (p: ListProvider) => ReactNode
 }) {
   const { t } = useT()
-  const list = providerSummary(contas, agentes, { claudeDetectado, chaves })
+  const list = providerSummary(accounts, agents, { claudeDetectado: detectedClaude, chaves: keys })
   const connected = list.filter((p) => p.conectado || p.contas > 0)
   const other = list.filter((p) => !p.conectado && p.contas === 0)
   const line = (p: (typeof list)[number]) => (
     <li key={p.id}>
       <button
         type="button"
-        className={`linha-app linha-provedor${filtro === p.id ? ' escolhida' : ''}`}
-        aria-pressed={filtro === p.id}
-        onClick={() => muda(filtro === p.id ? null : p.id)}
+        className={`linha-app linha-provedor${filter === p.id ? ' escolhida' : ''}`}
+        aria-pressed={filter === p.id}
+        onClick={() => onChange(filter === p.id ? null : p.id)}
       >
         {logo(p.id)}
         <span className="item-textos">
           <span className="item-nome">
             {p.nome}{' '}
             {p.atencao === 'invalida' && (
-              <Label papel="erro" icone="aviso">
+              <Label kind="erro" icon="aviso">
                 {t('settings.ai.summary.signinAgain')}
               </Label>
             )}
             {p.atencao === 'limite' && (
-              <Label papel="atencao" icone="aviso">
+              <Label kind="atencao" icon="aviso">
                 {t('settings.ai.summary.atLimit')}
               </Label>
             )}
           </span>
           <span className="item-sub">{p.texto}</span>
         </span>
-        <Icon nome={filtro === p.id ? 'x' : 'direita'} tamanho={16} />
+        <Icon name={filter === p.id ? 'x' : 'direita'} size={16} />
       </button>
     </li>
   )

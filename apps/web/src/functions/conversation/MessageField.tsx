@@ -47,13 +47,13 @@ export function readyTimes(now = new Date()) {
   return list
 }
 
-function ChooseTime({ escolhe, fecha }: { escolhe: (when: number) => void; fecha: () => void }) {
+function ChooseTime({ onChoose, onClose }: { onChoose: (when: number) => void; onClose: () => void }) {
   const { t } = useT()
   useEvent('documento', 'keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.fundo-modal, .balao')) return
     e.preventDefault()
     e.stopPropagation()
-    fecha()
+    onClose()
   })
   const [day, setDay] = useState(isoDay(new Date(Date.now() + 86_400_000)))
   const [hour, setHour] = useState('09:00')
@@ -68,59 +68,59 @@ function ChooseTime({ escolhe, fecha }: { escolhe: (when: number) => void; fecha
           key={x.rotulo}
           type="button"
           className="botao botao-secundario botao-p"
-          onClick={() => escolhe(x.quando)}
+          onClick={() => onChoose(x.quando)}
         >
           {x.rotulo}
         </button>
       ))}
       <span className="agenda-outro">
-        <DateChoice rotulo={t('chat.compose.day')} valor={day} muda={setDay} limpar={false} tamanho="p" />
+        <DateChoice label={t('chat.compose.day')} value={day} onChange={setDay} clear={false} size="p" />
         <Choice
-          rotulo={t('chat.compose.hour')}
-          valor={hour}
-          opcoes={HOURS.map((x) => ({ valor: x, rotulo: x }))}
-          muda={setHour}
+          label={t('chat.compose.hour')}
+          value={hour}
+          options={HOURS.map((x) => ({ valor: x, rotulo: x }))}
+          onChange={setHour}
         />
         <button
           type="button"
           className="botao botao-principal botao-p"
           disabled={chosen < Date.now() + 60_000}
-          onClick={() => escolhe(chosen)}
+          onClick={() => onChoose(chosen)}
         >
           {t('chat.compose.schedule')}
         </button>
       </span>
-      <button type="button" className="botao-icone" aria-label={t('chat.compose.close')} onClick={fecha}>
-        <Icon nome="x" tamanho={14} />
+      <button type="button" className="botao-icone" aria-label={t('chat.compose.close')} onClick={onClose}>
+        <Icon name="x" size={14} />
       </button>
     </fieldset>
   )
 }
 
 export function MessageField({
-  para,
-  envia,
-  anexa,
-  agente,
+  to,
+  onSend,
+  attach,
+  agent,
   placeholder,
-  onDigitando,
-  trabalhando,
-  parar,
-  agenda,
+  onTyping,
+  working,
+  stop: parar,
+  schedule,
 }: {
-  para: string
-  envia: (
+  to: string
+  onSend: (
     t: string,
     attachments?: string[],
     voice?: { anexo: string; duracaoMs: number; transcricao?: string },
   ) => Promise<void>
-  agenda?: ((t: string, when: number) => Promise<void>) | undefined
-  anexa?: ((f: File) => Promise<{ id: string }>) | undefined
-  agente?: Agent | null | undefined
+  schedule?: ((t: string, when: number) => Promise<void>) | undefined
+  attach?: ((f: File) => Promise<{ id: string }>) | undefined
+  agent?: Agent | null | undefined
   placeholder?: string | undefined
-  onDigitando?: ((yes: boolean) => void) | undefined
-  trabalhando?: boolean | undefined
-  parar?: (() => void) | undefined
+  onTyping?: ((yes: boolean) => void) | undefined
+  working?: boolean | undefined
+  stop?: (() => void) | undefined
 }) {
   const { t } = useT()
   const agents = useAppState((e) => e.painel?.agentes)
@@ -134,7 +134,7 @@ export function MessageField({
   const selector = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<PendingEntry[]>([])
   const boot = (fs: File[]) => {
-    if (!anexa) return
+    if (!attach) return
     for (const f of fs.slice(0, 10)) {
       const chave = `${f.name}-${f.size}-${Math.random()}`
       if (f.size > ATTACHMENT_LIMIT) {
@@ -145,7 +145,7 @@ export function MessageField({
         continue
       }
       setPending((p) => [...p, { chave, nome: f.name, tamanho: f.size, estado: 'subindo' }])
-      anexa(f).then(
+      attach(f).then(
         (a) =>
           setPending((p) => p.map((x) => (x.chave === chave ? { ...x, estado: 'pronto', id: a.id } : x))),
         (e) =>
@@ -169,7 +169,7 @@ export function MessageField({
     await recorder.comeca().catch((e) => setError((e as Error).message))
   }
   const sendVoice = async () => {
-    if (!anexa) return
+    if (!attach) return
     setError('')
     const g = await recorder.para()
     if (!g) {
@@ -184,10 +184,10 @@ export function MessageField({
     try {
       const ext = g.audio.type.includes('mp4') ? 'm4a' : g.audio.type.includes('ogg') ? 'ogg' : 'webm'
       const [a, spoken] = await Promise.all([
-        anexa(new File([g.audio], `voz.${ext}`, { type: g.audio.type.split(';')[0] })),
+        attach(new File([g.audio], `voz.${ext}`, { type: g.audio.type.split(';')[0] })),
         ws ? listen(ws, g.audio, g.duracaoMs).catch(() => '') : '',
       ])
-      await envia('', [a.id], {
+      await onSend('', [a.id], {
         anexo: a.id,
         duracaoMs: g.duracaoMs,
         ...(spoken.trim() ? { transcricao: spoken.trim() } : {}),
@@ -199,10 +199,10 @@ export function MessageField({
     }
   }
   const rising = pending.some((p) => p.estado === 'subindo')
-  const agentId = agente?.id
-  const expression = agente?.expressao
+  const agentId = agent?.id
+  const expression = agent?.expressao
   const sleeping = useRef(false)
-  sleeping.current = agente?.estado === 'sleeping'
+  sleeping.current = agent?.estado === 'sleeping'
   const typing = useTyping(
     () =>
       createTyping({
@@ -226,14 +226,14 @@ export function MessageField({
   const skills =
     openItem && bar !== undefined
       ? (habilidades ?? [])
-          .filter((h) => (!h.agenteId || h.agenteId === agente?.id) && h.nome.startsWith(bar))
+          .filter((h) => (!h.agenteId || h.agenteId === agent?.id) && h.nome.startsWith(bar))
           .slice(0, 6)
       : []
   const [sel, setSel] = useState(0)
   const options = suggestions.length ? suggestions.length : skills.length
   useWhenChange([mention, bar], () => setSel(0))
 
-  useTypingNotice(text, onDigitando)
+  useTypingNotice(text, onTyping)
 
   useTextHeight(ref, text, 240)
 
@@ -246,7 +246,7 @@ export function MessageField({
     try {
       await sendWithGesture(
         t,
-        (x) => envia(x, ready),
+        (x) => onSend(x, ready),
         (r) => {
           if (agentId) react(agentId, r, { daPessoa: true })
         },
@@ -308,7 +308,7 @@ export function MessageField({
                 className={sel === i ? 'sel' : ''}
                 onClick={() => choose(i)}
               >
-                <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />
+                <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={22} />
                 <strong>{a.nome}</strong>
                 <span className="sugestao-funcao">{a.funcao}</span>
                 {sel === i && (
@@ -330,7 +330,7 @@ export function MessageField({
                 onClick={() => choose(i)}
               >
                 <span className="habilidade-icone pequeno">
-                  <Icon nome="raio" tamanho={13} />
+                  <Icon name="raio" size={13} />
                 </span>
                 <code>/{h.nome}</code>
                 <span className="discreto">{h.titulo}</span>
@@ -348,7 +348,7 @@ export function MessageField({
         <ul className="anexos-pendentes" aria-label={t('chat.compose.attached')}>
           {pending.map((p) => (
             <li key={p.chave} className={`anexo-pendente ${p.estado}`} title={p.erro ?? p.nome}>
-              <Icon nome={p.estado === 'erro' ? 'aviso' : 'arquivo'} tamanho={14} />
+              <Icon name={p.estado === 'erro' ? 'aviso' : 'arquivo'} size={14} />
               <span className="anexo-nome">{p.nome}</span>
               <span className="discreto">
                 {p.estado === 'subindo'
@@ -362,7 +362,7 @@ export function MessageField({
                 aria-label={t('chat.compose.removeFile', { nome: p.nome })}
                 onClick={() => setPending((x) => x.filter((y) => y.chave !== p.chave))}
               >
-                <Icon nome="x" tamanho={12} />
+                <Icon name="x" size={12} />
               </button>
             </li>
           ))}
@@ -372,15 +372,15 @@ export function MessageField({
       <div
         className="campo-pilula"
         onDragOver={(e) => {
-          if (anexa && e.dataTransfer.types.includes('Files')) e.preventDefault()
+          if (attach && e.dataTransfer.types.includes('Files')) e.preventDefault()
         }}
         onDrop={(e) => {
-          if (!anexa || !e.dataTransfer.files.length) return
+          if (!attach || !e.dataTransfer.files.length) return
           e.preventDefault()
           boot([...e.dataTransfer.files])
         }}
       >
-        {anexa && (
+        {attach && (
           <input
             ref={selector}
             type="file"
@@ -400,7 +400,7 @@ export function MessageField({
             aria-expanded={more}
             onClick={() => setMore((v) => !v)}
           >
-            <Icon nome="mais" tamanho={16} />
+            <Icon name="mais" size={16} />
           </button>
           {more && (
             <div className="menu menu-cima">
@@ -412,8 +412,7 @@ export function MessageField({
                   ref.current?.focus()
                 }}
               >
-                <Icon nome="bot" tamanho={15} /> {t('chat.compose.callAgent')}{' '}
-                <kbd className="menu-kbd">@</kbd>
+                <Icon name="bot" size={15} /> {t('chat.compose.callAgent')} <kbd className="menu-kbd">@</kbd>
               </button>
               <button
                 type="button"
@@ -423,10 +422,9 @@ export function MessageField({
                   ref.current?.focus()
                 }}
               >
-                <Icon nome="raio" tamanho={15} /> {t('chat.compose.useSkill')}{' '}
-                <kbd className="menu-kbd">/</kbd>
+                <Icon name="raio" size={15} /> {t('chat.compose.useSkill')} <kbd className="menu-kbd">/</kbd>
               </button>
-              {anexa && (
+              {attach && (
                 <button
                   type="button"
                   onClick={() => {
@@ -434,10 +432,10 @@ export function MessageField({
                     selector.current?.click()
                   }}
                 >
-                  <Icon nome="arquivo" tamanho={15} /> {t('chat.compose.attach')}
+                  <Icon name="arquivo" size={15} /> {t('chat.compose.attach')}
                 </button>
               )}
-              {anexa && !text.trim() && !pending.length && (
+              {attach && !text.trim() && !pending.length && (
                 <button
                   type="button"
                   onClick={() => {
@@ -445,7 +443,7 @@ export function MessageField({
                     void recordVoice()
                   }}
                 >
-                  <Icon nome="mic" tamanho={15} /> {t('chat.compose.voiceMessage')}
+                  <Icon name="mic" size={15} /> {t('chat.compose.voiceMessage')}
                 </button>
               )}
             </div>
@@ -477,7 +475,7 @@ export function MessageField({
           onKeyDown={key}
           onPaste={(e) => {
             const fs = [...e.clipboardData.files]
-            if (anexa && fs.length) {
+            if (attach && fs.length) {
               e.preventDefault()
               boot(fs)
             }
@@ -485,9 +483,9 @@ export function MessageField({
           placeholder={
             dictation.ativo
               ? t('chat.compose.speakNow')
-              : (placeholder ?? t('chat.compose.messageTo', { para }))
+              : (placeholder ?? t('chat.compose.messageTo', { para: to }))
           }
-          aria-label={t('chat.compose.messageTo', { para })}
+          aria-label={t('chat.compose.messageTo', { para: to })}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={suggestions.length > 0 || skills.length > 0}
@@ -503,7 +501,7 @@ export function MessageField({
             disabled={sending}
             onClick={dita}
           >
-            <Icon nome="mic" tamanho={16} />
+            <Icon name="mic" size={16} />
           </button>
         )}
         {recorder.gravando ? (
@@ -513,7 +511,7 @@ export function MessageField({
             aria-label={t('chat.compose.sendAudio')}
             onClick={sendVoice}
           >
-            <Icon nome="enviar" tamanho={16} />
+            <Icon name="enviar" size={16} />
           </button>
         ) : dictation.ativo ? (
           <>
@@ -538,7 +536,7 @@ export function MessageField({
               title={t('chat.compose.cancelDictationHint')}
               onClick={dictation.cancela}
             >
-              <Icon nome="x" tamanho={16} />
+              <Icon name="x" size={16} />
             </button>
             <button
               type="button"
@@ -548,10 +546,10 @@ export function MessageField({
               disabled={dictation.estado === 'terminando'}
               onClick={dictation.termina}
             >
-              <Icon nome="ok" tamanho={16} />
+              <Icon name="ok" size={16} />
             </button>
           </>
-        ) : trabalhando && !text.trim() && !pending.length && parar ? (
+        ) : working && !text.trim() && !pending.length && parar ? (
           <button
             type="button"
             className="campo-enviar parar"
@@ -563,7 +561,7 @@ export function MessageField({
           </button>
         ) : (
           <>
-            {agenda && text.trim() && !pending.length && (
+            {schedule && text.trim() && !pending.length && (
               <button
                 type="button"
                 className="campo-enviar campo-agendar"
@@ -573,7 +571,7 @@ export function MessageField({
                 disabled={sending}
                 onClick={() => setScheduling((v) => !v)}
               >
-                <Icon nome="relogio" tamanho={16} />
+                <Icon name="relogio" size={16} />
               </button>
             )}
             <button
@@ -583,22 +581,22 @@ export function MessageField({
               disabled={(!text.trim() && !ready.length) || sending || rising}
               onClick={send}
             >
-              <Icon nome="enviar" tamanho={16} />
+              <Icon name="enviar" size={16} />
             </button>
           </>
         )}
       </div>
-      {agenda && scheduling && text.trim() && (
+      {schedule && scheduling && text.trim() && (
         <ChooseTime
-          fecha={() => {
+          onClose={() => {
             setScheduling(false)
             ref.current?.focus()
           }}
-          escolhe={async (when) => {
+          onChoose={async (when) => {
             setError('')
             setSending(true)
             try {
-              await agenda(text.trim(), when)
+              await schedule(text.trim(), when)
               setText('')
               setScheduling(false)
             } catch (e) {

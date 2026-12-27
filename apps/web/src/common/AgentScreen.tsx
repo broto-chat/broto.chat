@@ -28,12 +28,12 @@ export function AgentScreen({
   if (!panel || !machine) return null
   return (
     <ScreenViewer
-      agente={agent}
-      maquina={machine}
-      assumir={takeOver}
-      possoAssumir={panel.permissoes.includes('maquinas.gerenciar') || approve(panel, me, agent)}
-      alterna={setTakeOver}
-      fecha={close}
+      agent={agent}
+      machine={machine}
+      assume={takeOver}
+      canAssume={panel.permissoes.includes('maquinas.gerenciar') || approve(panel, me, agent)}
+      onToggle={setTakeOver}
+      onClose={close}
     />
   )
 }

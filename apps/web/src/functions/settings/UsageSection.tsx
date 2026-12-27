@@ -282,13 +282,13 @@ export function Audit() {
     if (e.atorTipo === 'agent') {
       const a = panel?.agentes.find((x) => x.id === e.atorId)
       return a ? (
-        <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={28} />
+        <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={28} />
       ) : (
         <span className="avatar-pessoa pequeno">?</span>
       )
     }
     const m = panel?.membros.find((x) => x.id === e.atorId)
-    return m ? <PersonAvatar nome={m.nome} tamanho={28} /> : <span className="avatar-pessoa pequeno">·</span>
+    return m ? <PersonAvatar name={m.nome} size={28} /> : <span className="avatar-pessoa pequeno">·</span>
   }
   const name = (e: BrotoEvent) =>
     e.atorTipo === 'agent'
@@ -296,7 +296,7 @@ export function Audit() {
       : panel?.membros.find((m) => m.id === e.atorId)?.nome
   return (
     <>
-      <SettingsTop titulo={t('settings.history.title')} texto={t('settings.history.hint')}>
+      <SettingsTop title={t('settings.history.title')} text={t('settings.history.hint')}>
         <Button
           pequeno
           tipo="fantasma"
@@ -317,36 +317,36 @@ export function Audit() {
           CSV
         </Button>
       </SettingsTop>
-      <HistoryTabs atual="audit" />
+      <HistoryTabs current="audit" />
       <div className="linha filtros-linha margem-baixo">
         <Choice
-          rotulo={t('settings.audit.period')}
-          tamanho="p"
-          valor={period}
-          opcoes={[
+          label={t('settings.audit.period')}
+          size="p"
+          value={period}
+          options={[
             { valor: '1', rotulo: t('settings.audit.last24h') },
             { valor: '7', rotulo: t('settings.audit.last7d') },
             { valor: '30', rotulo: t('settings.audit.last30d') },
             { valor: '90', rotulo: t('settings.audit.last90d') },
             { valor: 'tudo', rotulo: t('settings.audit.sinceStart') },
           ]}
-          muda={setPeriod}
+          onChange={setPeriod}
         />
         <Choice
-          rotulo={t('settings.audit.who')}
-          tamanho="p"
-          valor={actor}
-          opcoes={[
+          label={t('settings.audit.who')}
+          size="p"
+          value={actor}
+          options={[
             { valor: '', rotulo: t('settings.audit.everyone') },
             ...(panel?.membros ?? []).map((m) => ({
               valor: m.id,
               rotulo: m.nome,
               grupo: t('settings.audit.people'),
-              marca: <PersonAvatar nome={m.nome} tamanho={20} />,
+              marca: <PersonAvatar name={m.nome} size={20} />,
             })),
             ...(panel?.agentes ?? []).map((a) => ({ ...agentOption(a), grupo: t('settings.audit.agents') })),
           ]}
-          muda={setActor}
+          onChange={setActor}
         />
       </div>
       <div className="filtros">
@@ -373,7 +373,7 @@ export function Audit() {
               </span>
             </div>
             <span className="auditoria-tipo" title={e.tipo}>
-              <Icon nome={eventIcon(e.tipo)} tamanho={15} />
+              <Icon name={eventIcon(e.tipo)} size={15} />
             </span>
           </div>
         ))}

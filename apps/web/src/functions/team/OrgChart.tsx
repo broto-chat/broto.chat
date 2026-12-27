@@ -53,10 +53,10 @@ function useTarget(accept: (a: Drag) => boolean, drop: (a: Drag) => void) {
   }
 }
 
-export function OrgChart({ pessoa }: { pessoa?: string | undefined }) {
+export function OrgChart({ person }: { person?: string | undefined }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
-  const [mode, setMode] = useState<'pessoa' | 'setor'>(pessoa ? 'pessoa' : 'setor')
+  const [mode, setMode] = useState<'pessoa' | 'setor'>(person ? 'pessoa' : 'setor')
   const [organize, setOrganize] = useState<Agent | null>(null)
   if (!panel) return null
   const main = panel.agentes.find((a) => a.id === panel.workspace.ajustes.principalId)
@@ -65,10 +65,10 @@ export function OrgChart({ pessoa }: { pessoa?: string | undefined }) {
       <section className="tm-coluna tm-org">
         <div className="tm-barra">
           <Segmented
-            rotulo={t('team.org.modeLabel')}
-            valor={mode}
-            muda={setMode}
-            opcoes={[
+            label={t('team.org.modeLabel')}
+            value={mode}
+            onChange={setMode}
+            options={[
               { valor: 'pessoa', texto: t('team.org.byPerson') },
               { valor: 'setor', texto: t('team.org.byDepartment') },
             ]}
@@ -84,7 +84,7 @@ export function OrgChart({ pessoa }: { pessoa?: string | undefined }) {
         <div className="tm-org-raiz">
           <div className="tm-no">
             <span className="tm-logo">
-              <Icon nome="broto" tamanho={16} />
+              <Icon name="broto" size={16} />
             </span>
             <span className="tm-no-textos">
               <strong>{panel.workspace.nome}</strong>
@@ -96,11 +96,11 @@ export function OrgChart({ pessoa }: { pessoa?: string | undefined }) {
               <span className="tm-fio" />
               <button type="button" className="tm-no" onClick={() => setOrganize(main)}>
                 <Broto
-                  cor={main.cor}
-                  agenteId={main.id}
-                  expressao={main.expressao}
-                  estado={main.estado}
-                  tamanho={32}
+                  color={main.cor}
+                  agentId={main.id}
+                  expression={main.expressao}
+                  state={main.estado}
+                  size={32}
                 />
                 <span>{t('team.org.withYou', { name: main.nome })}</span>
               </button>
@@ -108,25 +108,31 @@ export function OrgChart({ pessoa }: { pessoa?: string | undefined }) {
           )}
         </div>
         {mode === 'pessoa' ? (
-          <ByPerson organiza={setOrganize} foco={pessoa} />
+          <ByPerson onOrganize={setOrganize} focus={person} />
         ) : (
-          <ByDepartment organiza={setOrganize} />
+          <ByDepartment onOrganize={setOrganize} />
         )}
       </section>
       {organize && (
         <Modal
-          titulo={t('team.org.organize', { name: organize.nome })}
-          texto={organize.funcao || undefined}
-          fecha={() => setOrganize(null)}
+          title={t('team.org.organize', { name: organize.nome })}
+          text={organize.funcao || undefined}
+          onClose={() => setOrganize(null)}
         >
-          <WithWho agente={organize} compacto />
+          <WithWho agent={organize} compact />
         </Modal>
       )}
     </div>
   )
 }
 
-export function ByPerson({ organiza, foco }: { organiza: (a: Agent) => void; foco?: string | undefined }) {
+export function ByPerson({
+  onOrganize,
+  focus: foco,
+}: {
+  onOrganize: (a: Agent) => void
+  focus?: string | undefined
+}) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
@@ -153,27 +159,27 @@ export function ByPerson({ organiza, foco }: { organiza: (a: Agent) => void; foc
           key={m.id}
           id={m.id}
           focada={m.id === foco}
-          titulo={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
-          nome={m.nome}
+          title={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
+          name={m.nome}
           sub={ROLE_NAME[m.cargo]}
-          marca={<AvatarPerson nome={m.nome} tamanho={26} voce={m.id === eu} />}
+          mark={<AvatarPerson name={m.nome} size={26} you={m.id === eu} />}
         >
-          <Tree agentes={agentes} organiza={organiza} />
+          <Tree agents={agentes} onOrganize={onOrganize} />
         </PersonColumn>
       ))}
       {(withoutNobody.length > 0 || panel.agentes.length === 0) && (
         <PersonColumn
           id={null}
-          titulo={t('team.org.admins')}
+          title={t('team.org.admins')}
           sub={t('team.org.adminsSub')}
-          marca={
+          mark={
             <span className="org-icone">
-              <Icon nome="escudo" tamanho={14} />
+              <Icon name="escudo" size={14} />
             </span>
           }
         >
           {withoutNobody.length ? (
-            <Tree agentes={withoutNobody} organiza={organiza} />
+            <Tree agents={withoutNobody} onOrganize={onOrganize} />
           ) : (
             <p className="discreto pequeno org-vazio">{t('team.org.nobody')}</p>
           )}
@@ -185,19 +191,19 @@ export function ByPerson({ organiza, foco }: { organiza: (a: Agent) => void; foc
 
 function PersonColumn({
   id,
-  titulo,
-  nome,
+  title,
+  name: nome,
   sub,
-  marca,
+  mark,
   focada = false,
   children,
 }: {
   focada?: boolean
   id: string | null
-  titulo: string
-  nome?: string
+  title: string
+  name?: string
   sub: string
-  marca: ReactNode
+  mark: ReactNode
   children: ReactNode
 }) {
   const { t } = useT()
@@ -213,7 +219,7 @@ function PersonColumn({
       if (!manage(panel, eu, agentEntry))
         return noticesNotify(t('team.org.onlyOwner', { name: agentEntry.nome }), { erro: true })
       changeInBatch([agentEntry], { responsavelId: id }, (n) =>
-        id ? t('team.org.nowLooksAfter', { who: nome ?? titulo, n }) : t('team.org.adminsNow', { n }),
+        id ? t('team.org.nowLooksAfter', { who: nome ?? title, n }) : t('team.org.adminsNow', { n }),
       )
     },
   )
@@ -225,9 +231,9 @@ function PersonColumn({
         className={`org-no org-pessoa ${target.sobre ? 'alvo-drop' : ''}`}
         {...target.props}
       >
-        {marca}
+        {mark}
         <span className="org-textos">
-          <strong>{titulo}</strong>
+          <strong>{title}</strong>
           <span className="discreto pequeno">{sub}</span>
         </span>
       </div>
@@ -236,26 +242,34 @@ function PersonColumn({
   )
 }
 
-function Tree({ agentes, organiza }: { agentes: Agent[]; organiza: (a: Agent) => void }) {
-  const inIn = tree(agentes)
+function Tree({ agents, onOrganize }: { agents: Agent[]; onOrganize: (a: Agent) => void }) {
+  const inIn = tree(agents)
   if (!inIn.length) return null
   return (
     <ul className="org-arvore">
       {inIn.map((n) => (
-        <Branch key={n.agente.id} no={n} organiza={organiza} raiz />
+        <Branch key={n.agente.id} node={n} onOrganize={onOrganize} root />
       ))}
     </ul>
   )
 }
 
-function Branch({ no, organiza, raiz = false }: { no: Node; organiza: (a: Agent) => void; raiz?: boolean }) {
+function Branch({
+  node,
+  onOrganize,
+  root = false,
+}: {
+  node: Node
+  onOrganize: (a: Agent) => void
+  root?: boolean
+}) {
   return (
     <li>
-      <AgentCard agente={no.agente} organiza={organiza} mostraChefe={raiz} />
-      {no.filhos.length > 0 && (
+      <AgentCard agent={node.agente} onOrganize={onOrganize} showBoss={root} />
+      {node.filhos.length > 0 && (
         <ul className="org-arvore">
-          {no.filhos.map((f) => (
-            <Branch key={f.agente.id} no={f} organiza={organiza} />
+          {node.filhos.map((f) => (
+            <Branch key={f.agente.id} node={f} onOrganize={onOrganize} />
           ))}
         </ul>
       )}
@@ -264,13 +278,13 @@ function Branch({ no, organiza, raiz = false }: { no: Node; organiza: (a: Agent)
 }
 
 function AgentCard({
-  agente: a,
-  organiza,
-  mostraChefe,
+  agent: a,
+  onOrganize,
+  showBoss,
 }: {
-  agente: Agent
-  organiza: (a: Agent) => void
-  mostraChefe: boolean
+  agent: Agent
+  onOrganize: (a: Agent) => void
+  showBoss: boolean
 }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
@@ -311,11 +325,11 @@ function AgentCard({
     >
       <button type="button" className="org-agente-abre" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
         <Broto
-          cor={a.cor}
-          agenteId={a.id}
-          expressao={a.expressao}
-          estado={a.pausado ? 'sleeping' : a.estado}
-          tamanho={28}
+          color={a.cor}
+          agentId={a.id}
+          expression={a.expressao}
+          state={a.pausado ? 'sleeping' : a.estado}
+          size={28}
         />
         <span className="org-textos">
           <strong>{a.nome}</strong>
@@ -325,7 +339,7 @@ function AgentCard({
               ? `, ${t(a.pausado ? 'team.status.paused' : 'team.status.sleeping').toLowerCase()}`
               : ''}
           </span>
-          {boss && mostraChefe && (
+          {boss && showBoss && (
             <span className="org-responde">{t('team.org.answersTo', { name: boss.nome })}</span>
           )}
         </span>
@@ -342,9 +356,9 @@ function AgentCard({
         className="botao-icone org-organiza"
         aria-label={t('team.org.handleLabel', { name: a.nome })}
         data-dica={t('team.org.handleTip')}
-        onClick={() => organiza(a)}
+        onClick={() => onOrganize(a)}
       >
-        <Icon nome="alca" tamanho={14} />
+        <Icon name="alca" size={14} />
       </button>
     </div>
   )
@@ -362,7 +376,7 @@ async function supervisor(ws: string, s: Department, a: Agent, t: ReturnType<typ
   }
 }
 
-export function ByDepartment({ organiza }: { organiza: (a: Agent) => void }) {
+export function ByDepartment({ onOrganize }: { onOrganize: (a: Agent) => void }) {
   const panel = useAppState((e) => e.painel)
   if (!panel) return null
   const without = panel.agentes.filter((a) => !panel.setores.some((s) => s.id === a.setorId))
@@ -371,24 +385,24 @@ export function ByDepartment({ organiza }: { organiza: (a: Agent) => void }) {
       {panel.setores.map((s) => (
         <DepartmentColumn
           key={s.id}
-          setor={s}
-          agentes={panel.agentes.filter((a) => a.setorId === s.id)}
-          organiza={organiza}
+          department={s}
+          agents={panel.agentes.filter((a) => a.setorId === s.id)}
+          onOrganize={onOrganize}
         />
       ))}
-      <DepartmentColumn setor={null} agentes={without} organiza={organiza} />
+      <DepartmentColumn department={null} agents={without} onOrganize={onOrganize} />
     </div>
   )
 }
 
 function DepartmentColumn({
-  setor: s,
-  agentes,
-  organiza,
+  department: s,
+  agents,
+  onOrganize,
 }: {
-  setor: Department | null
-  agentes: Agent[]
-  organiza: (a: Agent) => void
+  department: Department | null
+  agents: Agent[]
+  onOrganize: (a: Agent) => void
 }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
@@ -436,13 +450,13 @@ function DepartmentColumn({
             style={s ? ({ background: agentColor[s.cor as keyof typeof agentColor] } as never) : undefined}
           />
           <strong>{s?.nome ?? t('team.org.noDepartmentName')}</strong>
-          <small>{plural('team.count.agents', agentes.length)}</small>
+          <small>{plural('team.count.agents', agents.length)}</small>
         </span>
         <small>{s ? line.join(' · ') : t('team.org.dragToDepartment')}</small>
       </div>
       <div className="org-galhos">
-        {agentes.length ? (
-          <Tree agentes={agentes} organiza={organiza} />
+        {agents.length ? (
+          <Tree agents={agents} onOrganize={onOrganize} />
         ) : (
           <p className="org-vazio">{s ? t('team.org.dragHere') : t('team.org.allHaveDepartment')}</p>
         )}

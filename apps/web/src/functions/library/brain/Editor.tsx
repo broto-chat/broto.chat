@@ -20,20 +20,20 @@ import { Icon } from '../../../primitives/Icon'
 import { type CommonAuthor, Point, tokens, WRITING } from './common'
 
 export function Proposal({
-  nota,
-  autor,
+  note,
+  author,
   age,
 }: {
-  nota: WikiPage
-  autor: CommonAuthor
+  note: WikiPage
+  author: CommonAuthor
   age: (f: () => Promise<unknown>) => Promise<void>
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [see, setSee] = useState(false)
-  const p = nota.proposta
+  const p = note.proposta
   if (!p) return null
-  const who = autor('agent', p.agenteId)?.nome ?? t('library.review.anAgent')
+  const who = author('agent', p.agenteId)?.nome ?? t('library.review.anAgent')
   return (
     <section className="leitura-proposta" aria-label={t('library.reading.forReview')}>
       <p>
@@ -48,7 +48,7 @@ export function Proposal({
         <button
           type="button"
           className="secoes-botao principal"
-          onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}
+          onClick={() => age(() => api.revisaNota(ws, note.id, 'aceitar'))}
         >
           {t('library.review.accept')}
         </button>
@@ -58,19 +58,19 @@ export function Proposal({
         <button
           type="button"
           className="secoes-botao liso"
-          onClick={() => age(() => api.revisaNota(ws, nota.id, 'descartar'))}
+          onClick={() => age(() => api.revisaNota(ws, note.id, 'descartar'))}
         >
           {t('library.review.discard')}
         </button>
       </div>
-      {see && <Difference antes={`${nota.resumo}\n\n${nota.corpo}`} depois={`${p.resumo}\n\n${p.corpo}`} />}
+      {see && <Difference before={`${note.resumo}\n\n${note.corpo}`} after={`${p.resumo}\n\n${p.corpo}`} />}
     </section>
   )
 }
 
-export function Difference({ antes, depois }: { antes: string; depois: string }) {
-  const a = antes.split('\n')
-  const b = depois.split('\n')
+export function Difference({ before, after }: { before: string; after: string }) {
+  const a = before.split('\n')
+  const b = after.split('\n')
   const m = a.length
   const n = b.length
   const t: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0))
@@ -112,34 +112,34 @@ export function Difference({ antes, depois }: { antes: string; depois: string })
 }
 
 export function Editor({
-  nota,
-  regras,
-  fecha,
+  note,
+  rules,
+  onClose,
 }: {
-  nota: WikiPage | null
-  regras: BrainRules
-  fecha: (p?: WikiPage) => void
+  note: WikiPage | null
+  rules: BrainRules
+  onClose: (p?: WikiPage) => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
-  const initial = nota ? nota.tipo : (regras.tipos[0]?.id ?? 'nota')
+  const initial = note ? note.tipo : (rules.tipos[0]?.id ?? 'nota')
   const [typeId, setTypeId] = useState(initial)
-  const [title, setTitle] = useState(nota?.titulo ?? '')
-  const [summary, setSummary] = useState(nota?.resumo ?? '')
-  const [tags, setTags] = useState(nota?.tags.join(', ') ?? '')
-  const [departmentId, setDepartmentId] = useState(nota?.setorId ?? '')
-  const [body, setBody] = useState(nota?.corpo ?? modelBody(typeOf(regras, initial)))
+  const [title, setTitle] = useState(note?.titulo ?? '')
+  const [summary, setSummary] = useState(note?.resumo ?? '')
+  const [tags, setTags] = useState(note?.tags.join(', ') ?? '')
+  const [departmentId, setDepartmentId] = useState(note?.setorId ?? '')
+  const [body, setBody] = useState(note?.corpo ?? modelBody(typeOf(rules, initial)))
   const [preview, setPreview] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
-  const type = typeOf(regras, typeId)
+  const type = typeOf(rules, typeId)
   const present = new Set(sectionsOf(body).map((s) => s.titulo.toLowerCase()))
-  const sensitive = checkSensitive(`${title}\n${summary}\n${body}`, regras.nuncaGuardar)
+  const sensitive = checkSensitive(`${title}\n${summary}\n${body}`, rules.nuncaGuardar)
 
   const swapType = (id: string) => {
-    if (!nota && body.trim() === modelBody(type).trim()) setBody(modelBody(typeOf(regras, id)))
+    if (!note && body.trim() === modelBody(type).trim()) setBody(modelBody(typeOf(rules, id)))
     setTypeId(id)
   }
   const save = async () => {
@@ -158,7 +158,7 @@ export function Editor({
       setorId: departmentId || null,
     }
     try {
-      fecha(nota ? await api.mudaPagina(ws, nota.id, d) : await api.criaPagina(ws, d))
+      onClose(note ? await api.mudaPagina(ws, note.id, d) : await api.criaPagina(ws, d))
     } catch (x) {
       setError((x as Error).message)
     } finally {
@@ -178,14 +178,14 @@ export function Editor({
 
   const groups = Object.entries(BRAIN_MODELS)
   const typeOptions = [
-    ...regras.tipos.map((tp) => ({
+    ...rules.tipos.map((tp) => ({
       valor: tp.id,
       rotulo: tp.nome,
       sub: tp.descricao,
       grupo: groups.find(([k]) => k === tp.modelo)?.[1].nome ?? t('library.editor.fromTeam'),
-      marca: <Point cor={tp.cor} />,
+      marca: <Point color={tp.cor} />,
     })),
-    ...(regras.tipos.some((tp) => tp.id === 'nota')
+    ...(rules.tipos.some((tp) => tp.id === 'nota')
       ? []
       : [
           {
@@ -193,7 +193,7 @@ export function Editor({
             rotulo: t('library.editor.looseNote'),
             sub: t('library.editor.noType'),
             grupo: t('library.editor.others'),
-            marca: <Point cor="ouro" />,
+            marca: <Point color="ouro" />,
           },
         ]),
   ]
@@ -216,34 +216,34 @@ export function Editor({
         maxLength={120}
       />
       <div className="cerebro-campos">
-        <Field rotulo={t('library.editor.type')} dica={t(WRITING[type.escrita])}>
+        <Field label={t('library.editor.type')} hint={t(WRITING[type.escrita])}>
           <Choice
-            valor={typeId}
-            opcoes={typeOptions}
-            muda={swapType}
-            rotulo={t('library.editor.noteType')}
-            cheia
+            value={typeId}
+            options={typeOptions}
+            onChange={swapType}
+            label={t('library.editor.noteType')}
+            full
           />
         </Field>
         <Field
-          rotulo={t('library.editor.whoSees')}
-          dica={departmentId ? t('library.editor.sectorOnly') : t('library.editor.allAgentsRead')}
+          label={t('library.editor.whoSees')}
+          hint={departmentId ? t('library.editor.sectorOnly') : t('library.editor.allAgentsRead')}
         >
           <Choice
-            valor={departmentId}
-            opcoes={[
+            value={departmentId}
+            options={[
               { valor: '', rotulo: t('library.editor.wholeTeam') },
               ...(panel?.setores ?? []).map((s) => ({ valor: s.id, rotulo: s.nome })),
             ]}
-            muda={setDepartmentId}
-            rotulo={t('library.editor.sector')}
-            cheia
+            onChange={setDepartmentId}
+            label={t('library.editor.sector')}
+            full
           />
         </Field>
       </div>
       <Field
-        rotulo={t('library.editor.summary')}
-        dica={t('library.editor.summaryHint', { n: summary.length })}
+        label={t('library.editor.summary')}
+        hint={t('library.editor.summaryHint', { n: summary.length })}
       >
         <input
           value={summary}
@@ -252,7 +252,7 @@ export function Editor({
           placeholder={t('library.editor.summaryPlaceholder')}
         />
       </Field>
-      <Field rotulo={t('library.editor.tags')} dica={t('library.editor.tagsHint')}>
+      <Field label={t('library.editor.tags')} hint={t('library.editor.tagsHint')}>
         <input
           value={tags}
           onChange={(e) => setTags(e.target.value)}
@@ -271,7 +271,7 @@ export function Editor({
       <div className="cerebro-escrita">
         {preview ? (
           <div className="wiki-corpo wiki-previa">
-            <TextBlock texto={body || t('library.editor.nothingYet')} />
+            <TextBlock text={body || t('library.editor.nothingYet')} />
           </div>
         ) : (
           <textarea
@@ -298,7 +298,7 @@ export function Editor({
                 return (
                   <li key={s.titulo} className={has ? 'feita' : ''}>
                     <button type="button" disabled={has} onClick={() => insert(s.titulo)}>
-                      <Icon nome={has ? 'ok' : 'mais'} tamanho={12} />
+                      <Icon name={has ? 'ok' : 'mais'} size={12} />
                       {s.titulo}
                     </button>
                     <span>{s.dica}</span>
@@ -334,7 +334,7 @@ export function Editor({
           {t('library.editor.footer', { tokens: tokens(tokensOf(body)) })}
         </span>
         <span className="espaco" />
-        <Button tipo="fantasma" pequeno onClick={() => fecha()}>
+        <Button tipo="fantasma" pequeno onClick={() => onClose()}>
           {t('library.editor.cancel')}
         </Button>
         <Button
@@ -343,7 +343,7 @@ export function Editor({
           type="submit"
           disabled={saving || !title.trim() || sensitive.length > 0}
         >
-          {nota ? t('library.editor.save') : t('library.editor.saveToBrain')}
+          {note ? t('library.editor.save') : t('library.editor.saveToBrain')}
         </Button>
       </div>
     </form>

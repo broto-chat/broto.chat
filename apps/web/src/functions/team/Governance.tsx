@@ -31,22 +31,22 @@ export function Governance() {
           {t('team.gov.intro')}{' '}
           {panel.permissoes.includes('custos.ver') && (
             <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/ai/usage`)}>
-              {t('team.gov.usageLink')} <Icon nome="direita" tamanho={12} />
+              {t('team.gov.usageLink')} <Icon name="direita" size={12} />
             </button>
           )}
         </p>
         <span className="espaco" />
         <Segmented
-          rotulo={t('team.gov.tabsLabel')}
-          valor={tab}
-          muda={setTab}
-          opcoes={[
+          label={t('team.gov.tabsLabel')}
+          value={tab}
+          onChange={setTab}
+          options={[
             { valor: 'uso', texto: t('team.gov.tabUsage') },
             { valor: 'limites', texto: t('team.gov.tabLimits') },
           ]}
         />
       </div>
-      {tab === 'uso' ? <UsageByPerson irLimites={() => setTab('limites')} /> : <Limits />}
+      {tab === 'uso' ? <UsageByPerson onGoLimits={() => setTab('limites')} /> : <Limits />}
     </section>
   )
 }
@@ -54,7 +54,7 @@ export function Governance() {
 const level = (g: number, l: number | null): Range | 'ok' =>
   l === null ? 'ok' : g >= l ? 'no' : g >= l * 0.8 ? 'perto' : 'ok'
 
-function UsageByPerson({ irLimites }: { irLimites: () => void }) {
+function UsageByPerson({ onGoLimits }: { onGoLimits: () => void }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -166,11 +166,11 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
 
       <div className="uso-filtros">
         <Choice
-          rotulo={t('team.usage.period')}
-          tamanho="p"
-          valor={days}
-          muda={setDays}
-          opcoes={[
+          label={t('team.usage.period')}
+          size="p"
+          value={days}
+          onChange={setDays}
+          options={[
             { valor: '0', rotulo: t('team.usage.thisMonth') },
             { valor: '7', rotulo: t('team.usage.lastDays', { n: 7 }) },
             { valor: '30', rotulo: t('team.usage.lastDays', { n: 30 }) },
@@ -180,11 +180,11 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
         {usage.todos && (
           <>
             <Choice
-              rotulo={t('team.usage.role')}
-              tamanho="p"
-              valor={role}
-              muda={setRole}
-              opcoes={[
+              label={t('team.usage.role')}
+              size="p"
+              value={role}
+              onChange={setRole}
+              options={[
                 { valor: '', rotulo: t('team.usage.roleAll') },
                 { valor: 'owner', rotulo: t('team.usage.owners') },
                 { valor: 'admin', rotulo: t('team.usage.admins') },
@@ -192,21 +192,21 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
                 ...panel.cargosTime.map((c) => ({
                   valor: c.id,
                   rotulo: c.nome,
-                  marca: <DepartmentMark setor={c} />,
+                  marca: <DepartmentMark department={c} />,
                 })),
               ]}
             />
             <Choice
-              rotulo={t('team.requests.agentLabel')}
-              tamanho="p"
-              valor={agent}
-              muda={setAgent}
-              opcoes={[
+              label={t('team.requests.agentLabel')}
+              size="p"
+              value={agent}
+              onChange={setAgent}
+              options={[
                 { valor: '', rotulo: t('team.usage.agentAll') },
                 ...panel.agentes.map((a) => ({
                   valor: a.id,
                   rotulo: a.nome,
-                  marca: <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={16} />,
+                  marca: <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={16} />,
                 })),
               ]}
             />
@@ -232,8 +232,8 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
       </div>
 
       {!hasLimit && panel.permissoes.includes('workspace.ajustes') && (
-        <button type="button" className="dica-faixa" onClick={irLimites}>
-          <Icon nome="ajuda" tamanho={14} /> {t('team.usage.setLimit')}{' '}
+        <button type="button" className="dica-faixa" onClick={onGoLimits}>
+          <Icon name="ajuda" size={14} /> {t('team.usage.setLimit')}{' '}
           <strong>{t('team.gov.tabLimits')}</strong>
         </button>
       )}
@@ -256,11 +256,11 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
                   >
                     {a && (
                       <Broto
-                        cor={a.cor}
-                        agenteId={a.id}
-                        expressao={a.expressao}
-                        estado={a.estado}
-                        tamanho={18}
+                        color={a.cor}
+                        agentId={a.id}
+                        expression={a.expressao}
+                        state={a.estado}
+                        size={18}
                       />
                     )}
                     <strong>
@@ -285,16 +285,16 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
       <div className="tabela-equipe tabela-uso">
         <div className="te-cabeca">
           <button type="button" className="te-ordena" onClick={() => setOrder('nome')}>
-            {t('team.people.col.person')} {order === 'nome' && <Icon nome="baixo" tamanho={11} />}
+            {t('team.people.col.person')} {order === 'nome' && <Icon name="baixo" size={11} />}
           </button>
           <span className="te-so-largo">{t('team.usage.now')}</span>
           <button type="button" className="te-ordena" onClick={() => setOrder('pedidos')}>
-            {t('team.usage.col.requests')} {order === 'pedidos' && <Icon nome="baixo" tamanho={11} />}
+            {t('team.usage.col.requests')} {order === 'pedidos' && <Icon name="baixo" size={11} />}
           </button>
           <span className="te-so-largo">{t('team.usage.col.mostUsed')}</span>
           <button type="button" className="te-ordena" onClick={() => setOrder('gasto')}>
             {days === '0' ? t('team.usage.col.monthUsage') : t('team.usage.col.periodUsage')}{' '}
-            {order === 'gasto' && <Icon nome="baixo" tamanho={11} />}
+            {order === 'gasto' && <Icon name="baixo" size={11} />}
           </button>
           <span className="te-so-largo">{t('team.people.col.looksAfter')}</span>
           <span className="te-so-largo">{t('team.usage.col.created')}</span>
@@ -307,7 +307,7 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
           return (
             <div key={m.id} className="te-linha">
               <span className="te-agente">
-                <AvatarPerson nome={m.nome} tamanho={28} voce={m.id === eu} />
+                <AvatarPerson name={m.nome} size={28} you={m.id === eu} />
                 <span className="te-nomes">
                   <strong>{m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}</strong>
                   <span className="discreto pequeno">{rolesOf(m, panel.cargosTime)}</span>
@@ -336,7 +336,7 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
                     {u.agentes.slice(0, 4).map((x) => {
                       const a = panel.agentes.find((y) => y.id === x.agenteId)
                       return a ? (
-                        <Broto key={a.id} cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
+                        <Broto key={a.id} color={a.cor} agentId={a.id} expression={a.expressao} size={22} />
                       ) : null
                     })}
                   </span>
@@ -346,8 +346,8 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
               </span>
               <span>
                 <PeopleListUsageBar
-                  gasto={days === '0' ? u.gastoMes : u.gasto}
-                  limite={days === '0' ? u.limite : null}
+                  spent={days === '0' ? u.gastoMes : u.gasto}
+                  limit={days === '0' ? u.limite : null}
                 />
               </span>
               <span className="te-brotos te-so-largo">
@@ -359,7 +359,7 @@ function UsageByPerson({ irLimites }: { irLimites: () => void }) {
                     {u.cuidaDe.slice(0, 4).map((id) => {
                       const a = panel.agentes.find((y) => y.id === id)
                       return a ? (
-                        <Broto key={a.id} cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
+                        <Broto key={a.id} color={a.cor} agentId={a.id} expression={a.expressao} size={22} />
                       ) : null
                     })}
                     {u.cuidaDe.length > 4 && <span className="chip-mais">+{u.cuidaDe.length - 4}</span>}
@@ -398,7 +398,7 @@ function Limits() {
     return (
       <div className="cartao limites-leitura">
         <h2>{t('team.limits.yourLimit')}</h2>
-        <PeopleListUsageBar gasto={my.gasto} limite={my.limite} />
+        <PeopleListUsageBar spent={my.gasto} limit={my.limite} />
         <p className="discreto pequeno">
           {my.limite === null
             ? t('team.limits.none')
@@ -453,11 +453,11 @@ function Limits() {
       </header>
       <div className="cartao limites-cartao">
         <LimitLine
-          titulo={t('team.limits.default')}
-          dica={t('team.limits.defaultHint')}
-          valor={l.padrao}
-          podeHerdar={false}
-          muda={(v) => setL({ ...l, padrao: v ?? null })}
+          title={t('team.limits.default')}
+          hint={t('team.limits.defaultHint')}
+          value={l.padrao}
+          canInherit={false}
+          onChange={(v) => setL({ ...l, padrao: v ?? null })}
         />
         <div className="limite-linha">
           <span className="limite-titulo">
@@ -465,11 +465,11 @@ function Limits() {
             <span className="discreto pequeno">{t('team.limits.atLimitHint')}</span>
           </span>
           <Choice
-            rotulo={t('team.limits.atLimit')}
-            tamanho="p"
-            valor={l.noLimite}
-            muda={(v) => setL({ ...l, noLimite: v })}
-            opcoes={[
+            label={t('team.limits.atLimit')}
+            size="p"
+            value={l.noLimite}
+            onChange={(v) => setL({ ...l, noLimite: v })}
+            options={[
               {
                 valor: 'parar',
                 rotulo: t('team.limits.stop'),
@@ -485,9 +485,9 @@ function Limits() {
             <span className="discreto pequeno">{t('team.limits.warn80Hint')}</span>
           </span>
           <Interruptor
-            rotulo={t('team.limits.warn80')}
-            ligado={l.aviso80}
-            muda={(v) => setL({ ...l, aviso80: v })}
+            label={t('team.limits.warn80')}
+            enabled={l.aviso80}
+            onChange={(v) => setL({ ...l, aviso80: v })}
           />
         </div>
 
@@ -496,11 +496,11 @@ function Limits() {
         {roles.map((c) => (
           <LimitLine
             key={c.id}
-            titulo={c.nome}
-            marca={<DepartmentMark setor={c} />}
-            valor={c.id in l.porCargo ? l.porCargo[c.id] : undefined}
-            podeHerdar
-            muda={(v) => {
+            title={c.nome}
+            mark={<DepartmentMark department={c} />}
+            value={c.id in l.porCargo ? l.porCargo[c.id] : undefined}
+            canInherit
+            onChange={(v) => {
               const byRole = { ...l.porCargo }
               if (v === undefined) delete byRole[c.id]
               else byRole[c.id] = v
@@ -519,12 +519,12 @@ function Limits() {
           return (
             <LimitLine
               key={id}
-              titulo={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
-              marca={<AvatarPerson nome={m.nome} tamanho={18} />}
-              valor={l.porPessoa[id]}
-              podeHerdar
+              title={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
+              mark={<AvatarPerson name={m.nome} size={18} />}
+              value={l.porPessoa[id]}
+              canInherit
               textoHerdar={t('team.limits.removeException')}
-              muda={(v) => {
+              onChange={(v) => {
                 const byPerson = { ...l.porPessoa }
                 if (v === undefined) delete byPerson[id]
                 else byPerson[id] = v
@@ -536,20 +536,20 @@ function Limits() {
         {withoutException.length > 0 && (
           <div className="limite-linha">
             <Choice
-              rotulo={t('team.limits.addException')}
-              tamanho="p"
-              valor=""
-              vazio={t('team.limits.addException')}
-              muda={(id) => {
+              label={t('team.limits.addException')}
+              size="p"
+              value=""
+              empty={t('team.limits.addException')}
+              onChange={(id) => {
                 const m = panel.membros.find((x) => x.id === id)
                 if (!m) return
                 setL({ ...l, porPessoa: { ...l.porPessoa, [id]: limitOf(m, l).valor ?? 50 } })
               }}
-              opcoes={withoutException.map((m) => ({
+              options={withoutException.map((m) => ({
                 valor: m.id,
                 rotulo: m.nome,
                 sub: ROLE_NAME[m.cargo],
-                marca: <AvatarPerson nome={m.nome} tamanho={18} />,
+                marca: <AvatarPerson name={m.nome} size={18} />,
               }))}
             />
           </div>
@@ -572,55 +572,55 @@ function Limits() {
 }
 
 function LimitLine({
-  titulo,
-  dica,
-  marca,
-  valor,
-  podeHerdar,
+  title,
+  hint,
+  mark,
+  value,
+  canInherit,
   textoHerdar,
-  muda,
+  onChange,
 }: {
-  titulo: string
-  dica?: string
-  marca?: React.ReactNode
-  valor: number | null | undefined
-  podeHerdar: boolean
+  title: string
+  hint?: string
+  mark?: React.ReactNode
+  value: number | null | undefined
+  canInherit: boolean
   textoHerdar?: string
-  muda: (v: number | null | undefined) => void
+  onChange: (v: number | null | undefined) => void
 }) {
   const { t } = useT()
-  const mode = limitOptions(valor)
+  const mode = limitOptions(value)
   return (
     <div className="limite-linha">
       <span className="limite-titulo">
         <span className="limite-nome">
-          {marca}
-          {titulo}
+          {mark}
+          {title}
         </span>
-        {dica && <span className="discreto pequeno">{dica}</span>}
+        {hint && <span className="discreto pequeno">{hint}</span>}
       </span>
       <span className="limite-controles">
         {mode === 'valor' && (
           <span className="limite-valor">
             <span className="discreto">{t('team.limits.currency')}</span>
             <NumberChoice
-              rotulo={t('team.limits.rowLabel', { title: titulo })}
-              valor={valor ?? 0}
+              label={t('team.limits.rowLabel', { title })}
+              value={value ?? 0}
               min={1}
               max={1_000_000}
-              passo={5}
-              muda={(v) => muda(v)}
+              step={5}
+              onChange={(v) => onChange(v)}
             />
             <span className="discreto pequeno">{t('team.limits.perMonth')}</span>
           </span>
         )}
         <Choice
-          rotulo={t('team.limits.rowChoice', { title: titulo })}
-          tamanho="p"
-          valor={mode}
-          muda={(m) => muda(m === 'padrao' ? undefined : m === 'livre' ? null : (valor ?? 50))}
-          opcoes={[
-            ...(podeHerdar ? [{ valor: 'padrao', rotulo: textoHerdar ?? t('team.limits.useDefault') }] : []),
+          label={t('team.limits.rowChoice', { title })}
+          size="p"
+          value={mode}
+          onChange={(m) => onChange(m === 'padrao' ? undefined : m === 'livre' ? null : (value ?? 50))}
+          options={[
+            ...(canInherit ? [{ valor: 'padrao', rotulo: textoHerdar ?? t('team.limits.useDefault') }] : []),
             { valor: 'livre', rotulo: t('team.limits.noLimit') },
             { valor: 'valor', rotulo: t('team.limits.limitIn') },
           ]}

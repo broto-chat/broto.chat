@@ -292,7 +292,7 @@ export function TeamSection() {
 
   return (
     <>
-      <SettingsTop titulo={t('settings.team.title')} texto={t('settings.team.hint')} />
+      <SettingsTop title={t('settings.team.title')} text={t('settings.team.hint')} />
       <section className="grupo-ajustes time-secao">
         <h3>{t('settings.team.bring')}</h3>
         {!preview && (
@@ -311,7 +311,7 @@ export function TeamSection() {
               onDragLeave={() => setDragging(false)}
               onDrop={drop}
             >
-              <Icon nome="download" tamanho={22} />
+              <Icon name="download" size={22} />
               <span className="item-nome">{busy ? t('settings.team.reading') : t('settings.team.drop')}</span>
               <span className="item-sub">{t('settings.team.orClick')}</span>
               <input
@@ -347,7 +347,7 @@ export function TeamSection() {
                 {t('settings.team.readGithub')}
               </Button>
               <label className="botao botao-fantasma botao-p time-pasta">
-                <Icon nome="pasta" tamanho={14} />
+                <Icon name="pasta" size={14} />
                 {t('settings.team.pickFolder')}
                 <input
                   type="file"
@@ -408,10 +408,10 @@ export function TeamSection() {
                 <span className="item-sub">{t('settings.team.brain.hint')}</span>
               </div>
               <Choice
-                rotulo={t('settings.team.brain.title')}
-                valor={brain}
-                muda={setBrain}
-                opcoes={brainOptions}
+                label={t('settings.team.brain.title')}
+                value={brain}
+                onChange={setBrain}
+                options={brainOptions}
               />
             </div>
 
@@ -450,13 +450,13 @@ export function TeamSection() {
                             className={`time-marca ${marked ? 'marcada' : ''}`}
                             onClick={() => toggle(i)}
                           >
-                            {marked && <Icon nome="ok" tamanho={12} />}
+                            {marked && <Icon name="ok" size={12} />}
                           </button>
                           <div className="item-textos">
                             <span className="item-nome">{i.renomeado ?? i.rotulo}</span>
                             {note && <span className="item-sub">{note}</span>}
                           </div>
-                          <Label papel={action.papel}>{t(action.texto)}</Label>
+                          <Label kind={action.papel}>{t(action.texto)}</Label>
                         </li>
                       )
                     })}
@@ -497,7 +497,7 @@ export function TeamSection() {
 
         {done && (
           <div className="time-feito" role="status">
-            <Icon nome="ok" tamanho={18} />
+            <Icon name="ok" size={18} />
             <div className="item-textos">
               <span className="item-nome">
                 {t('settings.team.done', {

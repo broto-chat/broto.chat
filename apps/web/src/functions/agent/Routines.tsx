@@ -10,19 +10,19 @@ import { Label, when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 
 export function AgentRoutines({
-  agente,
-  rotinas,
+  agent,
+  routines,
   readOnly,
 }: {
-  agente: Ag
-  rotinas: RoutineDetail[]
+  agent: Ag
+  routines: RoutineDetail[]
   readOnly: boolean
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
   const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
-  const mayChange = (r: RoutineDetail) => !readOnly && !!panel && maintains(panel, me, r, agente)
+  const mayChange = (r: RoutineDetail) => !readOnly && !!panel && maintains(panel, me, r, agent)
   const [fresh, setNew] = useState<{ nome?: string; quando?: string; instrucao?: string } | null>(null)
   const suggestions: { nome: Key; quando: Key; cron: string; texto: Key }[] = [
     {
@@ -43,18 +43,18 @@ export function AgentRoutines({
       <div className="pf-estreita">
         <div className="pf-cartao">
           <h2>{t('agent.routines.new')}</h2>
-          <NewRoutine agenteId={agente.id} inicial={fresh} fecha={() => setNew(null)} />
+          <NewRoutine agentId={agent.id} initial={fresh} onClose={() => setNew(null)} />
         </div>
       </div>
     )
   return (
     <div className="pf-estreita rotinas">
-      {rotinas.length === 0 ? (
+      {routines.length === 0 ? (
         <>
           <div className="pf-rotinas-vazio">
-            <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={40} />
-            <strong>{t('agent.routines.emptyTitle', { name: agente.nome })}</strong>
-            <p>{t('agent.routines.empty', { name: agente.nome })}</p>
+            <Broto color={agent.cor} agentId={agent.id} expression={agent.expressao} size={40} />
+            <strong>{t('agent.routines.emptyTitle', { name: agent.nome })}</strong>
+            <p>{t('agent.routines.empty', { name: agent.nome })}</p>
             {!readOnly && (
               <button type="button" className="tm-btn claro grande" onClick={() => setNew({})}>
                 {t('agent.routines.new')}
@@ -67,7 +67,7 @@ export function AgentRoutines({
               <div className="pf-lista">
                 {suggestions.map((s) => (
                   <div key={s.cron} className="pf-item">
-                    <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                    <Icon name="relogio" size={16} className="papel-texto-agendado" />
                     <span className="pf-item-textos">
                       <span>{t(s.nome)}</span>
                       <small>{t(s.quando)}</small>
@@ -88,7 +88,7 @@ export function AgentRoutines({
       ) : (
         <section className="pf-secao">
           <div className="pf-titulo">
-            <h2>{t('agent.routines.title', { name: agente.nome })}</h2>
+            <h2>{t('agent.routines.title', { name: agent.nome })}</h2>
             {!readOnly && (
               <button type="button" className="tm-btn mini" onClick={() => setNew({})}>
                 {t('agent.routines.new')}
@@ -96,9 +96,9 @@ export function AgentRoutines({
             )}
           </div>
           <div className="pf-lista">
-            {rotinas.map((r) => (
+            {routines.map((r) => (
               <div key={r.id} className="pf-item">
-                <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                <Icon name="relogio" size={16} className="papel-texto-agendado" />
                 <span className="pf-item-textos">
                   <span>{r.nome}</span>
                   <small>
@@ -109,12 +109,12 @@ export function AgentRoutines({
                   </small>
                 </span>
                 {r.trustedSource && (
-                  <Label papel="neutro" icone="escudo">
+                  <Label kind="neutro" icon="escudo">
                     {t('work.routines.trust.badge')}
                   </Label>
                 )}
                 {r.stoppedAt && !r.ativa ? (
-                  <Label papel="neutro">{t('agent.routines.stopped')}</Label>
+                  <Label kind="neutro">{t('agent.routines.stopped')}</Label>
                 ) : (
                   mayChange(r) && (
                     <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>

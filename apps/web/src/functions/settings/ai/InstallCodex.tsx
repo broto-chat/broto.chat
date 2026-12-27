@@ -6,14 +6,14 @@ import { noticesNotify } from '../../../primitives/Notices'
 
 export function InstallCodex({
   ws,
-  pode,
+  can,
   logo,
-  pronto,
+  onReady: pronto,
 }: {
   ws: string
-  pode: boolean
+  can: boolean
   logo: ReactNode
-  pronto: () => void
+  onReady: () => void
 }) {
   const { t } = useT()
   const [installing, setInstalling] = useState(false)
@@ -43,7 +43,7 @@ export function InstallCodex({
               {installing ? t('settings.ai.codex.installingHint') : t('settings.ai.codex.notInstalled')}
             </span>
           </span>
-          {pode && (
+          {can && (
             <Button pequeno disabled={installing} onClick={install}>
               {installing ? (
                 <>

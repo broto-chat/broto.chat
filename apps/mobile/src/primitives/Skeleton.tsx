@@ -4,12 +4,12 @@ import { usePulse } from '../hooks/animation'
 import { AVATAR_LIST, LIST_LINE, SIDE, SPACE } from './rhythm'
 import { useColors } from './theme'
 
-export function ListSkeleton({ linhas = 6 }: { linhas?: number }) {
+export function ListSkeleton({ lines = 6 }: { lines?: number }) {
   const colors = useColors()
   const pulse = usePulse(0.5, 1, 700)
   return (
     <Animated.View style={{ opacity: pulse }} accessibilityLabel={translate('common.loading')}>
-      {Array.from({ length: linhas }, (_, i) => (
+      {Array.from({ length: lines }, (_, i) => (
         <View key={i} style={styles.linha}>
           <View style={[styles.avatar, { backgroundColor: colors.elevada }]} />
           <View style={{ flex: 1, gap: SPACE.s }}>

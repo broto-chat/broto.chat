@@ -5,17 +5,17 @@ import { Button } from '../primitives/base'
 import { InputCard } from '../primitives/InputCard'
 import { ServerPanel } from './ServerPanel'
 
-type Props = { aoTentar: () => void; tentando?: boolean }
+type Props = { onTry: () => void; tentando?: boolean }
 
-export function ConnectionErrorView({ aoTentar, tentando, painel }: Props & { painel?: ReactNode }) {
+export function ConnectionErrorView({ onTry, tentando, painel }: Props & { painel?: ReactNode }) {
   const { t } = useT()
   return (
     <InputCard
-      passo="conexao"
-      semJardim
-      cabecalho={
+      step="conexao"
+      withoutGarden
+      header={
         <div className="trio" aria-hidden="true">
-          <Broto cor="ouro" tamanho={44} estado="idle" expressao="triste" />
+          <Broto color="ouro" size={44} state="idle" expression="triste" />
         </div>
       }
     >
@@ -24,7 +24,7 @@ export function ConnectionErrorView({ aoTentar, tentando, painel }: Props & { pa
         <p className="entrada-suave" role="alert">
           {t('shell.app.serverDownHint')}
         </p>
-        <Button tipo="secundario" onClick={aoTentar} disabled={tentando}>
+        <Button tipo="secundario" onClick={onTry} disabled={tentando}>
           {t(tentando ? 'shell.app.retrying' : 'shell.app.retry')}
         </Button>
         {painel}

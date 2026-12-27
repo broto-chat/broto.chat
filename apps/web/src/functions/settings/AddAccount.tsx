@@ -69,13 +69,13 @@ const shortAddress = (u: string, defaultValue: string) =>
 
 export function AddAccount({
   ws,
-  fecha,
-  pronta,
+  onClose,
+  onReady,
   reentra,
 }: {
   ws: string
-  fecha: () => void
-  pronta: (c: AiAccount) => void
+  onClose: () => void
+  onReady: (c: AiAccount) => void
   reentra?: AiAccount
 }) {
   const { t } = useT()
@@ -146,8 +146,8 @@ export function AddAccount({
           ...(type === 'compativel' ? { enderecoBase: address.trim() } : {}),
         })
       } else return
-      pronta(account)
-      fecha()
+      onReady(account)
+      onClose()
     } catch (x) {
       setError((x as Error).message)
       if (type === 'claude') {
@@ -164,10 +164,10 @@ export function AddAccount({
     return (
       <AddCodexAccount
         ws={ws}
-        fecha={fecha}
-        pronta={pronta}
+        onClose={onClose}
+        onReady={onReady}
         reentra={reentra}
-        volta={reentra ? undefined : () => setType(null)}
+        onBack={reentra ? undefined : () => setType(null)}
       />
     )
   const claude = type === 'claude'
@@ -181,15 +181,15 @@ export function AddAccount({
   const chosen = TYPES.find((x) => x.id === type)
   return (
     <Modal
-      titulo={
+      title={
         reentra
           ? t('settings.addAccount.signInAgain', { apelido: reentra.apelido })
           : t('settings.addAccount.title')
       }
-      texto={reentra ? undefined : t('settings.addAccount.hint')}
-      fecha={fecha}
-      largura="medio"
-      rodape={
+      text={reentra ? undefined : t('settings.addAccount.hint')}
+      onClose={onClose}
+      width="medio"
+      footer={
         <>
           {type && !reentra ? (
             <Button
@@ -202,7 +202,7 @@ export function AddAccount({
               {t('settings.addAccount.back')}
             </Button>
           ) : (
-            <Button tipo="fantasma" onClick={fecha}>
+            <Button tipo="fantasma" onClick={onClose}>
               {t('settings.addAccount.cancel')}
             </Button>
           )}
@@ -224,13 +224,13 @@ export function AddAccount({
                   style={{ width: 38, height: 38, '--cor-app': tp.cor } as never}
                   aria-hidden="true"
                 >
-                  {Logo({ id: tp.logo, tamanho: 20 }) ?? tp.letra}
+                  {Logo({ id: tp.logo, size: 20 }) ?? tp.letra}
                 </span>
                 <span className="item-textos">
                   <span className="item-nome">{t(tp.nome)}</span>
                   <span className="item-sub">{t(tp.texto)}</span>
                 </span>
-                <Icon nome="direita" tamanho={16} />
+                <Icon name="direita" size={16} />
               </button>
             </li>
           ))}
@@ -244,13 +244,13 @@ export function AddAccount({
                 style={{ width: 28, height: 28, '--cor-app': chosen.cor } as never}
                 aria-hidden="true"
               >
-                {Logo({ id: chosen.logo, tamanho: 15 }) ?? chosen.letra}
+                {Logo({ id: chosen.logo, size: 15 }) ?? chosen.letra}
               </span>
               <strong>{t(chosen.nome)}</strong>
             </p>
           )}
           {!reentra && (
-            <Field rotulo={t('settings.addAccount.name')} dica={t('settings.addAccount.name.hint')}>
+            <Field label={t('settings.addAccount.name')} hint={t('settings.addAccount.name.hint')}>
               <input
                 value={nickname}
                 maxLength={80}
@@ -292,7 +292,7 @@ export function AddAccount({
                 </li>
               </ol>
               <p className="discreto pequeno">
-                <Icon nome="cadeado" tamanho={12} className="inline" /> {t('settings.addAccount.privacy')}
+                <Icon name="cadeado" size={12} className="inline" /> {t('settings.addAccount.privacy')}
               </p>
             </>
           ) : (
@@ -301,20 +301,20 @@ export function AddAccount({
                 <div>
                   <p className="campo-rotulo">{t('settings.addAccount.runsOn')}</p>
                   <Segmented
-                    rotulo={t('settings.addAccount.runsOn')}
-                    valor={runtime}
-                    opcoes={[
+                    label={t('settings.addAccount.runsOn')}
+                    value={runtime}
+                    options={[
                       { valor: 'ollama', texto: 'Ollama' },
                       { valor: 'lmstudio', texto: 'LM Studio' },
                     ]}
-                    muda={setRuntime}
+                    onChange={setRuntime}
                   />
                 </div>
               )}
               {(type === 'compativel' || type === 'local') && (
                 <Field
-                  rotulo={t('settings.addAccount.address')}
-                  dica={
+                  label={t('settings.addAccount.address')}
+                  hint={
                     type === 'local'
                       ? t('settings.addAccount.address.local')
                       : t('settings.addAccount.address.remote')
@@ -336,7 +336,7 @@ export function AddAccount({
                 </Field>
               )}
               {type === 'local' && (
-                <Field rotulo={t('settings.addAccount.model')} dica={t('settings.addAccount.model.hint')}>
+                <Field label={t('settings.addAccount.model')} hint={t('settings.addAccount.model.hint')}>
                   <input
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
@@ -346,10 +346,8 @@ export function AddAccount({
                 </Field>
               )}
               <Field
-                rotulo={
-                  type === 'local' ? t('settings.addAccount.keyOptional') : t('settings.addAccount.key')
-                }
-                dica={
+                label={type === 'local' ? t('settings.addAccount.keyOptional') : t('settings.addAccount.key')}
+                hint={
                   type === 'anthropic'
                     ? t('settings.addAccount.key.anthropic')
                     : type === 'openai'

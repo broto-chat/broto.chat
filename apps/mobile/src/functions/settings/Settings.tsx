@@ -33,19 +33,19 @@ export default function Settings() {
           {person?.email}
         </TextBlock>
       </View>
-      <Section titulo={t('settings.team')}>
-        <GroupedLine rotulo={t('settings.name')} valor={time} />
-        <GroupedLine rotulo={t('settings.server')} valor={base.replace(/^https?:\/\//, '')} />
+      <Section title={t('settings.team')}>
+        <GroupedLine label={t('settings.name')} value={time} />
+        <GroupedLine label={t('settings.server')} value={base.replace(/^https?:\/\//, '')} />
         <GroupedLine
-          rotulo={t('settings.live')}
-          valor={onAlive ? t('settings.connected') : t('settings.reconnecting')}
+          label={t('settings.live')}
+          value={onAlive ? t('settings.connected') : t('settings.reconnecting')}
         />
       </Section>
-      <Section rodape={t('settings.footer')}>
-        <GroupedLine rotulo={t('settings.signOut')} destrutiva aoTocar={() => void exit()} />
+      <Section footer={t('settings.footer')}>
+        <GroupedLine label={t('settings.signOut')} destructive onTouch={() => void exit()} />
       </Section>
       <View style={styles.sobre}>
-        <Broto tamanho={40} interativo />
+        <Broto size={40} interactive />
         <TextBlock estilo="nota" tom="textoFraco">
           broto {Constants.expoConfig?.version ?? ''}
         </TextBlock>

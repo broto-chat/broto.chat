@@ -26,8 +26,8 @@ describe('switching between two questions', () => {
     Preview({
       item: { chave: key, titulo: title } as Parameters<typeof Preview>[0]['item'],
       selecionando: false,
-      abre: nothing,
-      arquiva: nothing,
+      onOpen: nothing,
+      onArchive: nothing,
     })
 
   test('the whole preview starts over, so the text of one never shows in the other', () => {

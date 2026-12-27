@@ -25,14 +25,14 @@ const seenMark = (id: string) => {
   } catch {}
 }
 
-export function SuggestedRoutine({ conexao }: { conexao: Connection }) {
+export function SuggestedRoutine({ connection }: { connection: Connection }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
-  const model = appRoutine(conexao.app)
-  const [closed, setClosed] = useState(() => alreadySeen(conexao.id))
+  const model = appRoutine(connection.app)
+  const [closed, setClosed] = useState(() => alreadySeen(connection.id))
   const [existing, setExisting] = useState(false)
-  const candidates = panel ? whoDoes(panel.agentes, conexao, panel.workspace.ajustes.principalId) : []
+  const candidates = panel ? whoDoes(panel.agentes, connection, panel.workspace.ajustes.principalId) : []
   const [agentId, setAgentId] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -47,10 +47,10 @@ export function SuggestedRoutine({ conexao }: { conexao: Connection }) {
       .catch(() => {})
   }, [ws, model, closed])
 
-  if (!model || !panel || conexao.estado !== 'connected' || existing || (closed && !created)) return null
+  if (!model || !panel || connection.estado !== 'connected' || existing || (closed && !created)) return null
 
   const close = () => {
-    seenMark(conexao.id)
+    seenMark(connection.id)
     setClosed(true)
   }
   const create = async () => {
@@ -65,11 +65,11 @@ export function SuggestedRoutine({ conexao }: { conexao: Connection }) {
         agenteId: agent.id,
         nome: model.nome,
         quando: model.quando,
-        instrucao: model.instrucao(conexao.nome),
+        instrucao: model.instrucao(connection.nome),
         conversaId: conversation.id,
       })
       await api.rodaRotina(ws, r.id).catch(() => {})
-      seenMark(conexao.id)
+      seenMark(connection.id)
       setCreated({ id: r.id, agente: agent.nome })
     } catch (e) {
       setError((e as Error).message)
@@ -81,7 +81,7 @@ export function SuggestedRoutine({ conexao }: { conexao: Connection }) {
   if (created)
     return (
       <section className="rotina-sugerida feita" aria-live="polite">
-        <Icon nome="ok" tamanho={16} />
+        <Icon name="ok" size={16} />
         <p>
           <strong>{model.nome}</strong>{' '}
           {t('settings.apps.suggested.created', { agente: created.agente, quando: model.quandoTexto })}
@@ -95,22 +95,22 @@ export function SuggestedRoutine({ conexao }: { conexao: Connection }) {
   return (
     <section className="rotina-sugerida" aria-label={t('settings.apps.suggested.label')}>
       <div className="rotina-sugerida-topo">
-        <Icon nome="relogio" tamanho={16} />
+        <Icon name="relogio" size={16} />
         <div>
           <p className="rotina-sugerida-titulo">
             {model.nome} <span className="discreto">· {model.quandoTexto}</span>
           </p>
-          <p className="discreto pequeno">{model.instrucao(conexao.nome)}</p>
+          <p className="discreto pequeno">{model.instrucao(connection.nome)}</p>
         </div>
       </div>
       {candidates.length ? (
         <div className="rotina-sugerida-acoes">
           <Choice
-            rotulo={t('settings.apps.suggested.who')}
-            valor={who}
-            opcoes={candidates.map((a) => agentOption(a))}
-            muda={setAgentId}
-            tamanho="p"
+            label={t('settings.apps.suggested.who')}
+            value={who}
+            options={candidates.map((a) => agentOption(a))}
+            onChange={setAgentId}
+            size="p"
           />
           <span className="espaco" />
           <Button pequeno tipo="fantasma" onClick={close}>

@@ -15,7 +15,7 @@ import { noticesNotify, notifyError } from '../../primitives/Notices'
 import { AvatarPerson, DepartmentMark, dinheiro, ROLE_NAME } from '../../primitives/People'
 import { Failure } from '../../primitives/States'
 
-export function NewDepartment({ agentes: initial = [], fecha }: { agentes?: Agent[]; fecha: () => void }) {
+export function NewDepartment({ agents: initial = [], onClose }: { agents?: Agent[]; onClose: () => void }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -47,21 +47,21 @@ export function NewDepartment({ agentes: initial = [], fecha }: { agentes?: Agen
           : t('team.newDept.created', { name: s.nome }),
         { desfazer: () => api.apagaSetor(ws, s.id).then(() => {}) },
       )
-      fecha()
+      onClose()
     } catch (e) {
       setError((e as Error).message)
     }
   }
   return (
     <Modal
-      titulo={t('team.newDept.title')}
-      texto={t('team.newDept.text')}
-      fecha={fecha}
-      rodape={
+      title={t('team.newDept.title')}
+      text={t('team.newDept.text')}
+      onClose={onClose}
+      footer={
         <>
           {error && <span className="erro-texto pequeno">{error}</span>}
           <span className="espaco" />
-          <button type="button" className="botao botao-fantasma" onClick={fecha}>
+          <button type="button" className="botao botao-fantasma" onClick={onClose}>
             {t('team.common.cancel')}
           </button>
           <button type="button" className="botao botao-principal" onClick={create}>
@@ -89,22 +89,22 @@ export function NewDepartment({ agentes: initial = [], fecha }: { agentes?: Agen
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.color')}</span>
-          <ChooseColor cor={color} muda={setColor} />
+          <ChooseColor color={color} onChange={setColor} />
         </div>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.owner')}</span>
           <Choice
-            rotulo={t('team.newDept.ownerLabel')}
-            valor={response}
-            muda={setResponse}
-            cheia
-            opcoes={[
+            label={t('team.newDept.ownerLabel')}
+            value={response}
+            onChange={setResponse}
+            full
+            options={[
               { valor: '', rotulo: t('team.newDept.nobody') },
               ...panel.membros.map((m) => ({
                 valor: m.id,
                 rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
                 sub: ROLE_NAME[m.cargo],
-                marca: <AvatarPerson nome={m.nome} tamanho={18} />,
+                marca: <AvatarPerson name={m.nome} size={18} />,
               })),
             ]}
           />
@@ -130,7 +130,7 @@ export function NewDepartment({ agentes: initial = [], fecha }: { agentes?: Agen
                         })
                       }
                     />
-                    <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
+                    <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={22} />
                     <span className="escolhe-agente-nomes">
                       <strong>{a.nome}</strong>
                       <span className="discreto pequeno">
@@ -175,7 +175,7 @@ export function PeopleList() {
             {t('team.people.settings')}
           </button>
         </div>
-        {spending.failed && <Failure aoTentar={spending.retry} />}
+        {spending.failed && <Failure onTry={spending.retry} />}
         <div className="tm-pessoas">
           <div className="tm-pessoa tm-cabeca">
             <span>{t('team.people.col.person')}</span>
@@ -191,7 +191,7 @@ export function PeopleList() {
             return (
               <div key={m.id} className="tm-pessoa">
                 <span className="tm-pessoa-quem">
-                  <AvatarPerson nome={m.nome} tamanho={32} voce={m.id === eu} />
+                  <AvatarPerson name={m.nome} size={32} you={m.id === eu} />
                   <span>
                     <strong>{m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}</strong>
                     <small>{m.email}</small>
@@ -218,13 +218,7 @@ export function PeopleList() {
                     <>
                       <span className="tm-pilha">
                         {handles.slice(0, 5).map((a) => (
-                          <Broto
-                            key={a.id}
-                            cor={a.cor}
-                            agenteId={a.id}
-                            expressao={a.expressao}
-                            tamanho={20}
-                          />
+                          <Broto key={a.id} color={a.cor} agentId={a.id} expression={a.expressao} size={20} />
                         ))}
                       </span>
                       <small>
@@ -235,11 +229,11 @@ export function PeopleList() {
                     </>
                   )}
                 </span>
-                <span>{u ? <PeopleListUsageBar gasto={u.gastoMes} limite={u.limite} /> : null}</span>
+                <span>{u ? <PeopleListUsageBar spent={u.gastoMes} limit={u.limite} /> : null}</span>
                 <span className="tm-acoes">
                   <Menu
-                    rotulo={t('team.list.options', { name: m.nome })}
-                    itens={[
+                    label={t('team.list.options', { name: m.nome })}
+                    items={[
                       ...(manage
                         ? [
                             {
@@ -273,31 +267,31 @@ export function PeopleList() {
           })}
         </div>
       </div>
-      {editing && <PersonRoles membro={editing} fecha={() => setEditing(null)} />}
+      {editing && <PersonRoles member={editing} onClose={() => setEditing(null)} />}
     </div>
   )
 }
 
-export function PeopleListUsageBar({ gasto, limite }: { gasto: number; limite: number | null }) {
+export function PeopleListUsageBar({ spent, limit }: { spent: number; limit: number | null }) {
   const { t } = useT()
-  const percent = limite ? Math.min(1, gasto / limite) : 0
-  const level = !limite ? 'livre' : percent >= 1 ? 'no-limite' : percent >= 0.8 ? 'perto' : 'ok'
+  const percent = limit ? Math.min(1, spent / limit) : 0
+  const level = !limit ? 'livre' : percent >= 1 ? 'no-limite' : percent >= 0.8 ? 'perto' : 'ok'
   return (
     <span className={`uso-pessoa nivel-${level}`}>
       <span className="uso-pessoa-textos">
-        <strong>≈ {dinheiro(gasto)}</strong>
+        <strong>≈ {dinheiro(spent)}</strong>
         <span className="discreto">
-          {limite ? ` ${t('team.usage.of', { limit: dinheiro(limite) })}` : ` · ${t('team.usage.noCap')}`}
+          {limit ? ` ${t('team.usage.of', { limit: dinheiro(limit) })}` : ` · ${t('team.usage.noCap')}`}
         </span>
       </span>
-      {limite !== null && (
+      {limit !== null && (
         // biome-ignore lint/a11y/useSemanticElements: own bar; the browser <meter> does not paint the same everywhere
         <span
           className="uso-pessoa-trilho"
           role="meter"
           aria-valuemin={0}
-          aria-valuemax={limite}
-          aria-valuenow={Math.round(gasto * 100) / 100}
+          aria-valuemax={limit}
+          aria-valuenow={Math.round(spent * 100) / 100}
           aria-label={t('team.usage.meter')}
         >
           <span style={{ width: `${Math.max(2, percent * 100)}%` }} />
@@ -307,34 +301,34 @@ export function PeopleListUsageBar({ gasto, limite }: { gasto: number; limite: n
   )
 }
 
-export function PersonRoles({ membro, fecha }: { membro: Member; fecha: () => void }) {
+export function PersonRoles({ member, onClose }: { member: Member; onClose: () => void }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
-  const [sel, setSel] = useState(new Set(membro.cargos))
+  const [sel, setSel] = useState(new Set(member.cargos))
   if (!panel) return null
   const my = new Set(panel.permissoes)
   const save = async () => {
     try {
-      const before = membro.cargos
-      await api.mudaCargosDe(ws, membro.id, [...sel])
-      noticesNotify(t('team.roles.updated', { name: membro.nome }), {
-        desfazer: () => api.mudaCargosDe(ws, membro.id, before).then(() => {}),
+      const before = member.cargos
+      await api.mudaCargosDe(ws, member.id, [...sel])
+      noticesNotify(t('team.roles.updated', { name: member.nome }), {
+        desfazer: () => api.mudaCargosDe(ws, member.id, before).then(() => {}),
       })
-      fecha()
+      onClose()
     } catch (e) {
       notifyError(e)
     }
   }
   return (
     <Modal
-      titulo={t('team.roles.title', { name: membro.nome })}
-      texto={t('team.roles.text', { role: ROLE_NAME[membro.cargo] })}
-      fecha={fecha}
-      rodape={
+      title={t('team.roles.title', { name: member.nome })}
+      text={t('team.roles.text', { role: ROLE_NAME[member.cargo] })}
+      onClose={onClose}
+      footer={
         <>
           <span className="espaco" />
-          <button type="button" className="botao botao-fantasma" onClick={fecha}>
+          <button type="button" className="botao botao-fantasma" onClick={onClose}>
             {t('team.common.cancel')}
           </button>
           <button type="button" className="botao botao-principal" onClick={save}>
@@ -354,7 +348,7 @@ export function PersonRoles({ membro, fecha }: { membro: Member; fecha: () => vo
       ) : (
         <div className="lista-marcavel">
           {panel.cargosTime.map((c) => {
-            const cannot = c.permissoes.some((p) => !my.has(p)) && !membro.cargos.includes(c.id)
+            const cannot = c.permissoes.some((p) => !my.has(p)) && !member.cargos.includes(c.id)
             return (
               <label key={c.id} className={`linha-marcavel ${cannot ? 'desativada' : ''}`}>
                 <input
@@ -371,7 +365,7 @@ export function PersonRoles({ membro, fecha }: { membro: Member; fecha: () => vo
                     })
                   }
                 />
-                <DepartmentMark setor={c} />
+                <DepartmentMark department={c} />
                 <span className="linha-marcavel-textos">
                   <strong>{c.nome}</strong>
                   <span className="discreto pequeno">

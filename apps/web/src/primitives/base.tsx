@@ -21,7 +21,7 @@ export function Button({
       className={`botao botao-${tipo} ${pequeno ? 'botao-p' : ''} ${className}`}
       {...resto}
     >
-      {icone && <Icon nome={icone} tamanho={pequeno ? 14 : 16} />}
+      {icone && <Icon name={icone} size={pequeno ? 14 : 16} />}
       {children}
     </button>
   )
@@ -41,17 +41,17 @@ export function IconButton({
       className={`botao-icone ${ativo ? 'ativo' : ''}`}
       {...resto}
     >
-      <Icon nome={icone} tamanho={17} />
+      <Icon name={icone} size={17} />
     </button>
   )
 }
 
 export type Role = 'atencao' | 'ao-vivo' | 'pronto' | 'risco' | 'erro' | 'ia' | 'agendado' | 'neutro'
 
-export function Label({ papel, icone, children }: { papel: Role; icone?: string; children: ReactNode }) {
+export function Label({ kind, icon, children }: { kind: Role; icon?: string; children: ReactNode }) {
   return (
-    <span className={`etiqueta papel-${papel}`}>
-      {icone && <Icon nome={icone} tamanho={12} />}
+    <span className={`etiqueta papel-${kind}`}>
+      {icon && <Icon name={icon} size={12} />}
       {children}
     </span>
   )
@@ -103,38 +103,32 @@ export const INFO_STATE: Record<AgentState, { papel: Role; texto: string }> = {
 }
 
 export function Empty({
-  titulo,
-  texto,
+  title,
+  text,
   children,
-  estado = 'sleeping',
+  state = 'sleeping',
 }: {
-  titulo: string
-  texto: string
+  title: string
+  text: string
   children?: ReactNode
-  estado?: AgentState
+  state?: AgentState
 }) {
   return (
     <div className="vazio">
-      <Broto
-        cor="ouro"
-        estado={estado === 'sleeping' ? 'sleeping' : 'idle'}
-        tamanho={132}
-        seguir
-        interativo
-      />
-      <h2>{titulo}</h2>
-      <p>{texto}</p>
+      <Broto color="ouro" state={state === 'sleeping' ? 'sleeping' : 'idle'} size={132} follow interactive />
+      <h2>{title}</h2>
+      <p>{text}</p>
       {children && <div className="linha">{children}</div>}
     </div>
   )
 }
 
-export function Field({ rotulo, dica, children }: { rotulo: string; dica?: string; children: ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="campo">
-      <span className="campo-rotulo">{rotulo}</span>
+      <span className="campo-rotulo">{label}</span>
       {children}
-      {dica && <span className="campo-dica">{dica}</span>}
+      {hint && <span className="campo-dica">{hint}</span>}
     </label>
   )
 }
@@ -146,29 +140,29 @@ export function swapWithTransition(f: () => void) {
 }
 
 export function Segmented<T extends string>({
-  valor,
-  opcoes,
-  muda,
-  rotulo,
-  desligado,
+  value,
+  options,
+  onChange,
+  label,
+  disabled,
 }: {
-  valor: T
-  opcoes: { valor: T; texto: string }[]
-  muda: (v: T) => void
-  rotulo: string
-  desligado?: boolean
+  value: T
+  options: { valor: T; texto: string }[]
+  onChange: (v: T) => void
+  label: string
+  disabled?: boolean
 }) {
   const name = `segmento-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   return (
-    <fieldset aria-label={rotulo} className="segmentado" disabled={desligado}>
-      {opcoes.map((o) => (
+    <fieldset aria-label={label} className="segmentado" disabled={disabled}>
+      {options.map((o) => (
         <button
           key={o.valor}
           type="button"
-          aria-pressed={o.valor === valor}
-          className={o.valor === valor ? 'sel' : ''}
-          style={o.valor === valor ? ({ viewTransitionName: name } as CSSProperties) : undefined}
-          onClick={() => o.valor !== valor && swapWithTransition(() => muda(o.valor))}
+          aria-pressed={o.valor === value}
+          className={o.valor === value ? 'sel' : ''}
+          style={o.valor === value ? ({ viewTransitionName: name } as CSSProperties) : undefined}
+          onClick={() => o.valor !== value && swapWithTransition(() => onChange(o.valor))}
         >
           {o.texto}
         </button>
@@ -178,49 +172,49 @@ export function Segmented<T extends string>({
 }
 
 export function Checkbox({
-  marcada,
-  rotulo,
-  muda,
-  desligado,
+  marked,
+  label,
+  onChange,
+  disabled,
 }: {
-  marcada: boolean
-  rotulo: string
-  muda: (v: boolean) => void
-  desligado?: boolean
+  marked: boolean
+  label: string
+  onChange: (v: boolean) => void
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
-      aria-pressed={marcada}
-      aria-label={rotulo}
-      disabled={desligado}
-      className={`caixinha ${marcada ? 'marcada' : ''}`}
-      onClick={() => muda(!marcada)}
+      aria-pressed={marked}
+      aria-label={label}
+      disabled={disabled}
+      className={`caixinha ${marked ? 'marcada' : ''}`}
+      onClick={() => onChange(!marked)}
     >
-      {marcada && <Icon nome="ok" tamanho={12} />}
+      {marked && <Icon name="ok" size={12} />}
     </button>
   )
 }
 
 export function Interruptor({
-  ligado,
-  muda,
-  rotulo,
-  desligado,
+  enabled,
+  onChange,
+  label,
+  disabled,
 }: {
-  ligado: boolean
-  muda: (v: boolean) => void
-  rotulo: string
-  desligado?: boolean
+  enabled: boolean
+  onChange: (v: boolean) => void
+  label: string
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
-      disabled={desligado}
-      aria-pressed={ligado}
-      aria-label={rotulo}
-      className={`interruptor ${ligado ? 'ligado' : ''}`}
-      onClick={() => muda(!ligado)}
+      disabled={disabled}
+      aria-pressed={enabled}
+      aria-label={label}
+      className={`interruptor ${enabled ? 'ligado' : ''}`}
+      onClick={() => onChange(!enabled)}
     >
       <span />
     </button>

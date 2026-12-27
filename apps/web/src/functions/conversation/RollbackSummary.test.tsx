@@ -29,7 +29,7 @@ const summary = (p: Partial<RollbackSummary> = {}): RollbackSummary => ({
 })
 const seen = (r: RollbackSummary) =>
   renderToStaticMarkup(
-    <RollbackSummaryView resumo={r} aoAbrir={() => {}} aoVerCaixa={() => {}} aoDispensar={() => {}} />,
+    <RollbackSummaryView summary={r} onOpen={() => {}} onOpenInbox={() => {}} onDismiss={() => {}} />,
   )
 
 describe('welcome-back summary (#292)', () => {

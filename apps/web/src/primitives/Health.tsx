@@ -33,31 +33,31 @@ export type HealthAction = {
 }
 
 export function HealthLine({
-  titulo,
-  detalhe,
-  estado,
-  uso,
-  acao,
+  title,
+  detail: detalhe,
+  state,
+  usage,
+  action: acao,
 }: {
-  titulo: string
-  detalhe?: ReactNode
-  estado: HealthState
-  uso?: number | undefined
-  acao?: HealthAction | undefined
+  title: string
+  detail?: ReactNode
+  state: HealthState
+  usage?: number | undefined
+  action?: HealthAction | undefined
 }) {
-  const info = HEALTH_STATE[estado]
+  const info = HEALTH_STATE[state]
   return (
-    <li className={`saude-linha saude-${estado}`}>
+    <li className={`saude-linha saude-${state}`}>
       <span className="saude-estado" role="img" aria-label={info.texto}>
-        <Icon nome={info.icone} tamanho={14} />
+        <Icon name={info.icone} size={14} />
       </span>
       <span className="saude-texto">
-        <span className="saude-titulo">{titulo}</span>
+        <span className="saude-titulo">{title}</span>
         {detalhe && <span className="saude-detalhe">{detalhe}</span>}
       </span>
-      {uso !== undefined && (
+      {usage !== undefined && (
         <span className="saude-uso" aria-hidden="true">
-          <span style={{ width: `${Math.max(0, Math.min(1, uso)) * 100}%` }} />
+          <span style={{ width: `${Math.max(0, Math.min(1, usage)) * 100}%` }} />
         </span>
       )}
       {acao && (
@@ -76,25 +76,25 @@ export function stateWorse(states: HealthState[]): HealthState {
 }
 
 export function HealthCard({
-  titulo,
-  estados,
+  title,
+  states,
   children,
 }: {
-  titulo: string
-  estados: HealthState[]
+  title: string
+  states: HealthState[]
   children: ReactNode
 }) {
-  const worse = stateWorse(estados)
-  const problems = estados.filter((e) => e !== 'ok').length
+  const worse = stateWorse(states)
+  const problems = states.filter((e) => e !== 'ok').length
   const summary = problems === 0 ? HEALTH_STATE.ok.texto : translatePlural('ui.health.points', problems)
   return (
-    <section className={`saude-cartao saude-${worse}`} aria-label={titulo}>
+    <section className={`saude-cartao saude-${worse}`} aria-label={title}>
       <header className="saude-cabeca">
-        <h3 className="saude-cartao-titulo">{titulo}</h3>
+        <h3 className="saude-cartao-titulo">{title}</h3>
         <span
           className={`etiqueta papel-${worse === 'ok' ? 'pronto' : worse === 'atencao' ? 'risco' : 'erro'}`}
         >
-          <Icon nome={HEALTH_STATE[worse].icone} tamanho={12} />
+          <Icon name={HEALTH_STATE[worse].icone} size={12} />
           {summary}
         </span>
       </header>

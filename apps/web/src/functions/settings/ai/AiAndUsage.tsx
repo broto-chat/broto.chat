@@ -60,15 +60,15 @@ const aiName = (t: (c: Key) => string, id: string): string | undefined => {
   return n?.startsWith('settings.') ? t(n as Key) : n
 }
 
-function LogoAi({ provedor, tamanho = 34 }: { provedor: string; tamanho?: number }) {
-  const ai = AI[provedor] ?? { cor: '#9d80f0', letra: '?' }
+function LogoAi({ provider, size = 34 }: { provider: string; size?: number }) {
+  const ai = AI[provider] ?? { cor: '#9d80f0', letra: '?' }
   return (
     <span
       className="icone-app"
-      style={{ width: tamanho, height: tamanho, '--cor-app': ai.cor } as never}
+      style={{ width: size, height: size, '--cor-app': ai.cor } as never}
       aria-hidden="true"
     >
-      {hasLogo(provedor) ? <Logo id={provedor} tamanho={Math.round(tamanho * 0.55)} /> : ai.letra}
+      {hasLogo(provider) ? <Logo id={provider} size={Math.round(size * 0.55)} /> : ai.letra}
     </span>
   )
 }
@@ -112,13 +112,13 @@ export function AiSection({ sub }: { sub?: string | undefined }) {
   if (tab === 'claude')
     return (
       <>
-        <SettingsTop titulo={t('settings.claude.title')} texto={t('settings.claude.intro')} />
+        <SettingsTop title={t('settings.claude.title')} text={t('settings.claude.intro')} />
         <ClaudeSection />
       </>
     )
   return (
     <>
-      <SettingsTop titulo={t('settings.ai.title')} texto={t('settings.ai.intro')}>
+      <SettingsTop title={t('settings.ai.title')} text={t('settings.ai.intro')}>
         {canAccounts && (
           <Button
             tipo="principal"
@@ -132,9 +132,9 @@ export function AiSection({ sub }: { sub?: string | undefined }) {
         )}
       </SettingsTop>
       <SettingsTabs
-        rotulo={t('settings.ai.title')}
-        atual={tab}
-        abas={[
+        label={t('settings.ai.title')}
+        current={tab}
+        tabs={[
           { chave: 'accounts', nome: t('settings.ai.tab.accounts'), rota: 'ai' },
           { chave: 'agents', nome: t('settings.ai.tab.agents'), rota: 'ai/agents' },
           { chave: 'voice', nome: t('settings.ai.tab.voice'), rota: 'ai/voice' },
@@ -144,7 +144,7 @@ export function AiSection({ sub }: { sub?: string | undefined }) {
       {tab === 'usage' ? (
         <>
           <PlanMeter />
-          <Usage semTopo />
+          <Usage withoutTop />
         </>
       ) : tab === 'voice' ? (
         <>
@@ -153,20 +153,20 @@ export function AiSection({ sub }: { sub?: string | undefined }) {
           <VoiceDictionary />
         </>
       ) : (
-        <AiAccounts aba={tab} adicionando={adding} setAdicionando={setAdding} />
+        <AiAccounts tab={tab} adding={adding} setAdding={setAdding} />
       )}
     </>
   )
 }
 
 function AiAccounts({
-  aba,
-  adicionando,
-  setAdicionando,
+  tab,
+  adding,
+  setAdding,
 }: {
-  aba: 'accounts' | 'agents'
-  adicionando: { reentra?: AiAccount } | null
-  setAdicionando: (v: { reentra?: AiAccount } | null) => void
+  tab: 'accounts' | 'agents'
+  adding: { reentra?: AiAccount } | null
+  setAdding: (v: { reentra?: AiAccount } | null) => void
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -251,13 +251,13 @@ function AiAccounts({
     return arrows?.[arrowForFocar(m.posicao, group.length, m.passo) === -1 ? 0 : 1]
   }, [accounts])
 
-  if (aba === 'agents') {
+  if (tab === 'agents') {
     const state = loadState(accounts, failed)
     if (state === 'failed')
-      return <Failure nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={load} />
+      return <Failure level="h3" title={t('settings.ai.accounts.loadFailed')} onTry={load} />
     if (state === 'loading')
-      return <Skeleton rotulo={t('settings.ai.accounts.loading')} linhas={3} alturaMinima={140} />
-    return <WhoThinks contas={visible} provedores={provider} />
+      return <Skeleton label={t('settings.ai.accounts.loading')} lines={3} minHeight={140} />
+    return <WhoThinks accounts={visible} providers={provider} />
   }
 
   const showAccount = (id: string) => {
@@ -276,7 +276,7 @@ function AiAccounts({
           added={added}
           accounts={accounts}
           showAccount={showAccount}
-          signIn={(id) => setAdicionando({ reentra: visible.find((c) => c.id === id) as AiAccount })}
+          signIn={(id) => setAdding({ reentra: visible.find((c) => c.id === id) as AiAccount })}
         />
       )}
       <section className="grupo-apps">
@@ -291,15 +291,15 @@ function AiAccounts({
           </p>
         )}
         {failed ? (
-          <Failure nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={load} />
+          <Failure level="h3" title={t('settings.ai.accounts.loadFailed')} onTry={load} />
         ) : !accounts ? (
-          <Skeleton rotulo={t('settings.ai.accounts.loading')} linhas={3} alturaMinima={140} />
+          <Skeleton label={t('settings.ai.accounts.loading')} lines={3} minHeight={140} />
         ) : !visible.length && !ofVault.length && !provider?.claudeCode.instalado ? (
           <div className="vazio-contas">
             <p className="item-nome">{t('settings.ai.accounts.empty')}</p>
             <p className="discreto pequeno">{t('settings.ai.accounts.addHint')}</p>
             {canAccounts && (
-              <Button tipo="principal" icone="mais" onClick={() => setAdicionando({})}>
+              <Button tipo="principal" icone="mais" onClick={() => setAdding({})}>
                 {t('settings.ai.accounts.add')}
               </Button>
             )}
@@ -319,7 +319,7 @@ function AiAccounts({
                     className={canUsage ? 'linha-conta com-uso' : 'linha-conta'}
                   >
                     <LogoAi
-                      provedor={c.provedor === 'ollama' && c.runtime === 'lmstudio' ? 'lmstudio' : c.provedor}
+                      provider={c.provedor === 'ollama' && c.runtime === 'lmstudio' ? 'lmstudio' : c.provedor}
                     />
                     <span className="item-textos">
                       {renaming?.id === c.id ? (
@@ -347,7 +347,7 @@ function AiAccounts({
                         </form>
                       ) : (
                         <span className="item-nome">
-                          {c.apelido} <AccountBadge conta={c} />
+                          {c.apelido} <AccountBadge account={c} />
                         </span>
                       )}
                       <span className="item-sub">{accountDetail(c)}</span>
@@ -361,31 +361,31 @@ function AiAccounts({
                       <span className="item-sub">{names(t, who)}</span>
                       {canUsage && usage !== 'failed' && (
                         <AccountUsage
-                          conta={c.apelido}
-                          comChave={Boolean(c.ultimos4)}
-                          uso={usage === 'loading' ? usage : used}
+                          account={c.apelido}
+                          withKey={Boolean(c.ultimos4)}
+                          usage={usage === 'loading' ? usage : used}
                         />
                       )}
                     </span>
                     <span className="pilha-brotos" aria-hidden="true">
                       {who.slice(0, 3).map((a) => (
-                        <Broto key={a.id} cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
+                        <Broto key={a.id} color={a.cor} agentId={a.id} expression={a.expressao} size={22} />
                       ))}
                     </span>
                     {enterByLogin(c) && c.estado === 'invalid' && canAccounts && (
-                      <Button pequeno onClick={() => setAdicionando({ reentra: c })}>
+                      <Button pequeno onClick={() => setAdding({ reentra: c })}>
                         {t('settings.ai.accounts.signinAgain')}
                       </Button>
                     )}
                     <Menu
-                      rotulo={t('settings.ai.accounts.actionsOf', { apelido: c.apelido })}
-                      itens={[
+                      label={t('settings.ai.accounts.actionsOf', { apelido: c.apelido })}
+                      items={[
                         ...(enterByLogin(c)
                           ? [
                               {
                                 rotulo: t('settings.ai.accounts.signinAgain'),
                                 icone: 'chave',
-                                faz: () => setAdicionando({ reentra: c }),
+                                faz: () => setAdding({ reentra: c }),
                               },
                             ]
                           : []),
@@ -421,7 +421,7 @@ function AiAccounts({
               })}
             {provider?.claudeCode.instalado && !visible.some((c) => c.provedor === 'claude-code') && (
               <li className="linha-conta">
-                <LogoAi provedor="claude-code" />
+                <LogoAi provider="claude-code" />
                 <span className="item-textos">
                   <span className="item-nome">{t('settings.ai.accounts.serverClaude')}</span>
                   <span className="item-sub">{t('settings.ai.accounts.serverClaudeHint')}</span>
@@ -430,7 +430,7 @@ function AiAccounts({
             )}
             {ofVault.map((s) => (
               <li key={s.nome} className="linha-conta">
-                <LogoAi provedor={s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'} />
+                <LogoAi provider={s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'} />
                 <span className="item-textos">
                   <span className="item-nome">
                     {s.nome === 'OPENAI_API_KEY'
@@ -454,15 +454,15 @@ function AiAccounts({
             ))}
             {canAccounts && (
               <li>
-                <button type="button" className="linha-app" onClick={() => setAdicionando({})}>
+                <button type="button" className="linha-app" onClick={() => setAdding({})}>
                   <span className="icone-app icone-mais" aria-hidden="true">
-                    <Icon nome="mais" tamanho={16} />
+                    <Icon name="mais" size={16} />
                   </span>
                   <span className="item-textos">
                     <span className="item-nome">{t('settings.ai.accounts.add')}</span>
                     <span className="item-sub">{t('settings.ai.accounts.addHint')}</span>
                   </span>
-                  <Icon nome="direita" tamanho={16} />
+                  <Icon name="direita" size={16} />
                 </button>
               </li>
             )}
@@ -470,36 +470,36 @@ function AiAccounts({
         )}
       </section>
       {provider?.claudeCode.instalado && (
-        <ClaudeCodeVersion ws={ws} pode={Boolean(canAccounts)} logo={<LogoAi provedor="claude-code" />} />
+        <ClaudeCodeVersion ws={ws} can={Boolean(canAccounts)} logo={<LogoAi provider="claude-code" />} />
       )}
       {(provider as ProvidersWithCodex | null)?.codex?.instalado ? (
         <ClaudeCodeVersion
           ws={ws}
-          pode={Boolean(canAccounts)}
-          programa="codex"
-          logo={<LogoAi provedor="codex" />}
+          can={Boolean(canAccounts)}
+          program="codex"
+          logo={<LogoAi provider="codex" />}
         />
       ) : (
         provider && (
           <InstallCodex
             ws={ws}
-            pode={Boolean(canAccounts)}
-            logo={<LogoAi provedor="codex" />}
-            pronto={load}
+            can={Boolean(canAccounts)}
+            logo={<LogoAi provider="codex" />}
+            onReady={load}
           />
         )
       )}
 
       {accounts && accounts.length + ofVault.length > 0 && (
-        <Recolhivel titulo={t('settings.ai.providers.summary')}>
+        <Recolhivel title={t('settings.ai.providers.summary')}>
           <ProvidersSummary
-            contas={visible}
-            agentes={agents}
-            claudeDetectado={Boolean(provider?.claudeCode.instalado)}
-            chaves={ofVault.map((s) => (s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'))}
-            filtro={filter}
-            muda={setFilter}
-            logo={(p) => <LogoAi provedor={p} />}
+            accounts={visible}
+            agents={agents}
+            detectedClaude={Boolean(provider?.claudeCode.instalado)}
+            keys={ofVault.map((s) => (s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'))}
+            filter={filter}
+            onChange={setFilter}
+            logo={(p) => <LogoAi provider={p} />}
           />
         </Recolhivel>
       )}
@@ -547,14 +547,14 @@ function AiAccounts({
 
       {canAccounts && <LocalModels />}
 
-      {adicionando && (
+      {adding && (
         <AddAccount
           ws={ws}
-          {...(adicionando.reentra ? { reentra: adicionando.reentra } : {})}
-          fecha={() => setAdicionando(null)}
-          pronta={(c) => {
+          {...(adding.reentra ? { reentra: adding.reentra } : {})}
+          onClose={() => setAdding(null)}
+          onReady={(c) => {
             noticesNotify(
-              adicionando.reentra
+              adding.reentra
                 ? t('settings.ai.accounts.reconnected', { apelido: c.apelido })
                 : t('settings.ai.accounts.added', { apelido: c.apelido }),
             )
@@ -568,7 +568,7 @@ function AiAccounts({
   )
 }
 
-function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores: Providers | null }) {
+function WhoThinks({ accounts, providers: p }: { accounts: AiAccount[]; providers: Providers | null }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const [error, setError] = useState('')
@@ -581,7 +581,7 @@ function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores:
         : ['llama3.2']
       : (PROVIDERS.find((x) => x.id === id)?.modelos ?? [])
   const types = PROVIDERS.filter((x) => x.id !== 'demo')
-  const withAccount = contas.filter((c) =>
+  const withAccount = accounts.filter((c) =>
     ['claude-code', 'codex', 'anthropic', 'openai'].includes(c.provedor),
   )
   const agentOptions: Option[] = [
@@ -594,7 +594,7 @@ function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores:
     ...types.map((ti) => ({
       valor: `auto:${ti.id}`,
       rotulo: aiName(t, ti.id) ?? ti.nome,
-      sub: contas.some((c) => c.provedor === ti.id) ? t('settings.ai.who.firstWithLimit') : ti.nome,
+      sub: accounts.some((c) => c.provedor === ti.id) ? t('settings.ai.who.firstWithLimit') : ti.nome,
       grupo: t('settings.ai.who.byOrder'),
     })),
   ]
@@ -602,7 +602,7 @@ function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores:
   const choose = async (a: Agent, v: string) => {
     setError('')
     const [type, id] = v.split(':') as [string, string]
-    const account = type === 'conta' ? contas.find((c) => c.id === id) : undefined
+    const account = type === 'conta' ? accounts.find((c) => c.id === id) : undefined
     const provider = (account?.provedor ?? id) as Provider
     const model = provider === a.provedor ? a.modelo : (modelsOf(provider)[0] ?? '')
     try {
@@ -628,27 +628,27 @@ function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores:
     }
   }
   const Model = ({
-    provedor,
-    valor,
-    muda,
-    rotulo,
+    provider,
+    value,
+    onChange,
+    label,
   }: {
-    provedor: string
-    valor: string
-    muda: (m: string) => void
-    rotulo: string
+    provider: string
+    value: string
+    onChange: (m: string) => void
+    label: string
   }) => {
-    const ms = [...new Set([valor, ...modelsOf(provedor)].filter(Boolean))]
+    const ms = [...new Set([value, ...modelsOf(provider)].filter(Boolean))]
     if (ms.length < 2)
-      return <span className="discreto pequeno">{modelName(provedor, valor || ms[0] || '')}</span>
+      return <span className="discreto pequeno">{modelName(provider, value || ms[0] || '')}</span>
     return (
       <Choice
-        rotulo={rotulo}
-        tamanho="p"
-        desativado={!can}
-        valor={valor}
-        opcoes={ms.map((m) => ({ valor: m, rotulo: modelName(provedor, m), sub: m }))}
-        muda={muda}
+        label={label}
+        size="p"
+        disabled={!can}
+        value={value}
+        options={ms.map((m) => ({ valor: m, rotulo: modelName(provider, m), sub: m }))}
+        onChange={onChange}
       />
     )
   }
@@ -669,29 +669,29 @@ function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores:
       <ul className="lista-apps quem-pensa">
         <li className="linha-conta">
           <span className="icone-app icone-mais" aria-hidden="true">
-            <Icon nome="mais" tamanho={16} />
+            <Icon name="mais" size={16} />
           </span>
           <span className="item-textos">
             <span className="item-nome">{t('settings.ai.who.newAgents')}</span>
             <span className="item-sub">{t('settings.ai.who.newAgentsHint')}</span>
           </span>
           <Choice
-            rotulo={t('settings.ai.who.newAgentsAi')}
-            tamanho="p"
-            desativado={!can}
-            valor={defaultValue?.provedor ?? ''}
-            opcoes={[
+            label={t('settings.ai.who.newAgentsAi')}
+            size="p"
+            disabled={!can}
+            value={defaultValue?.provedor ?? ''}
+            options={[
               { valor: '', rotulo: t('settings.ai.who.bestAvailable') },
               ...types.map((ti) => ({ valor: ti.id, rotulo: aiName(t, ti.id) ?? ti.nome })),
             ]}
-            muda={(v) => changeDefault(v, modelsOf(v)[0] ?? '')}
+            onChange={(v) => changeDefault(v, modelsOf(v)[0] ?? '')}
           />
           {defaultValue && (
             <Model
-              provedor={defaultValue.provedor}
-              valor={defaultValue.modelo}
-              rotulo={t('settings.ai.who.newAgentsModel')}
-              muda={(m) => changeDefault(defaultValue.provedor, m)}
+              provider={defaultValue.provedor}
+              value={defaultValue.modelo}
+              label={t('settings.ai.who.newAgentsModel')}
+              onChange={(m) => changeDefault(defaultValue.provedor, m)}
             />
           )}
         </li>
@@ -703,35 +703,35 @@ function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores:
         </li>
         {panel.agentes.map((a) => (
           <li key={a.id} className="linha-conta">
-            <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={30} />
+            <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={30} />
             <span className="item-textos">
               <span className="item-nome">{a.nome}</span>
               {a.funcao && <span className="item-sub">{a.funcao}</span>}
             </span>
             <Choice
-              rotulo={t('settings.ai.who.aiOf', { nome: a.nome })}
-              tamanho="p"
-              desativado={!can}
-              valor={valueFrom(a)}
-              opcoes={agentOptions}
-              muda={(v) => choose(a, v)}
+              label={t('settings.ai.who.aiOf', { nome: a.nome })}
+              size="p"
+              disabled={!can}
+              value={valueFrom(a)}
+              options={agentOptions}
+              onChange={(v) => choose(a, v)}
             />
             <Model
-              provedor={a.provedor}
-              valor={a.modelo}
-              rotulo={t('settings.ai.who.modelOf', { nome: a.nome })}
-              muda={(m) =>
+              provider={a.provedor}
+              value={a.modelo}
+              label={t('settings.ai.who.modelOf', { nome: a.nome })}
+              onChange={(m) =>
                 api.mudaAgente(panel.workspace.id, a.id, { modelo: m }).catch((e) => setError(e.message))
               }
             />
             <Choice<Effort>
-              rotulo={t('settings.ai.who.effortOf', { nome: a.nome })}
-              tamanho="p"
-              variante="fantasma"
-              desativado={!can}
-              valor={a.esforco}
-              opcoes={EFFORTS}
-              muda={(v) =>
+              label={t('settings.ai.who.effortOf', { nome: a.nome })}
+              size="p"
+              variant="fantasma"
+              disabled={!can}
+              value={a.esforco}
+              options={EFFORTS}
+              onChange={(v) =>
                 api.mudaAgente(panel.workspace.id, a.id, { esforco: v }).catch((e) => setError(e.message))
               }
             />

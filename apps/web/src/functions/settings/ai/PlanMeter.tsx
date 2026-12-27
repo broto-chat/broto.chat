@@ -35,27 +35,25 @@ export function PlanMeter() {
   }, [ws, attempt])
   if (withoutRoute) return null
   if (failed)
-    return (
-      <Failure nivel="h3" titulo={t('settings.plan.loadFailed')} aoTentar={() => setAttempt((n) => n + 1)} />
-    )
-  if (!usage) return <Skeleton rotulo={t('settings.plan.loading')} linhas={2} />
-  return <UsagePlan uso={usage} />
+    return <Failure level="h3" title={t('settings.plan.loadFailed')} onTry={() => setAttempt((n) => n + 1)} />
+  if (!usage) return <Skeleton label={t('settings.plan.loading')} lines={2} />
+  return <UsagePlan usage={usage} />
 }
 
-export function UsagePlan({ uso }: { uso: UsoDoPlano }) {
+export function UsagePlan({ usage }: { usage: UsoDoPlano }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const view = planView(uso.conexao)
-  const account = uso.conexao.estado === 'sem_plano' ? null : uso.conexao
+  const view = planView(usage.conexao)
+  const account = usage.conexao.estado === 'sem_plano' ? null : usage.conexao
   const rollback = account ? rollbackHour(account.limiteAte) : null
-  const largest = largestPeriod(uso)
+  const largest = largestPeriod(usage)
   const number = (n: number) => n.toLocaleString(screenLocale())
   const dollar = (v: number) =>
     v.toLocaleString(screenLocale(), { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
   const periods: [string, UsoDoPeriodo][] = [
-    [t('settings.plan.today'), uso.hoje],
-    [t('settings.plan.days7'), uso.seteDias],
-    [t('settings.plan.month'), uso.mes],
+    [t('settings.plan.today'), usage.hoje],
+    [t('settings.plan.days7'), usage.seteDias],
+    [t('settings.plan.month'), usage.mes],
   ]
   return (
     <section className="cartao medidor-plano" aria-labelledby="plano-titulo">

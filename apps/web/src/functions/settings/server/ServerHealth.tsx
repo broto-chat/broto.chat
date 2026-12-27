@@ -86,22 +86,22 @@ export function ServerHealth() {
 
   return (
     <>
-      <HealthCard titulo={t('settings.server.health.title')} estados={health.linhas.map((l) => l.estado)}>
+      <HealthCard title={t('settings.server.health.title')} states={health.linhas.map((l) => l.estado)}>
         {health.linhas.map((l) => (
           <HealthLine
             key={l.id}
-            titulo={l.titulo}
-            detalhe={l.detalhe}
-            estado={l.estado}
-            uso={l.uso}
-            acao={l.acao ? actionOf(l.acao.id, l.acao.rotulo) : undefined}
+            title={l.titulo}
+            detail={l.detalhe}
+            state={l.estado}
+            usage={l.uso}
+            action={l.acao ? actionOf(l.acao.id, l.acao.rotulo) : undefined}
           />
         ))}
       </HealthCard>
       {disk && (
         <Modal
-          titulo={t('settings.server.health.usageTitle')}
-          texto={
+          title={t('settings.server.health.usageTitle')}
+          text={
             disk.disco
               ? t('settings.server.health.free', {
                   livre: size(disk.disco.livre),
@@ -109,8 +109,8 @@ export function ServerHealth() {
                 })
               : t('settings.server.health.freeUnknown')
           }
-          fecha={() => setDisk(null)}
-          rodape={
+          onClose={() => setDisk(null)}
+          footer={
             disk.copiasAntigas > 0 ? (
               <Button
                 tipo="principal"

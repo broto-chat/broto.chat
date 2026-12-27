@@ -24,17 +24,17 @@ const FACES = 5
 export type MachineRecord = { eventos: BrotoEvent[]; ordens: RegisteredOrder[] }
 
 export function MachineCard({
-  maquina: m,
-  agentes: use,
-  pode,
+  machine: m,
+  agents: use,
+  can,
   assume,
-  novoComando,
+  onNewCommand,
 }: {
-  maquina: Machine
-  agentes: Agent[]
-  pode: boolean
+  machine: Machine
+  agents: Agent[]
+  can: boolean
   assume: (agent: Agent) => boolean
-  novoComando: () => void
+  onNewCommand: () => void
 }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -69,7 +69,7 @@ export function MachineCard({
       )}
       <div className="maquina-topo">
         <span className="maquina-icone">
-          <Icon nome={ICON[m.tipo]} tamanho={18} />
+          <Icon name={ICON[m.tipo]} size={18} />
         </span>
         <div className="item-textos">
           <h4>
@@ -99,15 +99,15 @@ export function MachineCard({
             <span className="maquina-rostos">
               {use.slice(0, FACES).map((a) => (
                 <span key={a.id} title={a.nome}>
-                  <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />
+                  <Broto color={a.cor} agentId={a.id} state={a.estado} expression={a.expressao} size={22} />
                 </span>
               ))}
             </span>
             {plural('settings.machines.agentsHere', use.length)}
           </span>
         )}
-        {pode && m.tipo === 'connected' && !on && (
-          <Button pequeno tipo="fantasma" onClick={novoComando}>
+        {can && m.tipo === 'connected' && !on && (
+          <Button pequeno tipo="fantasma" onClick={onNewCommand}>
             {t('settings.machines.newCommand')}
           </Button>
         )}
@@ -119,18 +119,18 @@ export function MachineCard({
           title={t('settings.machines.detailsHint')}
           onClick={() => setOpen(!open)}
         >
-          <Icon nome={open ? 'cima' : 'baixo'} tamanho={15} />
+          <Icon name={open ? 'cima' : 'baixo'} size={15} />
         </button>
       </div>
-      {on && health && <MachineMeters saude={health} />}
+      {on && health && <MachineMeters health={health} />}
       {busy && (
         <div className="maquina-em-uso">
           <Broto
-            cor={busy.cor}
-            agenteId={busy.id}
-            estado={busy.estado}
-            expressao={busy.expressao}
-            tamanho={28}
+            color={busy.cor}
+            agentId={busy.id}
+            state={busy.estado}
+            expression={busy.expressao}
+            size={28}
           />
           <span className="item-textos">
             <strong>{t('settings.machines.busy', { nome: busy.nome })}</strong>
@@ -146,7 +146,7 @@ export function MachineCard({
           )}
         </div>
       )}
-      {open && <MachineDetail maquina={m} pode={pode} saude={on ? health : null} registro={record} />}
+      {open && <MachineDetail machine={m} can={can} health={on ? health : null} record={record} />}
     </article>
   )
 }

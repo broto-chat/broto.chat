@@ -52,12 +52,12 @@ const isField = (t: EventTarget | null) =>
 
 export function ConversationVoice({
   ws,
-  conversaId,
-  agente,
+  conversationId,
+  agent,
 }: {
   ws: string
-  conversaId: string
-  agente: Agent
+  conversationId: string
+  agent: Agent
 }) {
   const { t } = useT()
   const [state, setState] = useState<VoiceState | null>(null)
@@ -89,7 +89,7 @@ export function ConversationVoice({
         abreMicrofone: openMicrophone,
         dita: (wav) => api.dita(ws, wav),
         envia: async (text) => {
-          await api.envia(ws, conversaId, text)
+          await api.envia(ws, conversationId, text)
         },
         fala: readySpeech
           ? (text, quick) =>
@@ -112,7 +112,7 @@ export function ConversationVoice({
   }
 
   useNotices((a) => {
-    if (a.tipo !== 'mensagem' || a.conversaId !== conversaId) return
+    if (a.tipo !== 'mensagem' || a.conversaId !== conversationId) return
     const m = a.mensagem
     if (m.threadId || m.autorTipo !== 'agent' || !m.texto) return
     session.current?.receiveResponse(m.id, m.texto, m.criadoEm)
@@ -151,10 +151,10 @@ export function ConversationVoice({
       <button
         type="button"
         className="conversa-menu-linha"
-        aria-label={t('chat.voice.talkTo', { nome: agente.nome })}
+        aria-label={t('chat.voice.talkTo', { nome: agent.nome })}
         onClick={start}
       >
-        <span>{t('chat.voice.talkTo', { nome: agente.nome })}</span>
+        <span>{t('chat.voice.talkTo', { nome: agent.nome })}</span>
       </button>
     )
 
@@ -162,15 +162,15 @@ export function ConversationVoice({
     <section className={`barra-voz estado-${state}`} aria-label={t('chat.voice.label')}>
       <span className="barra-voz-broto">
         <Broto
-          cor={agente.cor}
-          agenteId={agente.id}
-          tamanho={26}
-          estado={state === 'pensando' ? 'thinking' : 'idle'}
+          color={agent.cor}
+          agentId={agent.id}
+          size={26}
+          state={state === 'pensando' ? 'thinking' : 'idle'}
         />
       </span>
       <span className="barra-voz-nivel" ref={level} aria-hidden="true" />
       <span className="barra-voz-estado" aria-live="polite">
-        {stateText(state, mode, agente.nome)}
+        {stateText(state, mode, agent.nome)}
       </span>
       <button
         type="button"
@@ -189,7 +189,7 @@ export function ConversationVoice({
           title={t('chat.voice.stopSpeech')}
           onClick={() => session.current?.silenceEverything()}
         >
-          <Icon nome="parar" tamanho={14} />
+          <Icon name="parar" size={14} />
         </button>
       )}
       <button
@@ -199,7 +199,7 @@ export function ConversationVoice({
         title={t('chat.voice.leave')}
         onClick={exit}
       >
-        <Icon nome="x" tamanho={14} />
+        <Icon name="x" size={14} />
       </button>
     </section>
   )

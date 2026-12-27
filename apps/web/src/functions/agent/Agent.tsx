@@ -35,7 +35,7 @@ const TABS: [string, Key][] = [
   ['routines', 'agent.tabs.routines'],
 ]
 
-export function Agent({ id, aba }: { id: string; aba: string }) {
+export function Agent({ id, tab }: { id: string; tab: string }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
@@ -58,7 +58,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
   if (!agent)
     return (
       <div className="pagina">
-        <Empty titulo={t('agent.notFound.title')} texto={t('agent.notFound.text')} />
+        <Empty title={t('agent.notFound.title')} text={t('agent.notFound.text')} />
       </div>
     )
 
@@ -75,7 +75,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
     myPermissions(panel),
     panel.workspace.ajustes.principalId ?? null,
   )
-  const actsHere = (aba === 'memory' && rights.memory) || (aba === 'routines' && rights.routines)
+  const actsHere = (tab === 'memory' && rights.memory) || (tab === 'routines' && rights.routines)
   const situation = agentSituation(
     agent,
     requestsByAgent(inbox?.itens, panel.aprovacoes).get(agent.id),
@@ -90,19 +90,19 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
       <header className="pf-topo">
         <span className="pf-broto">
           <Broto
-            cor={agent.cor}
-            estado={agent.pausado ? 'sleeping' : agent.estado}
-            expressao={agent.expressao}
-            agenteId={agent.id}
-            tamanho={124}
-            seguir
-            interativo
+            color={agent.cor}
+            state={agent.pausado ? 'sleeping' : agent.estado}
+            expression={agent.expressao}
+            agentId={agent.id}
+            size={124}
+            follow
+            interactive
           />
         </span>
         <div className="pf-linha-nome">
           <div className="pf-textos">
             <button type="button" className="pf-volta" onClick={() => go(`/w/${ws}/team`)}>
-              <Icon nome="esquerda" tamanho={12} />
+              <Icon name="esquerda" size={12} />
               {t('agent.profile.back')}
             </button>
             <h1>{agent.nome}</h1>
@@ -118,7 +118,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
             </p>
           </div>
           <button type="button" className="tm-btn claro" onClick={chat}>
-            <Icon nome="conversa" tamanho={15} />
+            <Icon name="conversa" size={15} />
             {t('agent.profile.chat')}
           </button>
           <div className="menu-ancora">
@@ -131,7 +131,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
                 setConfirmFile(false)
               }}
             >
-              <Icon nome="pontos" tamanho={17} />
+              <Icon name="pontos" size={17} />
             </button>
             {menu && (
               <div className="menu">
@@ -143,7 +143,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
                       await api.mudaAgente(ws, agent.id, { pausado: !agent.pausado })
                     }}
                   >
-                    <Icon nome={agent.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
+                    <Icon name={agent.pausado ? 'play' : 'pausa'} size={15} />{' '}
                     {agent.pausado
                       ? t('agent.profile.resume', { name: agent.nome })
                       : t('agent.profile.pause', { name: agent.nome })}
@@ -158,7 +158,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
                       go(`/w/${ws}/a/${d.agente.id}`)
                     }}
                   >
-                    <Icon nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
+                    <Icon name="duplicar" size={15} /> {t('agent.profile.duplicate')}
                   </button>
                 )}
                 <button
@@ -168,7 +168,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
                     exportAgent(agent)
                   }}
                 >
-                  <Icon nome="download" tamanho={15} /> {t('agent.profile.export')}
+                  <Icon name="download" size={15} /> {t('agent.profile.export')}
                 </button>
                 {canEdit && (
                   <button
@@ -184,7 +184,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
                       go(`/w/${ws}`)
                     }}
                   >
-                    <Icon nome="lixo" tamanho={15} />{' '}
+                    <Icon name="lixo" size={15} />{' '}
                     {confirmFile
                       ? t('agent.profile.archiveConfirm')
                       : t('agent.profile.archive', { name: agent.nome })}
@@ -199,8 +199,8 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
             <button
               key={k}
               type="button"
-              className={aba === k ? 'sel' : ''}
-              aria-current={aba === k ? 'page' : undefined}
+              className={tab === k ? 'sel' : ''}
+              aria-current={tab === k ? 'page' : undefined}
               onClick={() => go(`/w/${ws}/a/${id}/${k}`)}
             >
               {t(key)}
@@ -212,12 +212,12 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
         <div className="pf-corpo">
           {!canEdit && !actsHere && (
             <p className="aviso-faixa pf-largo">
-              <Icon nome="cadeado" tamanho={15} /> {t('agent.profile.readOnly', { name: agent.nome })}
+              <Icon name="cadeado" size={15} /> {t('agent.profile.readOnly', { name: agent.nome })}
             </p>
           )}
           {agent.pausado && (
             <p className="aviso-faixa pf-largo">
-              <Icon nome="pausa" tamanho={15} /> {t('agent.profile.pausedBanner', { name: agent.nome })}
+              <Icon name="pausa" size={15} /> {t('agent.profile.pausedBanner', { name: agent.nome })}
               {canEdit && (
                 <button
                   type="button"
@@ -229,27 +229,27 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
               )}
             </p>
           )}
-          {aba === 'overview' && (
+          {tab === 'overview' && (
             <View
-              agente={agent}
-              execucoes={work.data?.execucoes}
-              rotinas={routines?.length}
-              uso={work.data?.uso}
-              falhou={work.failed}
-              tentar={work.retry}
+              agent={agent}
+              runs={work.data?.execucoes}
+              routines={routines?.length}
+              usage={work.data?.uso}
+              failed={work.failed}
+              onAttempt={work.retry}
             />
           )}
-          {aba === 'instructions' && <Instructions agente={agent} readOnly={!canEdit} />}
-          {aba === 'appearance' && <Appearance agente={agent} readOnly={!canEdit} />}
-          {aba === 'memory' && <MemoryTab agente={agent} review={rights.memory} organize={rights.organize} />}
-          {aba === 'access' && <AccessTab agente={agent} readOnly={!canEdit} />}
-          {aba === 'brain' && <BrainTab agente={agent} readOnly={!canEdit} />}
-          {aba === 'computer' && <Computer agente={agent} readOnly={!canEdit} />}
-          {aba === 'routines' &&
+          {tab === 'instructions' && <Instructions agent={agent} readOnly={!canEdit} />}
+          {tab === 'appearance' && <Appearance agent={agent} readOnly={!canEdit} />}
+          {tab === 'memory' && <MemoryTab agent={agent} review={rights.memory} organize={rights.organize} />}
+          {tab === 'access' && <AccessTab agent={agent} readOnly={!canEdit} />}
+          {tab === 'brain' && <BrainTab agent={agent} readOnly={!canEdit} />}
+          {tab === 'computer' && <Computer agent={agent} readOnly={!canEdit} />}
+          {tab === 'routines' &&
             (routines ? (
-              <AgentRoutines agente={agent} rotinas={routines} readOnly={!rights.routines} />
+              <AgentRoutines agent={agent} routines={routines} readOnly={!rights.routines} />
             ) : work.failed ? (
-              <Failure aoTentar={work.retry} />
+              <Failure onTry={work.retry} />
             ) : (
               <Skeleton />
             ))}

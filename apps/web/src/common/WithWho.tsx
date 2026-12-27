@@ -18,7 +18,7 @@ import { manage, personName } from './team'
 
 type Field = 'responsavelId' | 'setorId' | 'respondeA' | 'quemFala'
 
-export function WithWho({ agente: a, compacto = false }: { agente: Agent; compacto?: boolean }) {
+export function WithWho({ agent: a, compact = false }: { agent: Agent; compact?: boolean }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -55,18 +55,18 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
   const other = panel.agentes.filter((x) => x.id !== a.id && !createCycle(a.id, x.id, panel.agentes))
 
   return (
-    <div className={`com-quem ${compacto ? 'compacto' : ''}`}>
+    <div className={`com-quem ${compact ? 'compacto' : ''}`}>
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icon nome="usuario" tamanho={14} /> {t('common.whoTalks.owner')}
+          <Icon name="usuario" size={14} /> {t('common.whoTalks.owner')}
         </span>
         {can ? (
           <Choice
-            rotulo={t('common.whoTalks.owner')}
-            tamanho="p"
-            variante="fantasma"
-            valor={a.responsavelId ?? ''}
-            muda={(v) => {
+            label={t('common.whoTalks.owner')}
+            size="p"
+            variant="fantasma"
+            value={a.responsavelId ?? ''}
+            onChange={(v) => {
               const n = panel.membros.find((m) => m.id === v)
               change(
                 'responsavelId',
@@ -79,14 +79,14 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
                   : t('common.whoTalks.adminsOwn', { name: a.nome }),
               )
             }}
-            opcoes={peopleOptions(panel.membros, eu, [
+            options={peopleOptions(panel.membros, eu, [
               { valor: '', rotulo: t('common.whoTalks.admins'), sub: t('common.whoTalks.nobody') },
             ])}
           />
         ) : (
           <span className="com-quem-valor">
             {a.responsavelId ? (
-              <AvatarPerson nome={personName(panel, a.responsavelId) ?? '?'} tamanho={18} />
+              <AvatarPerson name={personName(panel, a.responsavelId) ?? '?'} size={18} />
             ) : null}
             {personName(panel, a.responsavelId, eu) ?? t('common.whoTalks.admins')}
           </span>
@@ -96,15 +96,15 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
 
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icon nome="pilha" tamanho={14} /> {t('common.whoTalks.sector')}
+          <Icon name="pilha" size={14} /> {t('common.whoTalks.sector')}
         </span>
         {can ? (
           <Choice
-            rotulo={t('common.whoTalks.sector')}
-            tamanho="p"
-            variante="fantasma"
-            valor={a.setorId ?? ''}
-            muda={(v) => {
+            label={t('common.whoTalks.sector')}
+            size="p"
+            variant="fantasma"
+            value={a.setorId ?? ''}
+            onChange={(v) => {
               const s = panel.setores.find((x) => x.id === v)
               change(
                 'setorId',
@@ -114,7 +114,7 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
                   : t('common.whoTalks.noSectorNow', { name: a.nome }),
               )
             }}
-            opcoes={departmentOptions(panel.setores, [{ valor: '', rotulo: t('common.whoTalks.noSector') }])}
+            options={departmentOptions(panel.setores, [{ valor: '', rotulo: t('common.whoTalks.noSector') }])}
           />
         ) : (
           <span className="com-quem-valor">{department?.nome ?? t('common.whoTalks.noSector')}</span>
@@ -123,15 +123,15 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
 
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icon nome="grade" tamanho={14} /> {t('common.whoTalks.reportsTo')}
+          <Icon name="grade" size={14} /> {t('common.whoTalks.reportsTo')}
         </span>
         {can ? (
           <Choice
-            rotulo={t('common.whoTalks.reportsTo')}
-            tamanho="p"
-            variante="fantasma"
-            valor={a.respondeA ?? ''}
-            muda={(v) => {
+            label={t('common.whoTalks.reportsTo')}
+            size="p"
+            variant="fantasma"
+            value={a.respondeA ?? ''}
+            onChange={(v) => {
               const x = panel.agentes.find((y) => y.id === v)
               change(
                 'respondeA',
@@ -141,7 +141,7 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
                   : t('common.whoTalks.reportsToNone', { name: a.nome }),
               )
             }}
-            opcoes={miniAgentOptions(other, [{ valor: '', rotulo: t('common.whoTalks.noOne') }])}
+            options={miniAgentOptions(other, [{ valor: '', rotulo: t('common.whoTalks.noOne') }])}
           />
         ) : (
           <span className="com-quem-valor">
@@ -153,11 +153,11 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
 
       <div className="com-quem-linha">
         <span className="com-quem-rotulo">
-          <Icon nome="conversa" tamanho={14} /> {t('common.whoTalks.title')}
+          <Icon name="conversa" size={14} /> {t('common.whoTalks.title')}
         </span>
         {can ? (
           <button type="button" className="link-botao com-quem-botao" onClick={() => setSpeechWho(true)}>
-            {speechText} <Icon nome="direita" tamanho={13} />
+            {speechText} <Icon name="direita" size={13} />
           </button>
         ) : (
           <span className="com-quem-valor">{speechText}</span>
@@ -165,9 +165,9 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
       </div>
       {speechWho && (
         <WhoCanSpeak
-          agente={a}
-          fecha={() => setSpeechWho(false)}
-          salva={(q) => change('quemFala', q, t('common.whoTalks.changed', { name: a.nome }))}
+          agent={a}
+          onClose={() => setSpeechWho(false)}
+          onSave={(q) => change('quemFala', q, t('common.whoTalks.changed', { name: a.nome }))}
         />
       )}
     </div>
@@ -175,13 +175,13 @@ export function WithWho({ agente: a, compacto = false }: { agente: Agent; compac
 }
 
 function WhoCanSpeak({
-  agente: a,
-  fecha,
-  salva,
+  agent: a,
+  onClose,
+  onSave: salva,
 }: {
-  agente: Agent
-  fecha: () => void
-  salva: (q: WhoSpeaks) => void
+  agent: Agent
+  onClose: () => void
+  onSave: (q: WhoSpeaks) => void
 }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
@@ -208,13 +208,13 @@ function WhoCanSpeak({
   ]
   return (
     <Modal
-      titulo={t('common.whoTalks.modalTitle', { name: a.nome })}
-      texto={t('common.whoTalks.modalText')}
-      fecha={fecha}
-      rodape={
+      title={t('common.whoTalks.modalTitle', { name: a.nome })}
+      text={t('common.whoTalks.modalText')}
+      onClose={onClose}
+      footer={
         <>
           <span className="espaco" />
-          <button type="button" className="botao botao-fantasma" onClick={fecha}>
+          <button type="button" className="botao botao-fantasma" onClick={onClose}>
             {t('shell.pair.cancel')}
           </button>
           <button
@@ -228,7 +228,7 @@ function WhoCanSpeak({
                     ? { todos: false, cargos: [], pessoas: [] }
                     : { todos: false, cargos: [...roles], pessoas: [...people] },
               )
-              fecha()
+              onClose()
             }}
           >
             {t('meetings.page.save')}
@@ -290,7 +290,7 @@ function WhoCanSpeak({
                     checked={people.has(m.id)}
                     onChange={() => toggle(people, setPeople, m.id)}
                   />
-                  <AvatarPerson nome={m.nome} tamanho={22} />
+                  <AvatarPerson name={m.nome} size={22} />
                   <span className="linha-marcavel-textos">
                     <strong>{m.nome}</strong>
                     <span className="discreto pequeno">{m.email}</span>

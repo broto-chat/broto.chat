@@ -19,45 +19,45 @@ export function resetText(t: T, at: number, now = Date.now()) {
 }
 
 function Window({
-  rotulo,
-  nome,
-  uso,
-  semUso,
+  label,
+  name: nome,
+  usage,
+  withoutUsage,
 }: {
-  rotulo: string
-  nome: string
-  uso: AiAccountWindowUsage | undefined
-  semUso: boolean
+  label: string
+  name: string
+  usage: AiAccountWindowUsage | undefined
+  withoutUsage: boolean
 }) {
   const { t } = useT()
   const number = (n: number) => n.toLocaleString(screenLocale())
-  const percent = uso?.percentual ?? null
-  const measured = uso?.execucoes
-    ? t(uso.execucoes === 1 ? 'settings.ai.accounts.usage.one' : 'settings.ai.accounts.usage.other', {
-        n: number(uso.execucoes),
-        tokens: number(uso.entrada + uso.saida),
+  const percent = usage?.percentual ?? null
+  const measured = usage?.execucoes
+    ? t(usage.execucoes === 1 ? 'settings.ai.accounts.usage.one' : 'settings.ai.accounts.usage.other', {
+        n: number(usage.execucoes),
+        tokens: number(usage.entrada + usage.saida),
       })
     : ''
   if (percent === null)
     return (
       <span className="barra-uso-caixa">
-        <span className="barra-uso-rotulo">{rotulo}</span>
+        <span className="barra-uso-rotulo">{label}</span>
         <span className="uso-medido">
           {measured ||
-            t(semUso ? 'settings.ai.accounts.usage.none' : 'settings.ai.accounts.usage.unavailable')}
+            t(withoutUsage ? 'settings.ai.accounts.usage.none' : 'settings.ai.accounts.usage.unavailable')}
         </span>
       </span>
     )
   const level = usageLevel(percent, 100)
   return (
     <UsageBar
-      rotulo={rotulo}
-      nome={nome}
-      usado={percent}
-      teto={100}
-      detalhe={measured}
-      {...(uso?.voltaEm ? { renova: resetText(t, uso.voltaEm) } : {})}
-      texto={[
+      label={label}
+      name={nome}
+      used={percent}
+      ceiling={100}
+      detail={measured}
+      {...(usage?.voltaEm ? { renewal: resetText(t, usage.voltaEm) } : {})}
+      text={[
         t('settings.ai.accounts.usage.used', { n: number(percent) }),
         level === 'perto' ? t('settings.ai.accounts.usage.near') : '',
         level === 'no-teto' ? t('settings.ai.accounts.usage.reached') : '',
@@ -69,18 +69,18 @@ function Window({
 }
 
 export function AccountUsage({
-  conta,
-  uso,
-  comChave,
+  account,
+  usage,
+  withKey,
 }: {
-  conta: string
-  uso: AiAccountUsage | 'loading' | undefined
-  comChave: boolean
+  account: string
+  usage: AiAccountUsage | 'loading' | undefined
+  withKey: boolean
 }) {
   const { t } = useT()
-  if (uso === 'loading') return <Skeleton rotulo={t('settings.ai.accounts.usage.loading')} linhas={2} />
-  const onlyMeasuredHere = comChave && uso?.janela5h.percentual === null && uso.semana.percentual === null
-  if (onlyMeasuredHere && uso.semana.execucoes === 0)
+  if (usage === 'loading') return <Skeleton label={t('settings.ai.accounts.usage.loading')} lines={2} />
+  const onlyMeasuredHere = withKey && usage?.janela5h.percentual === null && usage.semana.percentual === null
+  if (onlyMeasuredHere && usage.semana.execucoes === 0)
     return (
       <span className="uso-da-conta">
         <span className="uso-medido">{t('settings.ai.accounts.usage.noneInWeek')}</span>
@@ -89,16 +89,16 @@ export function AccountUsage({
   return (
     <span className="uso-da-conta">
       <Window
-        rotulo={t('settings.ai.accounts.usage.fiveHours')}
-        nome={t('settings.ai.accounts.usage.fiveHoursOf', { conta })}
-        uso={uso?.janela5h}
-        semUso={onlyMeasuredHere}
+        label={t('settings.ai.accounts.usage.fiveHours')}
+        name={t('settings.ai.accounts.usage.fiveHoursOf', { conta: account })}
+        usage={usage?.janela5h}
+        withoutUsage={onlyMeasuredHere}
       />
       <Window
-        rotulo={t('settings.ai.accounts.usage.week')}
-        nome={t('settings.ai.accounts.usage.weekOf', { conta })}
-        uso={uso?.semana}
-        semUso={onlyMeasuredHere}
+        label={t('settings.ai.accounts.usage.week')}
+        name={t('settings.ai.accounts.usage.weekOf', { conta: account })}
+        usage={usage?.semana}
+        withoutUsage={onlyMeasuredHere}
       />
     </span>
   )

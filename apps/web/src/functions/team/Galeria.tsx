@@ -10,7 +10,7 @@ import { Icon } from '../../primitives/Icon'
 import { AvatarPerson } from '../../primitives/People'
 import { useSituations } from './Agents'
 
-export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente: (() => void) | null }) {
+export function Galeria({ agents, onNewAgent }: { agents: Agent[]; onNewAgent: (() => void) | null }) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -18,7 +18,7 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
   const situations = useSituations()
   if (!panel) return null
   const main = panel.workspace.ajustes.principalId
-  const sorted = [...agentes].sort(
+  const sorted = [...agents].sort(
     (a, b) =>
       situations.peso(a) - situations.peso(b) ||
       Number(b.id === main) - Number(a.id === main) ||
@@ -34,7 +34,7 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
           return (
             <ButtonWithPointer
               key={a.id}
-              agente={a}
+              agent={a}
               className="tm-cartao"
               onClick={() => go(`/w/${ws}/a/${a.id}`)}
             >
@@ -45,11 +45,11 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
               />
               <span className="tm-cartao-broto">
                 <Broto
-                  cor={a.cor}
-                  agenteId={a.id}
-                  expressao={a.expressao}
-                  estado={a.pausado ? 'sleeping' : a.estado}
-                  tamanho={80}
+                  color={a.cor}
+                  agentId={a.id}
+                  expression={a.expressao}
+                  state={a.pausado ? 'sleeping' : a.estado}
+                  size={80}
                 />
               </span>
               <span className="tm-cartao-nomes">
@@ -57,7 +57,7 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
                   {a.nome}
                   {a.id === main && (
                     <span className="tm-principal">
-                      <Icon nome="estrela" tamanho={11} />
+                      <Icon name="estrela" size={11} />
                       {t('team.gallery.main')}
                     </span>
                   )}
@@ -69,7 +69,7 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
                 <span>{t(s.chave, { title: s.titulo ?? '' })}</span>
               </span>
               <span className="tm-cartao-pe">
-                {response ? <AvatarPerson nome={response.nome} tamanho={20} /> : null}
+                {response ? <AvatarPerson name={response.nome} size={20} /> : null}
                 <span className="tm-corta">
                   {response ? (response.id === eu ? t('team.map.you') : response.nome) : t('team.org.admins')}
                 </span>
@@ -79,10 +79,10 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
             </ButtonWithPointer>
           )
         })}
-        {novoAgente && (
-          <button type="button" className="tm-cartao novo" onClick={novoAgente}>
+        {onNewAgent && (
+          <button type="button" className="tm-cartao novo" onClick={onNewAgent}>
             <span className="tm-mais">
-              <Icon nome="mais" tamanho={20} />
+              <Icon name="mais" size={20} />
             </span>
             <strong>{t('team.gallery.newTitle')}</strong>
             <span>{t('team.gallery.newText')}</span>

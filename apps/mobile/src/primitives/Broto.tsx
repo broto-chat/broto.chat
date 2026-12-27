@@ -81,8 +81,8 @@ function pinta(c: Cor, tom: Tons): string {
   }
 }
 
-function Marks({ lista, tom, papel }: { lista: Marca[]; tom: Tons; papel: string }) {
-  return lista.map((m, i) =>
+function Marks({ list, tom, kind }: { list: Marca[]; tom: Tons; kind: string }) {
+  return list.map((m, i) =>
     m.k === 'anel' ? (
       <Circle
         key={i}
@@ -115,7 +115,7 @@ function Marks({ lista, tom, papel }: { lista: Marca[]; tom: Tons; papel: string
         r={m.r}
         fill={pinta(m.cor, tom)}
         opacity={m.a}
-        {...(m.borda ? { stroke: papel, strokeWidth: R * 0.045 } : {})}
+        {...(m.borda ? { stroke: kind, strokeWidth: R * 0.045 } : {})}
       />
     ),
   )
@@ -124,22 +124,22 @@ function Marks({ lista, tom, papel }: { lista: Marca[]; tom: Tons; papel: string
 function Desenho({
   q,
   tom,
-  leve,
+  light,
   uid,
-  chapeu,
-  fotos,
-  papel,
+  hat,
+  photos,
+  kind,
 }: {
   q: Quadro
   tom: Tons
-  leve: boolean
+  light: boolean
   uid: string
-  chapeu: string
-  fotos: string[] | null
-  papel: string
+  hat: string
+  photos: string[] | null
+  kind: string
 }) {
-  const inbox = CAIXA_CHAPEU[chapeu]
-  const measures = MEDIDAS_CHAPEU[chapeu]
+  const inbox = CAIXA_CHAPEU[hat]
+  const measures = MEDIDAS_CHAPEU[hat]
   return (
     <>
       <Defs>
@@ -164,7 +164,7 @@ function Desenho({
           <Stop offset="0" stopColor={tom.sombra} stopOpacity={0.5} />
           <Stop offset="1" stopColor={tom.sombra} stopOpacity={0} />
         </RadialGradient>
-        {leve ? null : (
+        {light ? null : (
           <>
             <Filter id={`${uid}-dentro`} x="-20%" y="-20%" width="140%" height="140%">
               <FeGaussianBlur in="SourceAlpha" stdDeviation={R * 0.11} result="b" />
@@ -193,16 +193,16 @@ function Desenho({
         ry={R * 0.07 * q.sombra.s}
         fill={tom.sombra}
         opacity={0.18 * q.alphaCorpo}
-        {...(leve ? {} : { filter: `url(#${uid}-macio)` })}
+        {...(light ? {} : { filter: `url(#${uid}-macio)` })}
       />
 
       <G transform={`translate(${q.ancora.x} ${q.ancora.y})`}>
-        <Marks lista={q.atras} tom={tom} papel={papel} />
+        <Marks list={q.atras} tom={tom} kind={kind} />
       </G>
 
       <G opacity={q.alphaCorpo}>
         <Path d={q.corpo} fill={`url(#${uid}-corpo)`} />
-        {leve ? null : (
+        {light ? null : (
           <>
             <Path d={q.corpo} fill="black" filter={`url(#${uid}-dentro)`} />
             <G clipPath={`url(#${uid}-clip)`}>
@@ -239,7 +239,7 @@ function Desenho({
         {q.olhos.map((o, i) => (
           <Path key={`b${i}`} d={o.d} transform={o.matriz} fill={`url(#${uid}-brilho)`} />
         ))}
-        {q.acessorio && inbox && fotos ? (
+        {q.acessorio && inbox && photos ? (
           <G transform={q.acessorio.matriz}>
             {measures ? (
               <Ellipse
@@ -251,10 +251,10 @@ function Desenho({
               />
             ) : null}
             {q.acessorio.vistas.map((v) =>
-              fotos[v.i] ? (
+              photos[v.i] ? (
                 <Image
                   key={`v${v.i}`}
-                  href={fotos[v.i]}
+                  href={photos[v.i]}
                   x={inbox.x}
                   y={inbox.y}
                   width={inbox.w}
@@ -269,7 +269,7 @@ function Desenho({
       </G>
 
       <G transform={`translate(${q.ancora.x} ${q.ancora.y})`}>
-        <Marks lista={q.frente} tom={tom} papel={papel} />
+        <Marks list={q.frente} tom={tom} kind={kind} />
       </G>
     </>
   )
@@ -280,48 +280,48 @@ const BRAVO_WINDOW_S = 1
 let lookedAlreadyARoom = false
 
 export function Broto({
-  cor = 'ouro',
-  estado: agentState = 'idle',
-  tamanho = 40,
-  expressao,
-  olhar,
-  chapeu = 'nenhum',
-  agenteId,
-  interativo = false,
-  reacao,
+  color = 'ouro',
+  state: agentState = 'idle',
+  size = 40,
+  expression,
+  look,
+  hat = 'nenhum',
+  agentId,
+  interactive = false,
+  reaction,
   congelado = false,
-  papel = 'white',
+  kind = 'white',
 }: {
-  cor?: string
-  estado?: AgentState
-  tamanho?: number
-  expressao?: string | undefined
-  olhar?: string | undefined
-  chapeu?: string | undefined
-  agenteId?: string | undefined
-  interativo?: boolean
-  reacao?: string | undefined
+  color?: string
+  state?: AgentState
+  size?: number
+  expression?: string | undefined
+  look?: string | undefined
+  hat?: string | undefined
+  agentId?: string | undefined
+  interactive?: boolean
+  reaction?: string | undefined
   congelado?: boolean
-  papel?: string
+  kind?: string
 }) {
   const uid = `b${useId().replace(/[^a-zA-Z0-9]/g, '')}`
-  const awake = useAwake(agenteId)
+  const awake = useAwake(agentId)
   const state = awake && agentState === 'sleeping' ? 'idle' : agentState
-  const accessory = (BROTO_HATS as readonly string[]).includes(chapeu ?? '') ? (chapeu as string) : 'nenhum'
+  const accessory = (BROTO_HATS as readonly string[]).includes(hat ?? '') ? (hat as string) : 'nenhum'
   const photos = useHatPhotos(accessory, useContext(HatPhotos))
-  const light = tamanho <= 40
+  const light = size <= 40
   const tom = useMemo(() => {
-    const c = COLOR_BY_ID.get(cor) ?? COLOR_BY_ID.get(DEFAULT_COLOR)
+    const c = COLOR_BY_ID.get(color) ?? COLOR_BY_ID.get(DEFAULT_COLOR)
     return tons(c?.hex ?? LILAS, c?.quente ?? false)
-  }, [cor])
+  }, [color])
 
   const pet = useRef<Pet | null>(null)
-  if (!pet.current) pet.current = new Pet({ semente: agenteId ?? 0 })
+  if (!pet.current) pet.current = new Pet({ semente: agentId ?? 0 })
   const p = pet.current
   const [q, setQ] = useState<Quadro>(() => p.sample(agoraEmSegundos()))
 
-  const config = useRef({ estado: state, tamanho, expressao })
-  config.current = { estado: state, tamanho, expressao }
+  const config = useRef({ estado: state, tamanho: size, expressao: expression })
+  config.current = { estado: state, tamanho: size, expressao: expression }
   useMascotConfig(
     (c) => {
       p.configure(
@@ -336,7 +336,7 @@ export function Broto({
       )
       if (c.congelado) setQ(p.sample(agoraEmSegundos()))
     },
-    { estado: state, expressao, acessorio: accessory, agenteId, olhar, congelado },
+    { estado: state, expressao: expression, acessorio: accessory, agenteId: agentId, olhar: look, congelado },
   )
 
   const less = useReducedMotion()
@@ -350,7 +350,7 @@ export function Broto({
       withTiming(v, { duration: ms, easing: Easing.bezier(0.3, 0.7, 0.4, 1) })
     sx.value = withSequence(step(1 + a, 130), step(1 - a * 0.6, 156), step(1 + a * 0.25, 130), step(1, 104))
     sy.value = withSequence(step(1 - a, 130), step(1 + a * 0.8, 156), step(1 - a * 0.25, 130), step(1, 104))
-    ty.value = withSequence(step(0, 130), step(-0.06 * force * tamanho, 156), step(0, 130), step(0, 104))
+    ty.value = withSequence(step(0, 130), step(-0.06 * force * size, 156), step(0, 130), step(0, 104))
   }
   const spring = useAnimatedStyle(() => ({
     transform: [{ translateY: ty.value }, { scaleX: sx.value }, { scaleY: sy.value }],
@@ -375,14 +375,14 @@ export function Broto({
   }
   const touchRef = useRef(touch)
   touchRef.current = touch
-  useMascotReactions(registerBroto, agenteId, key, (id) => ({
+  useMascotReactions(registerBroto, agentId, key, (id) => ({
     el: key,
     toca: (r) => touchRef.current(r),
     temperamento: () => temperamento(id, config.current.expressao),
   }))
   useMascotGestures(
     gestures,
-    agenteId && tamanho >= 24 && !congelado ? agenteId : null,
+    agentId && size >= 24 && !congelado ? agentId : null,
     key,
     (agentId) => ({
       temperamento: () => temperamento(agentId, config.current.expressao),
@@ -400,9 +400,9 @@ export function Broto({
           reageAgente(agentId, id, { prioridade: 'ocioso', so: key })
       },
     }),
-    [tamanho],
+    [size],
   )
-  const lookARoom = agenteId && interativo && tamanho >= 40 && !lookedAlreadyARoom ? agenteId : null
+  const lookARoom = agentId && interactive && size >= 40 && !lookedAlreadyARoom ? agentId : null
   useAfter(
     () => {
       if (lookedAlreadyARoom || !lookARoom) return
@@ -410,47 +410,47 @@ export function Broto({
       reageAgente(lookARoom, 'varre-sala', { prioridade: 'ocioso', so: key })
     },
     lookARoom ? 900 : null,
-    [lookARoom, interativo, tamanho],
+    [lookARoom, interactive, size],
   )
-  useRequestedReaction(reacao, (r) => touchRef.current(r))
+  useRequestedReaction(reaction, (r) => touchRef.current(r))
 
   const bravoTouches = useRef<number[]>([])
   const point = (e: GestureResponderEvent) => {
     const { locationX, locationY } = e.nativeEvent
-    p.point((locationX - tamanho / 2) / tamanho, (locationY - tamanho / 2) / tamanho)
+    p.point((locationX - size / 2) / size, (locationY - size / 2) / size)
   }
   const onTouch = () => {
     const t = agoraEmSegundos()
     p.touch(t)
     const force = p.hop()
     if (force) skip(force)
-    if (!agenteId) return
+    if (!agentId) return
     bravoTouches.current = [...bravoTouches.current.filter((x) => t - x < BRAVO_WINDOW_S), t]
     if (bravoTouches.current.length >= BRAVO_TOUCHES) {
       bravoTouches.current = []
-      reageAgente(agenteId, 'bravo', { prioridade: 'evento', so: key })
+      reageAgente(agentId, 'bravo', { prioridade: 'evento', so: key })
     }
   }
 
   const ceiling = accessory === 'nenhum' ? VB : TETO_CHAPEU
-  const scale = tamanho / (VB * 2)
+  const scale = size / (VB * 2)
   const desenho = (
     <Animated.View
-      style={[{ width: tamanho, height: tamanho, overflow: 'visible' }, spring]}
+      style={[{ width: size, height: size, overflow: 'visible' }, spring]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       <Svg
-        width={tamanho}
+        width={size}
         height={(ceiling + VB) * scale}
         viewBox={`${-VB} ${-ceiling} ${VB * 2} ${ceiling + VB}`}
         style={{ position: 'absolute', left: 0, top: -(ceiling - VB) * scale }}
       >
-        <Desenho q={q} tom={tom} leve={light} uid={uid} chapeu={accessory} fotos={photos} papel={papel} />
+        <Desenho q={q} tom={tom} light={light} uid={uid} hat={accessory} photos={photos} kind={kind} />
       </Svg>
     </Animated.View>
   )
-  if (!interativo) return desenho
+  if (!interactive) return desenho
   return (
     <Pressable
       onPressIn={(e) => {
@@ -461,7 +461,7 @@ export function Broto({
       onPress={onTouch}
       onTouchMove={(e) => {
         point(e)
-        if (p.drag(e.nativeEvent.pageX, tamanho, agoraEmSegundos())) {
+        if (p.drag(e.nativeEvent.pageX, size, agoraEmSegundos())) {
           const force = p.hop()
           if (force) skip(force)
         }
@@ -476,26 +476,26 @@ export function Broto({
 }
 
 export function AgentBroto({
-  agente,
-  tamanho,
-  interativo,
-  olhar,
+  agent,
+  size,
+  interactive,
+  look,
 }: {
-  agente: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
-  tamanho: number
-  interativo?: boolean
-  olhar?: string
+  agent: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
+  size: number
+  interactive?: boolean
+  look?: string
 }) {
   return (
     <Broto
-      cor={agente.cor}
-      estado={agente.estado}
-      expressao={agente.expressao}
-      chapeu={agente.chapeu}
-      agenteId={agente.id}
-      tamanho={tamanho}
-      interativo={interativo ?? false}
-      olhar={olhar}
+      color={agent.cor}
+      state={agent.estado}
+      expression={agent.expressao}
+      hat={agent.chapeu}
+      agentId={agent.id}
+      size={size}
+      interactive={interactive ?? false}
+      look={look}
     />
   )
 }

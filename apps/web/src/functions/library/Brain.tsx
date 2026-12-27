@@ -56,7 +56,7 @@ export function Brain({ id }: { id: string | undefined }) {
   const rules = panel?.workspace.ajustes.cerebro
   const health = useMemo(() => (notes && rules ? healthOf(notes, rules) : null), [notes, rules])
 
-  if (wiki.failed) return <Failure aoTentar={wiki.retry} />
+  if (wiki.failed) return <Failure onTry={wiki.retry} />
   if (!notes || !panel || !rules || !health) return <p className="discreto">{t('library.brain.loading')}</p>
 
   const seen = VIEWS.includes(id as Seen) ? (id as Seen) : null
@@ -73,7 +73,7 @@ export function Brain({ id }: { id: string | undefined }) {
 
   if (notes.length === 0 && !editing && !seen)
     return (
-      <Empty titulo={t('library.brain.empty.title')} texto={t('library.brain.empty.text')} estado="idle">
+      <Empty title={t('library.brain.empty.title')} text={t('library.brain.empty.text')} state="idle">
         <div className="linha">
           <Button tipo="principal" icone="mais" onClick={() => setEditing('nova')}>
             {t('library.brain.firstNote')}
@@ -106,7 +106,7 @@ export function Brain({ id }: { id: string | undefined }) {
         <span>{p.titulo}</span>
         {p.estado === 'suggested' && <small>{t('library.brain.suggested')}</small>}
         {p.proposta && <small>{t('library.brain.change')}</small>}
-        {p.fixada && <Icon nome="fixar" tamanho={12} />}
+        {p.fixada && <Icon name="fixar" size={12} />}
         {sub && <em>{sub}</em>}
       </button>
     </li>
@@ -121,7 +121,7 @@ export function Brain({ id }: { id: string | undefined }) {
       </PageActions>
       <nav className="wiki-indice" aria-label={t('library.tab.brain')}>
         <label className="biblioteca-busca">
-          <Icon nome="busca" tamanho={14} />
+          <Icon name="busca" size={14} />
           <input
             type="search"
             value={search}
@@ -135,13 +135,13 @@ export function Brain({ id }: { id: string | undefined }) {
           className={`cerebro-revisar ${seen === '_revisar' ? 'sel' : ''}`}
           onClick={() => doOpen('_revisar')}
         >
-          <Icon nome="olho" tamanho={15} />
+          <Icon name="olho" size={15} />
           <span>{t('library.brain.toReview')}</span>
           {toReview > 0 && <strong>{toReview}</strong>}
         </button>
 
         {findings === 'failed' ? (
-          <Failure nivel="h3" aoTentar={() => setSearchAttempt((n) => n + 1)} />
+          <Failure level="h3" onTry={() => setSearchAttempt((n) => n + 1)} />
         ) : findings ? (
           <ul>
             {findings.map((r) => {
@@ -163,7 +163,7 @@ export function Brain({ id }: { id: string | undefined }) {
                 {hiddenN === 1
                   ? t('library.brain.moreNotes.one', { n: hiddenN })
                   : t('library.brain.moreNotes.other', { n: hiddenN })}
-                <Icon nome="baixo" tamanho={13} />
+                <Icon name="baixo" size={13} />
               </button>
             )}
             {notes.some((n) => n.estado === 'archived') && (
@@ -174,7 +174,7 @@ export function Brain({ id }: { id: string | undefined }) {
           </div>
         )}
         <button type="button" className="cerebro-cuidar" onClick={() => doOpen('_saude')}>
-          <Icon nome="ajustes" tamanho={14} />
+          <Icon name="ajustes" size={14} />
           <span>{t('library.brain.healthRules')}</span>
           {problems > 0 && <small>{problems}</small>}
         </button>
@@ -184,10 +184,10 @@ export function Brain({ id }: { id: string | undefined }) {
         {(seen === '_saude' || seen === '_regras') && !editing && (
           <div className="cerebro-vistas">
             <Segmented
-              rotulo={t('library.brain.views')}
-              valor={seen}
-              muda={doOpen}
-              opcoes={[
+              label={t('library.brain.views')}
+              value={seen}
+              onChange={doOpen}
+              options={[
                 { valor: '_saude', texto: t('library.brain.health') },
                 { valor: '_regras', texto: t('library.brain.rules') },
               ]}
@@ -196,38 +196,38 @@ export function Brain({ id }: { id: string | undefined }) {
         )}
         {editing ? (
           <Editor
-            nota={editing === 'nova' ? null : editing}
-            regras={rules}
-            fecha={(p) => {
+            note={editing === 'nova' ? null : editing}
+            rules={rules}
+            onClose={(p) => {
               setEditing(null)
               if (p) doOpen(p)
             }}
           />
         ) : seen === '_revisar' ? (
           <Review
-            notas={notes}
-            saude={health}
-            regras={rules}
-            autor={author}
-            abre={doOpen}
-            edita={setEditing}
+            notes={notes}
+            health={health}
+            rules={rules}
+            author={author}
+            onOpen={doOpen}
+            onEdit={setEditing}
           />
         ) : seen === '_saude' ? (
-          <Health notas={notes} saude={health} regras={rules} abre={doOpen} />
+          <Health notes={notes} health={health} rules={rules} onOpen={doOpen} />
         ) : seen === '_regras' ? (
-          <Regras regras={rules} notas={notes} abre={doOpen} />
+          <Regras rules={rules} notes={notes} onOpen={doOpen} />
         ) : openItem ? (
           <Reading
-            nota={openItem}
-            notas={notes}
-            regras={rules}
-            autor={author}
-            abre={doOpen}
-            edita={() => setEditing(openItem)}
+            note={openItem}
+            notes={notes}
+            rules={rules}
+            author={author}
+            onOpen={doOpen}
+            onEdit={() => setEditing(openItem)}
           />
         ) : (
           <div className="wiki-dica">
-            <Broto cor="ouro" expressao="curieux" tamanho={96} interativo seguir />
+            <Broto color="ouro" expression="curieux" size={96} interactive follow />
             <p className="discreto">
               {t('library.brain.pick')} <code>{t('library.brain.linkExample')}</code>.
             </p>

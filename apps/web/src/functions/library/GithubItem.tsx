@@ -21,7 +21,7 @@ export function GithubItem({
     <li className="habilidade-previa">
       <div className="loja-linha">
         <span className="habilidade-icone">
-          <Icon nome="raio" tamanho={16} />
+          <Icon name="raio" size={16} />
         </span>
         <span className="loja-linha-textos">
           <span>

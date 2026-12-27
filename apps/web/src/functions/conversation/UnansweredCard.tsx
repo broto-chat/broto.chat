@@ -21,7 +21,7 @@ export function UnansweredCard({
   const goesOn = withText || withSteps
   return (
     <div className="sem-resposta">
-      <Icon nome="aviso" tamanho={16} />
+      <Icon name="aviso" size={16} />
       <div className="sem-resposta-corpo">
         <strong>
           {part.cut ? t('chat.empty.cut') : t('chat.empty.title', { agente: agent ?? t('chat.msg.anAgent') })}

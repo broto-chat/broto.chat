@@ -97,7 +97,7 @@ export function ScopeRow({
   if (status === 'readFailed' || status === 'restricted')
     return (
       <div className="escopo-fileira">
-        <Label papel="atencao">
+        <Label kind="atencao">
           {t(status === 'readFailed' ? 'chat.scope.readFailed' : 'chat.scope.unavailable')}
         </Label>
         <button type="button" className="link-botao" onClick={() => setAttempt((n) => n + 1)}>
@@ -174,7 +174,7 @@ export function ScopeRow({
       }
       onClick={(e) => show(e.currentTarget)}
     >
-      <Icon nome={allowed ? (ICONS[item.grupo] ?? 'pontos') : 'proibido'} tamanho={13} />
+      <Icon name={allowed ? (ICONS[item.grupo] ?? 'pontos') : 'proibido'} size={13} />
       {groupName(item)}
       {allowed && <span className="escopo-nivel">· {level(item.acesso).toLowerCase()}</span>}
     </button>
@@ -217,7 +217,7 @@ export function ScopeRow({
           onClick={(e) => (open ? close() : show(e.currentTarget))}
         >
           {t('chat.scope.open')}
-          <Icon nome="baixo" tamanho={13} />
+          <Icon name="baixo" size={13} />
         </button>
       </fieldset>
       <output className="rascunho-linha escopo-desfazer">
@@ -233,7 +233,7 @@ export function ScopeRow({
         )}
         {error && !open && <span className="erro-texto">{error}</span>}
       </output>
-      <Bubble aberto={open} pos={pos} balao={balao} rotulo={t('chat.scope.title')} className="balao-escopo">
+      <Bubble open={open} pos={pos} bubble={balao} label={t('chat.scope.title')} className="balao-escopo">
         <header className="escopo-topo">
           <strong>{t('chat.scope.title')}</strong>
           <button
@@ -245,21 +245,21 @@ export function ScopeRow({
               anchor.current?.focus()
             }}
           >
-            <Icon nome="x" tamanho={14} />
+            <Icon name="x" size={14} />
           </button>
         </header>
         {scope.pode.length > 0 && <p className="balao-grupo">{t('chat.scope.can')}</p>}
         {scope.pode.map((x) => (
           <div key={x.grupo} className="escopo-linha">
             <span>
-              <Icon nome={ICONS[x.grupo] ?? 'pontos'} tamanho={14} />
+              <Icon name={ICONS[x.grupo] ?? 'pontos'} size={14} />
               {groupName(x)}
             </span>
             <Segmented
-              rotulo={groupName(x)}
-              valor={x.acesso}
-              opcoes={lowerLevels(x.acesso).map((v) => ({ valor: v, texto: level(v) }))}
-              muda={(v) => void reduce(x, v)}
+              label={groupName(x)}
+              value={x.acesso}
+              options={lowerLevels(x.acesso).map((v) => ({ valor: v, texto: level(v) }))}
+              onChange={(v) => void reduce(x, v)}
             />
           </div>
         ))}
@@ -267,7 +267,7 @@ export function ScopeRow({
         {scope.naoPode.map((x) => (
           <div key={x.grupo} className="escopo-linha negado">
             <span>
-              <Icon nome="proibido" tamanho={14} />
+              <Icon name="proibido" size={14} />
               {groupName(x)}
             </span>
             <small>{reasonText(x)}</small>

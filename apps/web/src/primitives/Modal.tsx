@@ -7,30 +7,30 @@ import { useWindowFocus } from '../hooks/window'
 import { IconButton } from './base'
 
 export function Modal({
-  titulo,
-  texto,
-  fecha,
+  title,
+  text,
+  onClose,
   children,
-  rodape,
-  largura = 'estreito',
+  footer,
+  width = 'estreito',
   preso,
-  focaTitulo,
+  focusTitle,
 }: {
-  titulo: string
-  texto?: string
-  fecha: () => void
+  title: string
+  text?: string
+  onClose: () => void
   children?: ReactNode
-  rodape?: ReactNode
-  largura?: 'estreito' | 'medio' | 'largo'
+  footer?: ReactNode
+  width?: 'estreito' | 'medio' | 'largo'
   preso?: boolean
-  focaTitulo?: number
+  focusTitle?: number
 }) {
   const inbox = useRef<HTMLDialogElement>(null)
   const [leaving, setLeaving] = useState(false)
   const header = useRef<HTMLHeadingElement>(null)
   const exit = () => !preso && setLeaving(true)
   useWindowFocus(inbox)
-  useFocus(() => (focaTitulo ? header.current : null), [focaTitulo])
+  useFocus(() => (focusTitle ? header.current : null), [focusTitle])
   useEvent('janela', 'keydown', (e) => {
     if (e.key !== 'Escape' || document.querySelector('.balao')) return
     e.stopPropagation()
@@ -42,56 +42,56 @@ export function Modal({
     <div
       className={`fundo-modal${leaving ? ' saindo' : ''}`}
       onMouseDown={(e) => e.target === e.currentTarget && exit()}
-      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && fecha()}
+      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && onClose()}
     >
-      <dialog open ref={inbox} className={`modal modal-${largura}`} aria-label={titulo} aria-modal="true">
+      <dialog open ref={inbox} className={`modal modal-${width}`} aria-label={title} aria-modal="true">
         <header className="modal-topo">
           <div>
-            <h2 ref={header} tabIndex={focaTitulo === undefined ? undefined : -1}>
-              {titulo}
+            <h2 ref={header} tabIndex={focusTitle === undefined ? undefined : -1}>
+              {title}
             </h2>
-            {texto && <p className="discreto pequeno">{texto}</p>}
+            {text && <p className="discreto pequeno">{text}</p>}
           </div>
           <IconButton icone="x" rotulo={translate('ui.modal.close')} onClick={exit} disabled={preso} />
         </header>
         {children && <div className="modal-corpo">{children}</div>}
-        {rodape && <footer className="modal-rodape">{rodape}</footer>}
+        {footer && <footer className="modal-rodape">{footer}</footer>}
       </dialog>
     </div>
   )
 }
 
 export function Confirm({
-  titulo,
-  texto,
-  acao,
-  perigo = true,
-  fecha,
-  confirma,
+  title,
+  text,
+  action: acao,
+  danger = true,
+  onClose,
+  onConfirm,
 }: {
-  titulo: string
-  texto: ReactNode
-  acao: string
-  perigo?: boolean
-  fecha: () => void
-  confirma: () => void | Promise<void>
+  title: string
+  text: ReactNode
+  action: string
+  danger?: boolean
+  onClose: () => void
+  onConfirm: () => void | Promise<void>
 }) {
   return (
     <Modal
-      titulo={titulo}
-      fecha={fecha}
-      rodape={
+      title={title}
+      onClose={onClose}
+      footer={
         <>
           <span className="espaco" />
-          <button type="button" className="botao botao-fantasma" onClick={fecha}>
+          <button type="button" className="botao botao-fantasma" onClick={onClose}>
             {translate('ui.modal.cancel')}
           </button>
           <button
             type="button"
-            className={`botao ${perigo ? 'botao-perigo' : 'botao-principal'}`}
+            className={`botao ${danger ? 'botao-perigo' : 'botao-principal'}`}
             onClick={async () => {
-              await confirma()
-              fecha()
+              await onConfirm()
+              onClose()
             }}
           >
             {acao}
@@ -99,7 +99,7 @@ export function Confirm({
         </>
       }
     >
-      <div className="confirma-texto">{texto}</div>
+      <div className="confirma-texto">{text}</div>
     </Modal>
   )
 }

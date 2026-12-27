@@ -61,7 +61,7 @@ export function AutonomySection() {
 
   return (
     <>
-      <SettingsTop titulo={t('settings.autonomy.title')} texto={t('settings.autonomy.hint')} />
+      <SettingsTop title={t('settings.autonomy.title')} text={t('settings.autonomy.hint')} />
       {!can && <p className="discreto">{t('settings.autonomy.viewOnly')}</p>}
       {error && (
         <p className="erro-texto" role="alert">
@@ -71,25 +71,25 @@ export function AutonomySection() {
       <section className="grupo-ajustes aj-autonomia">
         <h3>{t('settings.autonomy.mode.title')}</h3>
         <p className="discreto pequeno">{t('settings.autonomy.mode.hint')}</p>
-        <ChooseMode valor={pol.modo} desativado={!can} muda={(m) => m && save({ modo: m })} />
-        <Temporary politica={pol} desativado={!can} muda={(p) => save({ temporario: p.temporario })} />
+        <ChooseMode value={pol.modo} disabled={!can} onChange={(m) => m && save({ modo: m })} />
+        <Temporary policy={pol} disabled={!can} onChange={(p) => save({ temporario: p.temporario })} />
       </section>
 
       <section className="grupo-ajustes aj-sensiveis">
         <h3>{t('settings.autonomy.always.title')}</h3>
         <p className="discreto pequeno">{t('settings.autonomy.rules.hint')}</p>
         <Rules
-          politica={pol}
-          categorias={sensitive}
-          desativado={!can}
-          muda={(p) => save({ regras: p.regras })}
+          policy={pol}
+          categories={sensitive}
+          disabled={!can}
+          onChange={(p) => save({ regras: p.regras })}
         />
-        <Recolhivel titulo={t('settings.autonomy.more', { n: demais.length })}>
+        <Recolhivel title={t('settings.autonomy.more', { n: demais.length })}>
           <Rules
-            politica={pol}
-            categorias={demais}
-            desativado={!can}
-            muda={(p) => save({ regras: p.regras })}
+            policy={pol}
+            categories={demais}
+            disabled={!can}
+            onChange={(p) => save({ regras: p.regras })}
           />
         </Recolhivel>
       </section>
@@ -109,7 +109,7 @@ export function AutonomySection() {
             ))}
             {outsideAgents.map((a) => (
               <button key={a.id} type="button" onClick={() => go(`/w/${ws.id}/a/${a.id}/access`)}>
-                <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
+                <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={20} />
                 <strong>{a.nome}</strong>
                 <small>{a.funcao}</small>
                 <span className="pilula">{summaryOf(a.autonomia)}</span>
@@ -119,7 +119,7 @@ export function AutonomySection() {
         )}
       </section>
 
-      <Recolhivel titulo={t('settings.autonomy.advanced')} resumo={t('settings.autonomy.advanced.hint')}>
+      <Recolhivel title={t('settings.autonomy.advanced')} summary={t('settings.autonomy.advanced.hint')}>
         <section className="grupo-ajustes">
           <h3>{t('settings.autonomy.start')}</h3>
           <div className="presets">
@@ -141,21 +141,21 @@ export function AutonomySection() {
         <section className="grupo-ajustes">
           <h3>{t('settings.autonomy.governance')}</h3>
           <div className="lista-ajustes">
-            <Line titulo={t('settings.autonomy.ceiling.title')} texto={t('settings.autonomy.ceiling.hint')}>
+            <Line title={t('settings.autonomy.ceiling.title')} text={t('settings.autonomy.ceiling.hint')}>
               <Choice
-                rotulo={t('settings.autonomy.ceiling.title')}
-                desativado={!can}
-                valor={pol.teto}
-                opcoes={MODES.map((m) => ({ valor: m.id, rotulo: m.nome, sub: m.curto }))}
-                muda={(v) => save({ teto: v })}
+                label={t('settings.autonomy.ceiling.title')}
+                disabled={!can}
+                value={pol.teto}
+                options={MODES.map((m) => ({ valor: m.id, rotulo: m.nome, sub: m.curto }))}
+                onChange={(v) => save({ teto: v })}
               />
             </Line>
-            <Line titulo={t('settings.autonomy.checker.title')} texto={t('settings.autonomy.checker.hint')}>
+            <Line title={t('settings.autonomy.checker.title')} text={t('settings.autonomy.checker.hint')}>
               <Choice
-                rotulo={t('settings.autonomy.checker.title')}
-                desativado={!can}
-                valor={pol.verificador ?? 'regras'}
-                opcoes={[
+                label={t('settings.autonomy.checker.title')}
+                disabled={!can}
+                value={pol.verificador ?? 'regras'}
+                options={[
                   {
                     valor: 'regras',
                     rotulo: t('settings.autonomy.checker.rules'),
@@ -167,22 +167,22 @@ export function AutonomySection() {
                     sub: t('settings.autonomy.checker.modelHint'),
                   },
                 ]}
-                muda={(v) => save({ verificador: v })}
+                onChange={(v) => save({ verificador: v })}
               />
             </Line>
-            <Line titulo={t('settings.autonomy.expiry.title')} texto={t('settings.autonomy.expiry.hint')}>
+            <Line title={t('settings.autonomy.expiry.title')} text={t('settings.autonomy.expiry.hint')}>
               <Choice
-                rotulo={t('settings.autonomy.expiry.label')}
-                desativado={!can}
-                valor={pol.expiraEm === null ? 'nunca' : String(pol.expiraEm)}
-                opcoes={[
+                label={t('settings.autonomy.expiry.label')}
+                disabled={!can}
+                value={pol.expiraEm === null ? 'nunca' : String(pol.expiraEm)}
+                options={[
                   { valor: 'nunca', rotulo: t('settings.autonomy.expiry.never') },
                   { valor: '30', rotulo: t('settings.autonomy.expiry.30') },
                   { valor: '120', rotulo: t('settings.autonomy.expiry.120') },
                   { valor: '1440', rotulo: t('settings.autonomy.expiry.1440') },
                   { valor: '4320', rotulo: t('settings.autonomy.expiry.4320') },
                 ]}
-                muda={(v) => save({ expiraEm: v === 'nunca' ? null : Number(v) })}
+                onChange={(v) => save({ expiraEm: v === 'nunca' ? null : Number(v) })}
               />
             </Line>
           </div>
@@ -193,15 +193,15 @@ export function AutonomySection() {
             <h3>{t('settings.autonomy.each')}</h3>
             <span className="espaco" />
             <Choice
-              rotulo={t('settings.autonomy.filter')}
-              tamanho="p"
-              valor={filter}
-              opcoes={[
+              label={t('settings.autonomy.filter')}
+              size="p"
+              value={filter}
+              options={[
                 { valor: '', rotulo: t('settings.autonomy.filter.all') },
                 ...panel.setores.map((s) => ({ valor: s.id, rotulo: s.nome })),
                 { valor: 'sem', rotulo: t('settings.autonomy.filter.none') },
               ]}
-              muda={setFilter}
+              onChange={setFilter}
             />
           </div>
           <table className="tabela-autonomia">
@@ -227,7 +227,7 @@ export function AutonomySection() {
                         className="link-agente"
                         onClick={() => go(`/w/${ws.id}/a/${a.id}/access`)}
                       >
-                        <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
+                        <Broto color={a.cor} agentId={a.id} expression={a.expressao} size={20} />
                         {a.nome}
                       </button>
                     </td>
@@ -270,7 +270,7 @@ export function AutonomySection() {
           <h3>{t('settings.autonomy.effect.title')}</h3>
           <p className="discreto pequeno">{t('settings.autonomy.effect.hint')}</p>
           <Effect
-            camadas={{
+            layers={{
               workspace: pol,
               setor: null,
               agente: {

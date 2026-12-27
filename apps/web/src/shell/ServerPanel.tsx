@@ -26,41 +26,41 @@ export function hostOf(address: string) {
 }
 
 export function ServerPanelView({
-  estado,
-  endereco,
-  noApp,
+  state,
+  address,
+  inApp,
 }: {
-  estado: State
-  endereco: string
-  noApp: boolean
+  state: State
+  address: string
+  inApp: boolean
 }) {
   const { t } = useT()
-  const online = estado.tipo === 'ok' && infoValid(estado.info)
-  const info = online && estado.tipo === 'ok' ? estado.info : null
-  const outside = !online && estado.tipo !== 'carregando'
+  const online = state.tipo === 'ok' && infoValid(state.info)
+  const info = online && state.tipo === 'ok' ? state.info : null
+  const outside = !online && state.tipo !== 'carregando'
   const text = online
     ? t('shell.server.online')
     : outside
       ? t('shell.server.noAnswer')
       : t('shell.server.checking')
   const version = info ? [info.app, info.versao].filter(Boolean).join(' ') : 'broto.chat'
-  const isPublic = info?.publico && hostOf(info.publico) !== endereco ? info.publico : null
+  const isPublic = info?.publico && hostOf(info.publico) !== address ? info.publico : null
   return (
     <details className="painel-servidor-resumo" open={outside || undefined}>
       <summary>
         <span className={`estado${online ? ' ok' : outside ? ' fora' : ''}`}>{text}</span>
         <span className="painel-servidor-linha">
           {version}
-          {endereco ? ` · ${endereco}` : ''}
+          {address ? ` · ${address}` : ''}
         </span>
       </summary>
       <ServerPanelList
-        versao={version}
-        noApp={noApp}
+        version={version}
+        inApp={inApp}
         online={online}
-        fora={outside}
-        texto={text}
-        endereco={endereco}
+        outside={outside}
+        text={text}
+        address={address}
         publico={isPublic}
       />
     </details>
@@ -68,37 +68,37 @@ export function ServerPanelView({
 }
 
 function ServerPanelList({
-  versao,
-  noApp,
+  version,
+  inApp,
   online,
-  fora,
-  texto,
-  endereco,
+  outside,
+  text,
+  address,
   publico,
 }: {
-  versao: string
-  noApp: boolean
+  version: string
+  inApp: boolean
   online: boolean
-  fora: boolean
-  texto: string
-  endereco: string
+  outside: boolean
+  text: string
+  address: string
   publico: string | null
 }) {
   const { t } = useT()
   return (
     <dl className="painel-servidor" aria-label={t('shell.server.label')}>
       <dt>{t('shell.server.server')}</dt>
-      <dd>{versao}</dd>
+      <dd>{version}</dd>
       <dt>{t('shell.server.machine')}</dt>
-      <dd>{machineOf(noApp)}</dd>
+      <dd>{machineOf(inApp)}</dd>
       <dt>{t('shell.server.state')}</dt>
-      <dd role="status" className={`estado${online ? ' ok' : fora ? ' fora' : ''}`}>
-        {texto}
+      <dd role="status" className={`estado${online ? ' ok' : outside ? ' fora' : ''}`}>
+        {text}
       </dd>
       <dt>{t('shell.server.address')}</dt>
-      {endereco ? (
-        <dd className="endereco" title={endereco}>
-          {endereco}
+      {address ? (
+        <dd className="endereco" title={address}>
+          {address}
         </dd>
       ) : (
         <dd className="endereco suave">{t('shell.server.thisComputer')}</dd>
@@ -125,5 +125,5 @@ export function ServerPanel() {
         .catch(() => alive() && setState({ tipo: 'fora' })),
     [],
   )
-  return <ServerPanelView estado={state} endereco={location.host} noApp={!!requestTicket()} />
+  return <ServerPanelView state={state} address={location.host} inApp={!!requestTicket()} />
 }

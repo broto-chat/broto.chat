@@ -64,7 +64,7 @@ export function DiskCard({ ws }: { ws: string }) {
         title={t('shell.disk.hide')}
         onClick={() => setDismissed(true)}
       >
-        <Icon nome="x" tamanho={13} />
+        <Icon name="x" size={13} />
       </button>
     </section>
   )

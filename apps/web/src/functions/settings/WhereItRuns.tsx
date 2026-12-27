@@ -20,27 +20,27 @@ const SCOPE: Record<ComputerState['alcance']['tipo'], Key> = {
 }
 
 function Block({
-  icone,
-  titulo,
-  texto,
-  detalhe,
+  icon,
+  title,
+  text,
+  detail: detalhe,
   children,
 }: {
-  icone: string
-  titulo: string
-  texto: string
-  detalhe?: { rotulo: string; vai: () => void }
+  icon: string
+  title: string
+  text: string
+  detail?: { rotulo: string; vai: () => void }
   children?: ReactNode
 }) {
   return (
     <section className="bloco-onde">
       <header>
         <span className="bloco-onde-icone" aria-hidden="true">
-          <Icon nome={icone} tamanho={18} />
+          <Icon name={icon} size={18} />
         </span>
         <span className="bloco-onde-texto">
-          <strong>{titulo}</strong>
-          <span className="discreto">{texto}</span>
+          <strong>{title}</strong>
+          <span className="discreto">{text}</span>
         </span>
         {detalhe && (
           <Button pequeno onClick={detalhe.vai}>
@@ -81,9 +81,9 @@ export function WhereItRuns() {
 
       <div className="lista-onde">
         <Block
-          icone="chip"
-          titulo={t('settings.where.server.title')}
-          texto={
+          icon="chip"
+          title={t('settings.where.server.title')}
+          text={
             owner
               ? t(server?.modo === 'docker' ? 'settings.where.server.docker' : 'settings.where.server.vps', {
                   versao: server?.atual ?? '',
@@ -92,16 +92,16 @@ export function WhereItRuns() {
                 ? t('settings.where.server.local')
                 : t('settings.where.server.remote', { host: location.host })
           }
-          detalhe={owner ? { rotulo: t('settings.where.server.detail'), vai: () => ir('server') } : undefined}
+          detail={owner ? { rotulo: t('settings.where.server.detail'), vai: () => ir('server') } : undefined}
         >
           {owner && <ServerHealth />}
         </Block>
 
         {pc && computer && (
           <Block
-            icone="computador"
-            titulo={t('settings.where.computer.title')}
-            texto={
+            icon="computador"
+            title={t('settings.where.computer.title')}
+            text={
               computer.modo === 'local'
                 ? t('settings.where.computer.local', {
                     alcance: t(SCOPE[computer.alcance.tipo]),
@@ -111,14 +111,14 @@ export function WhereItRuns() {
                   })
                 : t('settings.where.computer.remote')
             }
-            detalhe={{ rotulo: t('settings.where.computer.detail'), vai: () => ir('computer') }}
+            detail={{ rotulo: t('settings.where.computer.detail'), vai: () => ir('computer') }}
           />
         )}
 
         <Block
-          icone="computador"
-          titulo={t('settings.where.machines.title')}
-          texto={
+          icon="computador"
+          title={t('settings.where.machines.title')}
+          text={
             !machines.length
               ? t('settings.where.machines.none')
               : plural('settings.where.machines.on', machines.length, {
@@ -128,7 +128,7 @@ export function WhereItRuns() {
                     : '',
                 })
           }
-          detalhe={
+          detail={
             machines.length || panel.permissoes.includes('maquinas.gerenciar')
               ? {
                   rotulo: machines.length
@@ -151,19 +151,15 @@ export function WhereItRuns() {
           )}
         </Block>
 
-        <Block
-          icone="usuario"
-          titulo={t('settings.where.phone.title')}
-          texto={t('settings.where.phone.hint')}
-        >
-          <PairPhoneSection semTitulo />
+        <Block icon="usuario" title={t('settings.where.phone.title')} text={t('settings.where.phone.hint')}>
+          <PairPhoneSection withoutTitle />
         </Block>
 
         {!owner && (
           <details className="bloco-onde instalar-onde">
             <summary>
               <span className="bloco-onde-icone" aria-hidden="true">
-                <Icon nome="download" tamanho={18} />
+                <Icon name="download" size={18} />
               </span>
               <span className="bloco-onde-texto">
                 <strong>{t('settings.where.install.title')}</strong>

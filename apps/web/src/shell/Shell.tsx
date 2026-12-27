@@ -35,7 +35,7 @@ const IN_SHELL = FUNCTIONS.flatMap((f) => (f.useNaCasca ? [f.useNaCasca] : []))
 
 const computerApp = () => (window as unknown as { brotoApp?: { marca(n: number): void } }).brotoApp
 
-export function Shell({ caminho }: { caminho: string }) {
+export function Shell({ path }: { path: string }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
   const account = useAppState((e) => e.conta)
@@ -63,7 +63,7 @@ export function Shell({ caminho }: { caminho: string }) {
   const [moreOpen, setMoreOpen] = useState(false)
 
   const base = `/w/${ws0}`
-  const route = caminho.slice(base.length) || '/'
+  const route = path.slice(base.length) || '/'
   const openConversation = (matches('/c/:id', route) ?? matches('/c/:id/t/:thread', route))?.id ?? null
 
   useEvent('janela', 'keydown', (e) => {
@@ -138,29 +138,29 @@ export function Shell({ caminho }: { caminho: string }) {
     <div className={`app pagina-${page} ${compact ? 'compacta' : ''} ${phoneList ? 'lista-celular' : ''}`}>
       <nav className="app-trilho so-celular" aria-label={t('shell.rail.pages')}>
         <RailItem
-          icone="conversa"
-          rotulo={t('shell.rail.chats')}
-          ativo={page === 'conversa' || phoneList}
+          icon="conversa"
+          label={t('shell.rail.chats')}
+          active={page === 'conversa' || phoneList}
           onClick={() => {
             setMoreOpen(false)
             setPhoneList((v) => !v)
           }}
         />
         <RailItem
-          icone="caixa"
-          rotulo={t('shell.rail.inbox')}
-          titulo={t('shell.rail.inboxTitle')}
-          ativo={page === 'caixa' && !phoneList}
-          contador={request}
-          vivo={newInbox}
+          icon="caixa"
+          label={t('shell.rail.inbox')}
+          title={t('shell.rail.inboxTitle')}
+          active={page === 'caixa' && !phoneList}
+          counter={request}
+          live={newInbox}
           onClick={() => ir('/inbox')}
         />
         <RailItem
-          icone="tarefas"
-          rotulo={t('shell.rail.work')}
-          titulo={t('shell.rail.workTitle')}
-          ativo={page === 'trabalho' && !phoneList}
-          vivo={running}
+          icon="tarefas"
+          label={t('shell.rail.work')}
+          title={t('shell.rail.workTitle')}
+          active={page === 'trabalho' && !phoneList}
+          live={running}
           onClick={() => ir('/work')}
         />
         <button
@@ -170,7 +170,7 @@ export function Shell({ caminho }: { caminho: string }) {
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen((v) => !v)}
         >
-          <Icon nome="pontos" tamanho={19} />
+          <Icon name="pontos" size={19} />
           <span className="trilho-rotulo">{t('shell.rail.more')}</span>
           {newLibrary && <span className="trilho-vivo" />}
         </button>
@@ -204,7 +204,7 @@ export function Shell({ caminho }: { caminho: string }) {
                 {route === '/settings/account' ? (
                   <span className="avatar-pessoa pequeno">{initial(account.pessoa?.nome ?? '')}</span>
                 ) : (
-                  <Icon nome={icon} tamanho={20} />
+                  <Icon name={icon} size={20} />
                 )}
                 {label}
               </button>
@@ -214,14 +214,14 @@ export function Shell({ caminho }: { caminho: string }) {
       )}
 
       <LateralList
-        compacta={compact}
-        conversaAberta={openConversation}
-        paginas={pages}
-        ir={ir}
-        buscar={() => setSearch(true)}
-        novoAgente={() => newAgent()}
-        alternaCompacta={() => setCompact((v) => !v)}
-        atalhos={() => setShortcuts(true)}
+        compact={compact}
+        openConversation={openConversation}
+        pages={pages}
+        onGo={ir}
+        onSearch={() => setSearch(true)}
+        onNewAgent={() => newAgent()}
+        onToggleCompact={() => setCompact((v) => !v)}
+        onShortcuts={() => setShortcuts(true)}
       />
 
       <div className="app-cartao">
@@ -229,7 +229,7 @@ export function Shell({ caminho }: { caminho: string }) {
           <RangeWithoutConnection />
           <RangeWithoutHttps />
           {RANGES.map(({ chave, Faixa }) => (
-            <Faixa key={chave} rota={route} />
+            <Faixa key={chave} route={route} />
           ))}
           {screen}
         </main>
@@ -240,44 +240,44 @@ export function Shell({ caminho }: { caminho: string }) {
       ))}
       <FullDisk />
       <MachinePermission />
-      {search && <Search fecha={() => setSearch(false)} />}
-      {shortcuts && <Shortcuts fecha={() => setShortcuts(false)} />}
+      {search && <Search onClose={() => setSearch(false)} />}
+      {shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
     </div>
   )
 }
 
 function RailItem({
-  icone,
-  rotulo,
-  ativo,
-  contador,
-  vivo,
+  icon,
+  label,
+  active,
+  counter,
+  live,
   onClick,
   so,
-  titulo,
+  title,
 }: {
-  icone: string
-  rotulo: string
-  titulo?: string
-  ativo: boolean
-  contador?: number
-  vivo?: boolean
+  icon: string
+  label: string
+  title?: string
+  active: boolean
+  counter?: number
+  live?: boolean
   onClick: () => void
   so?: 'largo'
 }) {
   return (
     <button
       type="button"
-      className={`trilho-item ${ativo ? 'ativo' : ''} ${so === 'largo' ? 'so-largo' : ''}`}
-      aria-label={titulo ?? rotulo}
-      aria-current={ativo ? 'page' : undefined}
-      data-dica={titulo ?? rotulo}
+      className={`trilho-item ${active ? 'ativo' : ''} ${so === 'largo' ? 'so-largo' : ''}`}
+      aria-label={title ?? label}
+      aria-current={active ? 'page' : undefined}
+      data-dica={title ?? label}
       onClick={onClick}
     >
-      <Icon nome={icone} tamanho={19} />
-      <span className="trilho-rotulo">{rotulo}</span>
-      {contador ? <span className="contador">{contador > 99 ? '99+' : contador}</span> : null}
-      {vivo && !contador ? <span className="trilho-vivo" /> : null}
+      <Icon name={icon} size={19} />
+      <span className="trilho-rotulo">{label}</span>
+      {counter ? <span className="contador">{counter > 99 ? '99+' : counter}</span> : null}
+      {live && !counter ? <span className="trilho-vivo" /> : null}
     </button>
   )
 }

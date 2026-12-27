@@ -9,10 +9,10 @@ import { useT } from './i18n'
 
 export function AccountError({
   part,
-  compacto,
+  compact,
 }: {
   part: Extract<Part, { tipo: 'error' }>
-  compacto?: boolean
+  compact?: boolean
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -24,10 +24,10 @@ export function AccountError({
   const { title, support, button } = accountProblem(part, { agent, accounts, apps })
   return (
     <div
-      className={`${compacto ? 'bolha-erro' : 'cartao-erro'} erro-conta ${part.waiting ? 'esperando' : ''}`}
+      className={`${compact ? 'bolha-erro' : 'cartao-erro'} erro-conta ${part.waiting ? 'esperando' : ''}`}
       role="status"
     >
-      <Icon nome="aviso" tamanho={compacto ? 14 : 16} />
+      <Icon name="aviso" size={compact ? 14 : 16} />
       <span className="erro-conta-texto">
         <strong>{title}</strong>
         {support && <span className="erro-conta-apoio">{support}</span>}

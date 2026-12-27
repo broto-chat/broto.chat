@@ -14,10 +14,10 @@ import { FormScreenHelp } from './ScreenHelp'
 import { TextBlock } from './TextBlock'
 import { maintains } from './team'
 
-export function FormSecret({ aprovacao, compacto }: { aprovacao: Approval; compacto?: boolean }) {
+export function FormSecret({ approval, compact }: { approval: Approval; compact?: boolean }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const args = aprovacao.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
+  const args = approval.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
   const login = args.tipo === 'login'
   const [user, setUser] = useState('')
   const [value, setValue] = useState('')
@@ -28,7 +28,7 @@ export function FormSecret({ aprovacao, compacto }: { aprovacao: Approval; compa
     setBusy(true)
     setError('')
     try {
-      await api.guardaSegredo(ws, aprovacao.id, value, login ? user : undefined, aprovacao.versao)
+      await api.guardaSegredo(ws, approval.id, value, login ? user : undefined, approval.versao)
       setValue('')
     } catch (e) {
       setError(decisionError(e, update, (e as Error).message))
@@ -39,21 +39,21 @@ export function FormSecret({ aprovacao, compacto }: { aprovacao: Approval; compa
   const reject = async () => {
     setBusy(true)
     await api
-      .decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
+      .decide(ws, approval.id, 'declined', false, undefined, approval.versao)
       .catch((e) => setError(decisionError(e, update, (e as Error).message)))
     setBusy(false)
   }
   return (
     <form
-      className={`form-segredo ${compacto ? 'compacto' : ''}`}
+      className={`form-segredo ${compact ? 'compacto' : ''}`}
       onSubmit={(e) => {
         e.preventDefault()
         save()
       }}
     >
-      {!compacto && (
+      {!compact && (
         <p className="discreto pequeno">
-          <Icon nome="cadeado" tamanho={12} /> {login ? t('common.cards.login') : t('common.cards.key')}{' '}
+          <Icon name="cadeado" size={12} /> {login ? t('common.cards.login') : t('common.cards.key')}{' '}
           <code>{args.nome}</code>
           {args.site ? ` · ${args.site}` : ''}
           {args.motivo ? ` · ${args.motivo}` : ''}
@@ -95,33 +95,27 @@ export function FormSecret({ aprovacao, compacto }: { aprovacao: Approval; compa
   )
 }
 
-export function PollCard({
-  mensagemId,
-  parte,
-}: {
-  mensagemId: string
-  parte: Extract<Part, { tipo: 'poll' }>
-}) {
+export function PollCard({ messageId, part }: { messageId: string; part: Extract<Part, { tipo: 'poll' }> }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const members = useAppState((e) => e.painel?.membros) ?? []
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const openItem = !parte.fechada && parte.fechaEm > Date.now()
-  const { porOpcao, votantes } = countPoll(parte)
-  const my = parte.votos[eu] ?? []
+  const openItem = !part.fechada && part.fechaEm > Date.now()
+  const { porOpcao, votantes } = countPoll(part)
+  const my = part.votos[eu] ?? []
   const largest = Math.max(1, ...porOpcao.map((x) => x.length))
   const name = (id: string) =>
     id === eu ? t('common.team.you') : (members.find((p) => p.id === id)?.nome ?? t('common.cards.someone'))
   const vota = async (i: number) => {
     if (!openItem || busy) return
     const marked = my.includes(i)
-    const fresh = parte.multipla ? (marked ? my.filter((x) => x !== i) : [...my, i]) : marked ? [] : [i]
+    const fresh = part.multipla ? (marked ? my.filter((x) => x !== i) : [...my, i]) : marked ? [] : [i]
     setBusy(true)
     setError('')
     try {
-      await api.vota(ws, mensagemId, fresh)
+      await api.vota(ws, messageId, fresh)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -130,9 +124,9 @@ export function PollCard({
   }
   return (
     <fieldset className={`cartao-enquete ${openItem ? '' : 'fechada'}`}>
-      <legend className="escolhas-pergunta">{parte.pergunta}</legend>
+      <legend className="escolhas-pergunta">{part.pergunta}</legend>
       <div className="enquete-opcoes">
-        {parte.opcoes.map((o, i) => {
+        {part.opcoes.map((o, i) => {
           const who = porOpcao[i] ?? []
           const marked = my.includes(i)
           const expired = !openItem && who.length === largest && who.length > 0
@@ -149,7 +143,7 @@ export function PollCard({
             >
               <span className="enquete-barra" aria-hidden="true" />
               <span className="enquete-marca" aria-hidden="true">
-                {marked && <Icon nome="ok" tamanho={12} />}
+                {marked && <Icon name="ok" size={12} />}
               </span>
               <span className="enquete-texto">{o}</span>
               <span className="enquete-conta">{who.length}</span>
@@ -159,9 +153,9 @@ export function PollCard({
       </div>
       <p className="escolhas-rodape">
         {plural('common.cards.votes', votantes)}
-        {parte.multipla ? ` · ${t('common.cards.multiple')}` : ''} ·{' '}
+        {part.multipla ? ` · ${t('common.cards.multiple')}` : ''} ·{' '}
         {openItem
-          ? t('common.inboxAction.closesIn', { time: missFor(parte.fechaEm) })
+          ? t('common.inboxAction.closesIn', { time: missFor(part.fechaEm) })
           : t('common.cards.closed')}
       </p>
       {error && <p className="erro-texto">{error}</p>}
@@ -170,11 +164,11 @@ export function PollCard({
 }
 
 export function ChoiceCard({
-  mensagemId,
-  parte,
+  messageId,
+  part,
 }: {
-  mensagemId: string
-  parte: Extract<Part, { tipo: 'choices' }>
+  messageId: string
+  part: Extract<Part, { tipo: 'choices' }>
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -182,13 +176,13 @@ export function ChoiceCard({
   const eu = useAppState((e) => e.conta?.pessoa?.id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const r = parte.resposta
+  const r = part.resposta
   const choose = async (i: number) => {
     if (r || busy) return
     setBusy(true)
     setError('')
     try {
-      await api.escolhe(ws, mensagemId, i)
+      await api.escolhe(ws, messageId, i)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -205,15 +199,15 @@ export function ChoiceCard({
       className={`cartao-escolhas ${r ? 'respondido' : ''}`}
       onKeyDown={(e) => {
         const n = Number(e.key)
-        if (!r && n >= 1 && n <= parte.opcoes.length && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (!r && n >= 1 && n <= part.opcoes.length && !e.metaKey && !e.ctrlKey && !e.altKey) {
           e.preventDefault()
           choose(n - 1)
         }
       }}
     >
-      <legend className="escolhas-pergunta">{parte.pergunta}</legend>
+      <legend className="escolhas-pergunta">{part.pergunta}</legend>
       <div className="escolhas-opcoes">
-        {parte.opcoes.map((o, i) => {
+        {part.opcoes.map((o, i) => {
           const marked = r?.opcao === i
           return (
             <button
@@ -225,7 +219,7 @@ export function ChoiceCard({
               onClick={() => choose(i)}
             >
               <span className="escolha-numero" aria-hidden="true">
-                {marked ? <Icon nome="ok" tamanho={12} /> : i + 1}
+                {marked ? <Icon name="ok" size={12} /> : i + 1}
               </span>
               <span>{o}</span>
             </button>
@@ -234,11 +228,11 @@ export function ChoiceCard({
       </div>
       {r ? (
         <p className="escolhas-rodape">
-          {t('common.cards.answeredBy', { who: who })} · {baseHour(r.em)}
+          {t('common.cards.answeredBy', { who })} · {baseHour(r.em)}
         </p>
       ) : (
         <p className="escolhas-rodape">
-          {busy ? t('common.cards.sending') : t('common.cards.tapOrPress', { n: parte.opcoes.length })}
+          {busy ? t('common.cards.sending') : t('common.cards.tapOrPress', { n: part.opcoes.length })}
         </p>
       )}
       {error && <p className="erro-texto">{error}</p>}
@@ -246,10 +240,10 @@ export function ChoiceCard({
   )
 }
 
-export function FormQuestion({ aprovacao }: { aprovacao: Approval }) {
+export function FormQuestion({ approval }: { approval: Approval }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const args = aprovacao.argumentos as { opcoes?: unknown; outra?: unknown }
+  const args = approval.argumentos as { opcoes?: unknown; outra?: unknown }
   const options = Array.isArray(args.opcoes) ? args.opcoes.map(String).slice(0, 5) : []
   const free = args.outra !== false
   const [text, setText] = useState('')
@@ -260,7 +254,7 @@ export function FormQuestion({ aprovacao }: { aprovacao: Approval }) {
     setBusy(true)
     setError('')
     try {
-      await api.responde(ws, aprovacao.id, r.trim(), aprovacao.versao)
+      await api.responde(ws, approval.id, r.trim(), approval.versao)
     } catch (e) {
       setError(decisionError(e, update, (e as Error).message))
     } finally {
@@ -270,7 +264,7 @@ export function FormQuestion({ aprovacao }: { aprovacao: Approval }) {
   const skip = async () => {
     setBusy(true)
     await api
-      .decide(ws, aprovacao.id, 'declined', false, undefined, aprovacao.versao)
+      .decide(ws, approval.id, 'declined', false, undefined, approval.versao)
       .catch((e) => setError(decisionError(e, update, (e as Error).message)))
     setBusy(false)
   }
@@ -315,17 +309,17 @@ export function FormQuestion({ aprovacao }: { aprovacao: Approval }) {
   )
 }
 
-export function SpeechCard({ parte }: { parte: Extract<Part, { tipo: 'speech' }> }) {
+export function SpeechCard({ part }: { part: Extract<Part, { tipo: 'speech' }> }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   return (
-    <button type="button" className="cartao-fala" onClick={() => go(`/w/${ws}/c/${parte.conversaId}`)}>
-      <Icon nome="conversa" tamanho={14} />
+    <button type="button" className="cartao-fala" onClick={() => go(`/w/${ws}/c/${part.conversaId}`)}>
+      <Icon name="conversa" size={14} />
       <span>
-        {parte.onde.startsWith('#') ? t('common.cards.spokeIn') : t('common.cards.spokeWith')}{' '}
-        <strong>{parte.onde}</strong>
+        {part.onde.startsWith('#') ? t('common.cards.spokeIn') : t('common.cards.spokeWith')}{' '}
+        <strong>{part.onde}</strong>
       </span>
-      <Icon nome="direita" tamanho={14} />
+      <Icon name="direita" size={14} />
     </button>
   )
 }
@@ -333,64 +327,64 @@ export function SpeechCard({ parte }: { parte: Extract<Part, { tipo: 'speech' }>
 const OWN_FORM = new Set(['cofre_pedir', 'ask', 'ask_help_on_screen'])
 
 export function ApprovalCard({
-  aprovacao,
-  compacto,
-  abrir,
+  approval,
+  compact,
+  open: abrir,
 }: {
-  aprovacao: Approval
-  compacto?: boolean
-  abrir?: (() => void) | undefined
+  approval: Approval
+  compact?: boolean
+  open?: (() => void) | undefined
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const agent = useAppState((e) => e.painel?.agentes.find((a) => a.id === aprovacao.agenteId))
+  const agent = useAppState((e) => e.painel?.agentes.find((a) => a.id === approval.agenteId))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const decide = async (d: 'approved' | 'declined', always = false, how?: HowApproved, work = false) => {
     setBusy(true)
     setError('')
     try {
-      await api.decide(ws, aprovacao.id, d, always, how, aprovacao.versao, work)
+      await api.decide(ws, approval.id, d, always, how, approval.versao, work)
     } catch (e) {
       setError(decisionError(e, update, (e as Error).message))
     } finally {
       setBusy(false)
     }
   }
-  const decided = aprovacao.estado !== 'pending'
+  const decided = approval.estado !== 'pending'
   return (
-    <div className={`cartao-aprovacao ${decided ? 'decidida' : ''} ${compacto ? 'compacto' : ''}`}>
+    <div className={`cartao-aprovacao ${decided ? 'decidida' : ''} ${compact ? 'compacto' : ''}`}>
       <div className="linha">
         {decided ? (
           <Label
-            papel={aprovacao.estado === 'approved' ? 'pronto' : 'erro'}
-            icone={aprovacao.estado === 'approved' ? 'ok' : 'x'}
+            kind={approval.estado === 'approved' ? 'pronto' : 'erro'}
+            icon={approval.estado === 'approved' ? 'ok' : 'x'}
           >
-            {aprovacao.ferramenta === 'ask'
-              ? aprovacao.estado === 'approved'
+            {approval.ferramenta === 'ask'
+              ? approval.estado === 'approved'
                 ? t('common.cards.answered')
                 : t('common.cards.noAnswer')
-              : aprovacao.ferramenta === 'ask_help_on_screen'
-                ? aprovacao.estado === 'approved'
+              : approval.ferramenta === 'ask_help_on_screen'
+                ? approval.estado === 'approved'
                   ? t('common.cards.done')
                   : t('common.cards.couldnt')
-                : aprovacao.estado === 'approved'
+                : approval.estado === 'approved'
                   ? t('common.cards.approved')
                   : t('common.cards.refused')}
           </Label>
-        ) : aprovacao.ferramenta === 'ask' ? (
-          <Label papel="ia">{t('common.cards.question')}</Label>
-        ) : aprovacao.ferramenta === 'ask_help_on_screen' ? (
-          <Label papel="ia" icone="computador">
+        ) : approval.ferramenta === 'ask' ? (
+          <Label kind="ia">{t('common.cards.question')}</Label>
+        ) : approval.ferramenta === 'ask_help_on_screen' ? (
+          <Label kind="ia" icon="computador">
             {t('common.cards.needsScreen')}
           </Label>
         ) : (
-          <Label papel="risco" icone="cadeado">
-            {RISK[aprovacao.risco]}
+          <Label kind="risco" icon="cadeado">
+            {RISK[approval.risco]}
           </Label>
         )}
         <span className="discreto">
-          {agent?.nome ?? t('common.cards.agent')} · {baseHour(aprovacao.criadoEm)}
+          {agent?.nome ?? t('common.cards.agent')} · {baseHour(approval.criadoEm)}
         </span>
         {abrir && (
           <>
@@ -402,35 +396,35 @@ export function ApprovalCard({
         )}
       </div>
       <p className="aprovacao-titulo">
-        <TextBlock texto={aprovacao.titulo} />
+        <TextBlock text={approval.titulo} />
       </p>
-      {aprovacao.resumo && <p className="aprovacao-resumo">{aprovacao.resumo}</p>}
-      {aprovacao.motivo && (
+      {approval.resumo && <p className="aprovacao-resumo">{approval.resumo}</p>}
+      {approval.motivo && (
         <p className="pedido-motivo">
-          <Icon nome="escudo" tamanho={12} /> {t('common.cards.because', { reason: aprovacao.motivo })}
+          <Icon name="escudo" size={12} /> {t('common.cards.because', { reason: approval.motivo })}
         </p>
       )}
-      {!decided && aprovacao.ferramenta === 'cofre_pedir' && <FormSecret aprovacao={aprovacao} />}
-      {!decided && aprovacao.ferramenta === 'ask' && <FormQuestion aprovacao={aprovacao} />}
-      {!decided && aprovacao.ferramenta === 'ask_help_on_screen' && <FormScreenHelp aprovacao={aprovacao} />}
-      {decided && aprovacao.resposta && aprovacao.resposta !== 'feito' && (
+      {!decided && approval.ferramenta === 'cofre_pedir' && <FormSecret approval={approval} />}
+      {!decided && approval.ferramenta === 'ask' && <FormQuestion approval={approval} />}
+      {!decided && approval.ferramenta === 'ask_help_on_screen' && <FormScreenHelp approval={approval} />}
+      {decided && approval.resposta && approval.resposta !== 'feito' && (
         <p className="aprovacao-resumo">
-          {t('common.cards.answerLabel')} <strong>{aprovacao.resposta}</strong>
+          {t('common.cards.answerLabel')} <strong>{approval.resposta}</strong>
         </p>
       )}
-      {!decided && !OWN_FORM.has(aprovacao.ferramenta) && (
+      {!decided && !OWN_FORM.has(approval.ferramenta) && (
         <div className="linha">
           <ApproveButton
-            pequeno
-            irreversivel={aprovacao.irreversivel}
+            small
+            irreversible={approval.irreversivel}
             disabled={busy}
-            onAprova={(how) => decide('approved', false, how)}
+            onApprove={(how) => decide('approved', false, how)}
           />
           <Button pequeno disabled={busy} onClick={() => decide('declined')}>
             {t('common.governance.refuse')}
           </Button>
           <span className="espaco" />
-          {aprovacao.liberavel && !aprovacao.irreversivel && (
+          {approval.liberavel && !approval.irreversivel && (
             <Button
               tipo="fantasma"
               pequeno
@@ -441,7 +435,7 @@ export function ApprovalCard({
               {t('common.cards.approveRest')}
             </Button>
           )}
-          {aprovacao.liberavel && !aprovacao.irreversivel && (
+          {approval.liberavel && !approval.irreversivel && (
             <Button
               tipo="fantasma"
               pequeno
@@ -459,22 +453,22 @@ export function ApprovalCard({
   )
 }
 
-export function DeliveryCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
+export function DeliveryCard({ part }: { part: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   return (
     <div className="cartao-entrega">
       <span className="entrega-icone">
-        <Icon nome="arquivo" tamanho={20} />
+        <Icon name="arquivo" size={20} />
       </span>
       <span className="entrega-textos">
-        <span className="entrega-tipo">{parte.formato.toUpperCase()}</span>
-        <span className="entrega-titulo">{parte.titulo}</span>
-        {parte.resumo && <span className="entrega-resumo">{parte.resumo}</span>}
+        <span className="entrega-tipo">{part.formato.toUpperCase()}</span>
+        <span className="entrega-titulo">{part.titulo}</span>
+        {part.resumo && <span className="entrega-resumo">{part.resumo}</span>}
       </span>
       <a
         className="botao botao-secundario botao-p"
-        href={api.urlEntrega(ws, parte.entregaId)}
+        href={api.urlEntrega(ws, part.entregaId)}
         target="_blank"
         rel="noreferrer"
       >
@@ -484,35 +478,29 @@ export function DeliveryCard({ parte }: { parte: Extract<Part, { tipo: 'delivery
   )
 }
 
-export function MemoryCard({
-  parte,
-  agenteId,
-}: {
-  parte: Extract<Part, { tipo: 'memory' }>
-  agenteId: string
-}) {
+export function MemoryCard({ part, agentId }: { part: Extract<Part, { tipo: 'memory' }>; agentId: string }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
   const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
-  const agent = panel?.agentes.find((a) => a.id === agenteId)
-  const mayForget = !!panel && !!agent && maintains(panel, me, parte, agent)
+  const agent = panel?.agentes.find((a) => a.id === agentId)
+  const mayForget = !!panel && !!agent && maintains(panel, me, part, agent)
   const [forgotten, setForgotten] = useState(false)
   return (
     <div className={`cartao-memoria ${forgotten ? 'esquecida' : ''}`}>
-      <Icon nome="memoria" tamanho={15} />
+      <Icon name="memoria" size={15} />
       <span className="item-textos">
         <span className="memoria-rotulo">
           {forgotten ? t('common.cards.forgot') : t('common.cards.remembered')}
         </span>
-        <span>{parte.texto}</span>
+        <span>{part.texto}</span>
       </span>
       {!forgotten && mayForget && (
         <button
           type="button"
           className="link-botao pequeno"
           onClick={async () => {
-            await api.apagaMemoria(ws, parte.memoriaId).catch(() => {})
+            await api.apagaMemoria(ws, part.memoriaId).catch(() => {})
             setForgotten(true)
           }}
         >
@@ -523,53 +511,53 @@ export function MemoryCard({
   )
 }
 
-export function PageCard({ parte }: { parte: Extract<Part, { tipo: 'page' }> }) {
+export function PageCard({ part }: { part: Extract<Part, { tipo: 'page' }> }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   return (
     <button
       type="button"
       className="cartao-pagina"
-      onClick={() => go(`/w/${ws}/library/wiki/${parte.paginaId}`)}
+      onClick={() => go(`/w/${ws}/library/wiki/${part.paginaId}`)}
     >
-      <Icon nome="biblioteca" tamanho={15} />
+      <Icon name="biblioteca" size={15} />
       <span className="item-textos">
         <span className="memoria-rotulo">
-          {parte.nova ? t('common.cards.newNote') : t('common.cards.updatedBrain')}
+          {part.nova ? t('common.cards.newNote') : t('common.cards.updatedBrain')}
         </span>
-        <span>{parte.titulo}</span>
+        <span>{part.titulo}</span>
       </span>
-      <Icon nome="direita" tamanho={14} />
+      <Icon name="direita" size={14} />
     </button>
   )
 }
 
-export function ChangeCard({ parte }: { parte: Extract<Part, { tipo: 'change' }> }) {
+export function ChangeCard({ part }: { part: Extract<Part, { tipo: 'change' }> }) {
   const { t } = useT()
-  const [undone, setUndone] = useState(Boolean(parte.desfeita))
+  const [undone, setUndone] = useState(Boolean(part.desfeita))
   return (
     <div className={`cartao-mudanca ${undone ? 'desfeita' : ''}`}>
       <span className="mudanca-titulo">
         {undone
           ? t('common.cards.undone')
-          : parte.acao === 'apagar'
+          : part.acao === 'apagar'
             ? t('common.cards.removed')
-            : parte.acao === 'criar' ||
-                (!parte.acao && (parte.titulo.startsWith('agente ') || parte.titulo.startsWith('rotina ')))
+            : part.acao === 'criar' ||
+                (!part.acao && (part.titulo.startsWith('agente ') || part.titulo.startsWith('rotina ')))
               ? t('common.cards.created')
               : t('common.cards.changed')}
-        : {parte.titulo}
+        : {part.titulo}
       </span>
       <span className="mudanca-linha antes">
         <span>{t('common.cards.before')}</span>
-        <code>{parte.antes}</code>
+        <code>{part.antes}</code>
       </span>
       <span className="mudanca-linha depois">
         <span>{t('common.cards.after')}</span>
-        <code>{parte.depois}</code>
+        <code>{part.depois}</code>
       </span>
-      {parte.motivo && <span className="mudanca-motivo">{parte.motivo}</span>}
-      {!undone && <UndoChange parte={parte} aoDesfazer={() => setUndone(true)} />}
+      {part.motivo && <span className="mudanca-motivo">{part.motivo}</span>}
+      {!undone && <UndoChange part={part} onUndo={() => setUndone(true)} />}
     </div>
   )
 }

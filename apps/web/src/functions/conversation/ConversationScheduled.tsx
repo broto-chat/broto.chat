@@ -29,12 +29,12 @@ const whenExitLong = (ts: number) =>
 
 export function ConversationScheduled({
   ws,
-  conversaId,
+  conversationId,
   threadId,
   field,
 }: {
   ws: string
-  conversaId: string
+  conversationId: string
   threadId: string | null
   field: RefObject<FieldHandle | null>
 }) {
@@ -53,7 +53,7 @@ export function ConversationScheduled({
   )
   const fromHere = list.filter(
     (a) =>
-      a.conversaId === conversaId &&
+      a.conversaId === conversationId &&
       a.threadId === threadId &&
       (a.estado === 'scheduled' || (a.estado === 'failed' && Date.now() - a.quando < 86_400_000)),
   )
@@ -61,7 +61,7 @@ export function ConversationScheduled({
     cancelScheduled({
       cancel: () => api.cancelaAgendada(ws, a.id),
       restore: () => api.restauraAgendada(ws, a.id),
-      receive: () => field.current?.receive(conversaId, threadId, a.texto) ?? false,
+      receive: () => field.current?.receive(conversationId, threadId, a.texto) ?? false,
       returned: () => noticesNotify(t('chat.scheduled.returned')),
       offerUndo: (undo) => noticesNotify(t('chat.scheduled.canceled'), { desfazer: undo }),
       failed: notifyError,
@@ -71,7 +71,7 @@ export function ConversationScheduled({
     <ul className="agendadas" aria-label={t('chat.scheduled.label')}>
       {fromHere.map((a) => (
         <li key={a.id} className={`agendada ${a.estado}`}>
-          <Icon nome={a.estado === 'failed' ? 'aviso' : 'relogio'} tamanho={13} />
+          <Icon name={a.estado === 'failed' ? 'aviso' : 'relogio'} size={13} />
           <span className="agendada-quando">
             {a.estado === 'failed'
               ? t('chat.scheduled.failed', { motivo: a.motivo ?? t('chat.scheduled.error') })

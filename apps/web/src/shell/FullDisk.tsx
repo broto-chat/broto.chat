@@ -45,8 +45,8 @@ export function FullDisk() {
   if (!disk?.travado) return null
   return (
     <FullDiskCard
-      disco={disk}
-      conferir={() =>
+      disk={disk}
+      onCheck={() =>
         check().then((x) => {
           if (x === false) setDisk(null)
         })
@@ -55,18 +55,18 @@ export function FullDisk() {
   )
 }
 
-export function FullDiskCard({ disco, conferir }: { disco: DiskState; conferir: () => void }) {
+export function FullDiskCard({ disk, onCheck }: { disk: DiskState; onCheck: () => void }) {
   const { t } = useT()
   return (
     <div className="disco-cheio" role="alertdialog" aria-modal="true" aria-labelledby="disco-cheio-titulo">
       <div className="disco-cheio-cartao">
         <h2 id="disco-cheio-titulo">{t('shell.disk.full.title')}</h2>
         <p>
-          {disco.livre !== null ? `${t('shell.disk.full.left', { free: inGb(disco.livre) })} ` : ''}
+          {disk.livre !== null ? `${t('shell.disk.full.left', { free: inGb(disk.livre) })} ` : ''}
           {t('shell.disk.full.text')}
         </p>
-        <p>{t('shell.disk.full.free', { free: inGb(disco.destravaCom ?? 3 * 1024 ** 3) })}</p>
-        <button type="button" className="botao botao-secundario" onClick={conferir}>
+        <p>{t('shell.disk.full.free', { free: inGb(disk.destravaCom ?? 3 * 1024 ** 3) })}</p>
+        <button type="button" className="botao botao-secundario" onClick={onCheck}>
           {t('shell.disk.full.check')}
         </button>
       </div>

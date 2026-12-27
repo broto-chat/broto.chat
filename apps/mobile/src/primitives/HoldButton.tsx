@@ -8,15 +8,15 @@ import { TextBlock } from './TextBlock'
 import { useColors } from './theme'
 
 export function HoldButton({
-  rotulo,
+  label,
   ms,
-  aoCompletar,
-  desligado,
+  onComplete,
+  disabled,
 }: {
-  rotulo: string
+  label: string
   ms: number
-  aoCompletar: (heldMs: number) => void
-  desligado?: boolean
+  onComplete: (heldMs: number) => void
+  disabled?: boolean
 }) {
   const colors = useColors()
   const progress = useRef(new Animated.Value(0)).current
@@ -36,7 +36,7 @@ export function HoldButton({
     }).start(({ finished }) => {
       if (!finished) return
       if (native) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      aoCompletar(Date.now() - inicio.current)
+      onComplete(Date.now() - inicio.current)
     })
   }
   const drop = () => {
@@ -48,9 +48,9 @@ export function HoldButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={rotulo}
+      accessibilityLabel={label}
       accessibilityHint={translate('hold.hint')}
-      disabled={desligado}
+      disabled={disabled}
       onPressIn={comeca}
       onPressOut={drop}
       style={[styles.botao, { backgroundColor: colors.elevada }]}
@@ -65,7 +65,7 @@ export function HoldButton({
         ]}
       />
       <TextBlock estilo="destaque" style={{ color: holding ? dark.fundo : colors.texto }}>
-        {holding ? 'Continue segurando…' : rotulo}
+        {holding ? 'Continue segurando…' : label}
       </TextBlock>
     </Pressable>
   )

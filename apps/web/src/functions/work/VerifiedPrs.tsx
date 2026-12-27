@@ -10,7 +10,7 @@ const STATE_ROLE: Record<PanelPrState, Role> = {
   sem_verificador: 'risco',
 }
 
-export function VerifiedPrs({ prs, comRepositorio = true }: { prs: PanelPr[]; comRepositorio?: boolean }) {
+export function VerifiedPrs({ prs, withRepository = true }: { prs: PanelPr[]; withRepository?: boolean }) {
   const { t } = useT()
   if (!prs.length) return <p className="discreto pequeno">{t('work.prs.none')}</p>
   return (
@@ -19,8 +19,8 @@ export function VerifiedPrs({ prs, comRepositorio = true }: { prs: PanelPr[]; co
         <li key={`${pr.repositorio}#${pr.numero}`} className="operacao-pr">
           <div className="operacao-pr-linha">
             <strong>PR {pr.numero}</strong>
-            {comRepositorio && <span className="operacao-repo discreto">{pr.repositorio}</span>}
-            <Label papel={STATE_ROLE[pr.estado]}>{PR_STATE_NAMES[pr.estado]}</Label>
+            {withRepository && <span className="operacao-repo discreto">{pr.repositorio}</span>}
+            <Label kind={STATE_ROLE[pr.estado]}>{PR_STATE_NAMES[pr.estado]}</Label>
             <span className="discreto pequeno">{when(pr.em)}</span>
           </div>
           <div className="operacao-pr-linha discreto pequeno">

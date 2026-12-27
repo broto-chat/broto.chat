@@ -23,26 +23,26 @@ const TYPE: Record<FindingType, Key> = {
 }
 
 function List({
-  titulo,
-  achados,
-  detalhe,
+  title,
+  findings,
+  renderDetail,
 }: {
-  titulo: string
-  achados: HousekeepingFinding[]
-  detalhe: (a: HousekeepingFinding) => string
+  title: string
+  findings: HousekeepingFinding[]
+  renderDetail: (a: HousekeepingFinding) => string
 }) {
   const { t } = useT()
-  if (!achados.length) return null
+  if (!findings.length) return null
   return (
-    <section className="cartao" aria-label={titulo}>
-      <h3 className="pequeno discreto">{titulo}</h3>
+    <section className="cartao" aria-label={title}>
+      <h3 className="pequeno discreto">{title}</h3>
       <ul className="lista-simples">
-        {achados.map((a) => (
+        {findings.map((a) => (
           <li key={a.id}>
-            <Label papel="neutro">{t(TYPE[a.tipo])}</Label>
+            <Label kind="neutro">{t(TYPE[a.tipo])}</Label>
             <span>
               {a.motivo.charAt(0).toUpperCase() + a.motivo.slice(1)}
-              <span className="discreto pequeno"> · {detalhe(a)}</span>
+              <span className="discreto pequeno"> · {renderDetail(a)}</span>
             </span>
           </li>
         ))}
@@ -58,7 +58,7 @@ export function Organization() {
   const [saving, setSaving] = useState(false)
   const house = useFetched(() => housekeeping.painel(ws), [ws], { aCada: 30_000 })
   const p = house.data
-  if (!p) return house.failed ? <Failure nivel="h3" aoTentar={house.retry} /> : <Skeleton />
+  if (!p) return house.failed ? <Failure level="h3" onTry={house.retry} /> : <Skeleton />
   const can = panel?.permissoes.includes('workspace.ajustes') ?? false
   const nome = (id: string | null) => panel?.agentes.find((a) => a.id === id)?.nome ?? t('work.org.anAgent')
   const waiting = p.achados.filter((a) => a.estado === 'asked' || a.estado === 'open')
@@ -77,14 +77,19 @@ export function Organization() {
     <div className="secoes-coluna organizacao">
       <div className="lista-ajustes">
         <Line
-          titulo={p.ligada ? t('work.org.on') : t('work.org.off')}
-          texto={
+          title={p.ligada ? t('work.org.on') : t('work.org.off')}
+          text={
             p.ligada
               ? `${t('work.org.onText')}${p.zeladorId ? ` ${t('work.org.askedBy', { name: nome(p.zeladorId) })}` : ''}`
               : t('work.org.offText')
           }
         >
-          <Interruptor ligado={p.ligada} muda={enable} rotulo={t('work.org.on')} desligado={!can || saving} />
+          <Interruptor
+            enabled={p.ligada}
+            onChange={enable}
+            label={t('work.org.on')}
+            disabled={!can || saving}
+          />
         </Line>
       </div>
 
@@ -108,27 +113,27 @@ export function Organization() {
       </div>
 
       {!p.achados.length && !p.feitos.length && (
-        <Empty titulo={t('work.org.allGood.title')} texto={t('work.org.allGood.text')} estado="idle" />
+        <Empty title={t('work.org.allGood.title')} text={t('work.org.allGood.text')} state="idle" />
       )}
 
       <List
-        titulo={t('work.org.waitingTitle')}
-        achados={waiting}
-        detalhe={(a) => t('work.org.since', { when: when(a.criadoEm) })}
+        title={t('work.org.waitingTitle')}
+        findings={waiting}
+        renderDetail={(a) => t('work.org.since', { when: when(a.criadoEm) })}
       />
       <List
-        titulo={t('work.org.withAgentsTitle')}
-        achados={withAgents}
-        detalhe={(a) =>
+        title={t('work.org.withAgentsTitle')}
+        findings={withAgents}
+        renderDetail={(a) =>
           a.ate
             ? t('work.org.looksAgain', { when: when(a.ate) })
             : t('work.org.since', { when: when(a.criadoEm) })
         }
       />
       <List
-        titulo={t('work.org.laterTitle')}
-        achados={postponed}
-        detalhe={(a) => (a.ate ? t('work.org.comesBack', { when: when(a.ate) }) : t('work.org.noDate'))}
+        title={t('work.org.laterTitle')}
+        findings={postponed}
+        renderDetail={(a) => (a.ate ? t('work.org.comesBack', { when: when(a.ate) }) : t('work.org.noDate'))}
       />
 
       {p.pastas.length > 0 && (

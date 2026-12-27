@@ -14,10 +14,10 @@ export function OtherEmailInvite({
   const { t } = useT()
   return (
     <InputCard
-      simples
-      passo="other-email"
-      cabecalho={<TrioInput grande expressao="curieux" />}
-      fora={t('shell.signIn.tagline')}
+      simple
+      step="other-email"
+      header={<TrioInput large expression="curieux" />}
+      outside={t('shell.signIn.tagline')}
     >
       <div className="entrada-form">
         <p className="entrada-sobretitulo">{t('shell.app.inviteOtherEmailLabel')}</p>
